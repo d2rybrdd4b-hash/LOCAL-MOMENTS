@@ -15,6 +15,10 @@ import { reviewOffer } from "@/actions/admin";
 
 export const metadata = { title: "Angebot prüfen" };
 
+function F({ l, v }: { l: string; v: React.ReactNode }) {
+  return <div><dt className="text-muted">{l}</dt><dd className="whitespace-pre-line">{v || "–"}</dd></div>;
+}
+
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();
   const { id } = await params;
@@ -31,7 +35,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const { o, owner, cat, place, host } = row;
   const log = await db.select().from(auditLogs).where(eq(auditLogs.targetId, id)).orderBy(desc(auditLogs.createdAt)).limit(20);
   const checks = offerChecklist(o);
-  const F = ({ l, v }: { l: string; v: React.ReactNode }) => (<div><dt className="text-muted">{l}</dt><dd className="whitespace-pre-line">{v || "–"}</dd></div>);
   return (
     <div className="space-y-5">
       <Link href="/admin/angebote" className="text-sm text-muted hover:underline">← Angebote</Link>

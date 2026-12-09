@@ -14,7 +14,8 @@ import { randomToken } from "./crypto";
  * Für Hosting ohne dauerhaften Datenträger (z. B. Vercel) muss diese Datei durch einen
  * S3-kompatiblen Speicher ersetzt werden (siehe docs/SETUP.md). Die Schnittstelle bleibt gleich.
  */
-const ROOT = path.resolve(process.env.STORAGE_DIR ?? "./storage");
+// Pfad kommt zur Laufzeit aus STORAGE_DIR – nicht vom Bundler verfolgen lassen.
+const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR ?? "./storage");
 type Area = "public" | "private";
 
 export const IMAGE_MAX_BYTES = 8 * 1024 * 1024;
@@ -22,20 +23,20 @@ export const DOC_MAX_BYTES = 10 * 1024 * 1024;
 
 function resolveKey(area: Area, key: string) {
   if (!/^[a-z0-9/_.-]+$/i.test(key) || key.includes("..")) throw new Error("invalid key");
-  const full = path.join(ROOT, area, key);
+  const full = path.join(/*turbopackIgnore: true*/ ROOT, area, key);
   if (!full.startsWith(path.join(ROOT, area) + path.sep)) throw new Error("invalid key");
   return full;
 }
 
 async function put(area: Area, key: string, data: Buffer) {
   const full = resolveKey(area, key);
-  await mkdir(path.dirname(full), { recursive: true });
-  await writeFile(full, data);
+  await mkdir(/*turbopackIgnore: true*/ path.dirname(full), { recursive: true });
+  await writeFile(/*turbopackIgnore: true*/ full, data);
 }
 
 export async function readStored(area: Area, key: string): Promise<Buffer | null> {
   try {
-    return await readFile(resolveKey(area, key));
+    return await readFile(/*turbopackIgnore: true*/ resolveKey(area, key));
   } catch {
     return null;
   }
@@ -43,7 +44,7 @@ export async function readStored(area: Area, key: string): Promise<Buffer | null
 
 export async function removeStored(area: Area, key: string) {
   try {
-    await unlink(resolveKey(area, key));
+    await unlink(/*turbopackIgnore: true*/ resolveKey(area, key));
   } catch {
     /* bereits entfernt */
   }

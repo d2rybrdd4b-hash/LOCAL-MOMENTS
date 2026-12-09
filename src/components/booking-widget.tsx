@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CalendarDays, Check, ChevronLeft, Info, MailCheck, Minus, Plus, Users } from "lucide-react";
 import { reserve, type ReserveState } from "@/actions/booking";
@@ -80,7 +80,7 @@ export function BookingWidget({
   const [step, setStep] = useState(1);
   const [contact, setContact] = useState({ name: prefill?.name ?? "", email: prefill?.email ?? "", phone: "", note: "" });
   const [state, action, pending] = useActionState<ReserveState, FormData>(reserve, null);
-  const idem = useMemo(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()).slice(2)), []);
+  const [idem] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Math.random()).slice(2)));
   const occ = occurrences.find((o) => o.id === occId);
   const maxSeats = Math.max(1, Math.min(10, occ?.free ?? 1));
   const isFree = (occ?.priceCents ?? 0) === 0;

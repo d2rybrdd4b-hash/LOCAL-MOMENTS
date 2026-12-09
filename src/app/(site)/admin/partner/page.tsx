@@ -11,9 +11,13 @@ export const metadata = { title: "Partner" };
 const TYPES: Record<string, string> = { hotel: "Hotel", holiday_flat: "Ferienwohnung", tourist_info: "Tourist-Info", camping: "Camping", municipality: "Gemeinde", other: "Sonstiges" };
 const STATUS: Record<string, string> = { applied: "Bewerbung", active: "Aktiv", paused: "Pausiert" };
 
+function daysAgoIso(days: number) {
+  return new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
+}
+
 export default async function Page() {
   await requireAdmin();
-  const since = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  const since = daysAgoIso(30);
   const [list, links, stats, placeList] = await Promise.all([
     db.select({ p: partners, place: places.name }).from(partners).leftJoin(places, eq(partners.placeId, places.id)).orderBy(desc(partners.createdAt)),
     db.select().from(partnerLinks).orderBy(asc(partnerLinks.createdAt)),

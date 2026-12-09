@@ -25,7 +25,7 @@ import { db } from "@/db";
 import { questions, users } from "@/db/schema";
 import { getDict } from "@/lib/i18n";
 import { getCurrentUser, isStaff } from "@/lib/auth";
-import { firstName, getDefaultRegion, getOfferBySlug, getOfferOccurrences, getPlaces } from "@/lib/queries";
+import { firstName, getOfferBySlug, getOfferOccurrences, getPlaces } from "@/lib/queries";
 import { formatDateLong, formatDayShort, formatDuration, formatTime, formatDateTime } from "@/lib/time";
 import { formatMoney } from "@/lib/money";
 import { appUrl } from "@/config/brand";

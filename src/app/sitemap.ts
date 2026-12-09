@@ -3,6 +3,9 @@ import { and, eq, gt, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { hostProfiles, occurrences, offers, places } from "@/db/schema";
 import { appUrl } from "@/config/brand";
+
+// Inhalte ändern sich laufend – stündlich neu erzeugen statt beim Build einfrieren.
+export const revalidate = 3600;
 import { distanceKm } from "@/lib/search-params";
 
 /** Sitemap: nur echte, veröffentlichte Inhalte; keine Demo-Daten, keine leeren Ortsseiten. */

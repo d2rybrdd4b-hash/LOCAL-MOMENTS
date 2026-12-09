@@ -84,6 +84,7 @@ export async function renderCard(format: CardFormat, d: CardData) {
   );
   const picture = (
     <div style={{ display: "flex", position: "relative", width: imgW, height: imgH, background: "#DFE7DA" }}>
+{/* eslint-disable-next-line @next/next/no-img-element -- ImageResponse (Satori) braucht <img> */}
       {img ? <img src={img} width={imgW} height={imgH} style={{ objectFit: "cover" }} alt="" /> : null}
       {d.demo && (
         <div style={{ position: "absolute", top: 24, left: 24, display: "flex", background: "rgba(34,42,37,.75)", color: "white", fontFamily: "Sans", fontWeight: 700, fontSize: 22, padding: "6px 12px", borderRadius: 8 }}>
