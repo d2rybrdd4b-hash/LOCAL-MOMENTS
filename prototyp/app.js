@@ -1,817 +1,1233 @@
-{
-// ───────────────────────── Grundlagen ─────────────────────────
-const IC = window.ICONS || {};
-const ic = (n, c = '') => `<svg class="i ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const KEY = 'aoc-prototyp-v1';
-const $app = document.getElementById('app');
-const PLACES = { 'Bad Hindelang': [47.505, 10.372], 'Füssen': [47.5696, 10.7004], 'Immenstadt': [47.56, 10.219], 'Kaufbeuren': [47.88, 10.622], 'Kempten (Allgäu)': [47.7267, 10.3139], 'Lengenwang': [47.697, 10.603], 'Marktoberdorf': [47.779, 10.617], 'Memmingen': [47.984, 10.181], 'Nesselwang': [47.623, 10.5], 'Oberstaufen': [47.555, 10.023], 'Oberstdorf': [47.4097, 10.2797], 'Pfronten': [47.5833, 10.55], 'Schwangau': [47.577, 10.733], 'Seeg': [47.653, 10.608], 'Sonthofen': [47.5148, 10.2826], 'Wertach': [47.603, 10.411] };
-const CATS = [['Wandern & Berge', 'route'], ['Sport & Bewegung', 'volleyball'], ['Genuss & Kulinarik', 'coffee'], ['Wein & Getränke', 'sparkles'], ['Handwerk & Manufaktur', 'hammer'], ['Kreativität & Kunst', 'pencil'], ['Musik & Kultur', 'disc-3'], ['Familie & Kinder', 'baby'], ['Spiele & Gemeinschaft', 'dices'], ['Natur & Abenteuer', 'sprout']];
-const MOTIF = { drechseln: ['hammer', '#e9dcc3', '#f6efe2', '#d9a066'], barista: ['coffee', '#e2d2bc', '#f4ece0', '#c98d5a'], dj: ['disc-3', '#2c4a40', '#59734d', '#e8c27a'], mtb: ['bike', '#cfdcc7', '#eef3ea', '#e9b46b'], brettspiel: ['dices', '#dfe7da', '#f6f4ee', '#d59b62'], volleyball: ['volleyball', '#cfe0e3', '#f1f5f1', '#efbf6a'], familie: ['users', '#e6eedf', '#f8f5ec', '#eab56c'], default: ['sparkles', '#dfe7da', '#f7f5ef', '#e0b070'] };
-const SAMPLE_IMGS = ['kraeuterwanderung', 'gastgeberin-kraeuter', 'sonnenaufgang-wanderin', 'gruppe-draussen', 'berghuette', 'keramik', 'weinverkostung', 'wanderin-portrait', 'anstossen-abendsonne'];
-const NAMES = ['Anna K.', 'Lukas M.', 'Sophie B.', 'Jonas W.', 'Marie H.', 'Felix S.', 'Lea R.', 'Tobias F.', 'Clara N.', 'Max E.', 'Nina P.', 'Paul D.', 'Emma G.', 'Ben T.'];
+/* Allgäu Offline Club – klickbare Vorschau. Alles bleibt in diesem Browser (localStorage). */
+(function () {
+  'use strict';
+  const C = window.CATALOG, ICONS = window.ICONS;
+  const KEY = 'aoc-vorschau-v2';
+  const $app = document.getElementById('app');
+  const PAYTEXT = 'Die Bezahlung erfolgt direkt beim Veranstalter. Über diese Plattform wird keine Zahlung abgewickelt.';
 
-// Datum relativ zu heute (lokal)
-const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-const dayDate = (n) => { const d = today0(); d.setDate(d.getDate() + n); return d; };
-const WD = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-const MON = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'];
-const MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const fDay = (n) => { const d = dayDate(n); return `${WD[d.getDay()]}., ${d.getDate()}. ${MON[d.getMonth()]}`; };
-const fOcc = (c) => `${fDay(c.day)} · ${c.t} Uhr`;
-const money = (c) => c === 0 ? 'Kostenlos' : (c % 100 === 0 ? c / 100 + ' €' : (c / 100).toFixed(2).replace('.', ',') + ' €');
-const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const dayFromYmd = (s) => { const [y, m, d] = s.split('-').map(Number); return Math.round((new Date(y, m - 1, d) - today0()) / 864e5); };
-const code = () => Array.from({ length: 6 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
-const initials = (n) => String(n).replace(/\(.*?\)/g, '').split(/[\s–-]+/).filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+  /* ---------- Helfer ---------- */
+  const ic = (n, c) => `<svg class="i ${c || ''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const eur = c => (c % 100 ? (c / 100).toFixed(2).replace('.', ',') : String(c / 100)) + ' €';
+  const pad = n => String(n).padStart(2, '0');
+  const DAY = 86400000;
+  const WD = ['So.', 'Mo.', 'Di.', 'Mi.', 'Do.', 'Fr.', 'Sa.'];
+  const WDL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const MON = ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sept.', 'Okt.', 'Nov.', 'Dez.'];
+  const MONL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addD = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const days = d => Math.round((d - today()) / DAY);
+  const fD = d => `${WD[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}${d.getFullYear() !== today().getFullYear() ? ' ' + d.getFullYear() : ''}`;
+  const fDL = d => `${WDL[d.getDay()]}, ${d.getDate()}. ${MONL[d.getMonth()]}${d.getFullYear() !== today().getFullYear() ? ' ' + d.getFullYear() : ''}`;
+  const rel = d => { const n = days(d); return n === 0 ? 'Heute' : n === 1 ? 'Morgen' : fD(d); };
+  const durTxt = m => { const h = m / 60; return (Number.isInteger(h) ? h : String(Math.round(h * 10) / 10).replace('.', ',')) + ' Std.'; };
+  const initial = n => (String(n || '?').trim()[0] || '?').toUpperCase();
+  const mapsUrl = a => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a);
+  const nowTxt = () => { const d = new Date(); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const code = () => 'AOC-' + Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
+  const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
-// ───────────────────────── Zustand ─────────────────────────
-function fresh() {
-  const offers = (window.OFFERS || []).map((o) => ({ ...o, id: o.slug, status: 'published', owner: o.host.startsWith('Johannes') ? 'johannes' : 'other', occ: o.occ.map((c) => ({ ...c })) }));
-  offers.unshift({
-    id: 'kraeuterwanderung-pfronten', slug: 'kraeuterwanderung-pfronten', type: 'experience', status: 'pending_review', owner: 'johannes', title: 'Kräuterwanderung mit Kräutersalz', sd: 'Wildkräuter am Wegesrand erkennen, sammeln und zu eigenem Kräutersalz verarbeiten.',
-    d: 'Auf einer gemütlichen Runde rund um Pfronten lernst du die häufigsten Wildkräuter kennen – mit allen Sinnen und ohne Fachchinesisch. Zum Schluss mischen wir gemeinsam ein Kräutersalz, das du mit nach Hause nimmst.',
-    price: 3500, mp: 'Parkplatz Kurhaus Pfronten', dur: 150, fam: true, rain: false, setting: 'outdoor', diff: 'easy', minAge: 6, inc: ['Kräuterführung', 'Glas Kräutersalz zum Mitnehmen'], bring: ['Wetterfeste Kleidung', 'Kleiner Korb oder Stoffbeutel'],
-    pt: 'Bar direkt vor Ort beim Veranstalter.', cp: 'Kostenfreie Stornierung bis 24 Stunden vorher über deinen Reservierungslink.', place: 'Pfronten', cat: 'Natur & Abenteuer', lat: 47.5833, lng: 10.55,
-    host: 'Johannes – Demo-Bergführer', hostTag: 'Bergführer & Allgäu-Guide', img: ['img/kraeuterwanderung.jpg'], alt: ['Hand pflückt Kräuter auf einer Blumenwiese'], occ: [{ day: 8, t: '09:30', te: '12:00', min: 4, max: 10, g: false, st: 'scheduled', taken: 0 }],
-  });
-  return {
-    role: 'guest', persona: 'johannes', me: null, favs: [], res: [], mails: [], reports: [], offers,
-    hosts: [
-      { id: 'johannes', name: 'Johannes – Demo-Bergführer', tag: 'Bergführer & Allgäu-Guide', place: 'Pfronten', status: 'approved', scope: 'Identität, Gewerbe und Bergwanderführer-Ausbildung geprüft', docs: [] },
-      { id: 'verena', name: 'Kräuterwerkstatt Verena (Demo)', tag: 'Kräuterpädagogin', place: 'Nesselwang', status: 'submitted', type: 'freiberuflich', bio: 'Seit zwölf Jahren führe ich Gruppen durch Wiesen und Bergwälder rund um Nesselwang und zeige, welche Kräuter man wofür nutzen kann.', docs: [{ t: 'Identitätsnachweis', f: 'ausweis.pdf', st: 'pending' }, { t: 'Gewerbeanmeldung', f: 'gewerbe-2025.pdf', st: 'pending' }] },
-    ],
-    f: { q: '', when: '', place: '', cat: '', free: false, fam: false, rain: false, set: '', view: 'list' },
-    calDay: null, calMonth: 0, onb: null, v: [{ n: 'home' }],
-  };
-}
-let S;
-try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
-if (!S.v || !S.offers) S = fresh();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* ohne Speicher weiter */ } };
-let sheet = null; // aktives Bottom-Sheet {n, ...}
-let toastMsg = '';
-
-const offer = (id) => S.offers.find((o) => o.id === id);
-const hostOf = (o) => S.hosts.find((h) => h.id === o.owner);
-const mineRes = (o, i) => S.res.filter((r) => r.offer === o.id && r.occ === i && r.status !== 'cancelled' && r.status !== 'expired');
-function avail(o, i) {
-  const c = o.occ[i];
-  const taken = c.taken + mineRes(o, i).reduce((a, r) => a + r.seats, 0);
-  const free = Math.max(0, c.max - taken);
-  const past = c.day < 0;
-  let exec = c.st === 'cancelled' ? 'cancelled' : c.st === 'confirmed' ? 'confirmed' : c.g ? 'guaranteed' : taken >= c.min ? 'min' : 'open';
-  let book = c.st === 'cancelled' ? 'cancelled' : past ? 'past' : free <= 0 ? 'full' : (free <= 3 || free / c.max <= 0.25) ? 'few' : 'ok';
-  return { taken, free, exec, book, missing: Math.max(0, c.min - taken), bookable: book === 'ok' || book === 'few' };
-}
-function statusTags(o, i) {
-  const a = avail(o, i);
-  const t = [];
-  if (a.exec === 'cancelled') return '<span class="tag bad">Abgesagt</span>';
-  if (a.exec === 'confirmed' || a.exec === 'guaranteed') t.push('<span class="tag good">Findet statt</span>');
-  else if (a.exec === 'min') t.push('<span class="tag good">Mindestzahl erreicht</span>');
-  else t.push(`<span class="tag sand">Noch ${a.missing} bis Mindestzahl</span>`);
-  if (a.book === 'full') t.push('<span class="tag bad">Ausgebucht</span>');
-  else if (a.book === 'few') t.push(`<span class="tag amber">Nur noch ${a.free} ${a.free === 1 ? 'Platz' : 'Plätze'}</span>`);
-  return t.join(' ');
-}
-const nextOcc = (o) => { let best = -1; o.occ.forEach((c, i) => { if (c.day >= 0 && c.st !== 'cancelled' && (best < 0 || c.day < o.occ[best].day)) best = i; }); return best; };
-const visible = () => S.offers.filter((o) => o.status === 'published');
-
-function mail(to, subj, lines, action) {
-  S.mails.unshift({ id: Date.now() + Math.random(), to, subj, lines, action, at: new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }), read: false });
-}
-const toast = (m) => { toastMsg = m; render(); setTimeout(() => { if (toastMsg === m) { toastMsg = ''; const t = $app.querySelector('.toast'); if (t) t.remove(); } }, 2600); };
-const go = (n, p = {}) => { S.v.push({ n, ...p }); sheet = null; save(); render(true); };
-const back = () => { if (S.v.length > 1) S.v.pop(); save(); render(true); };
-const reset = (n) => { S.v = [{ n }]; sheet = null; save(); render(true); };
-const cur = () => S.v[S.v.length - 1];
-
-// ───────────────────────── Bilder ─────────────────────────
-function pic(src, alt = '', extra = '') {
-  if (!src || src.startsWith('illustration:')) {
-    const m = MOTIF[(src || '').slice(13)] || MOTIF.default;
-    const id = 'g' + Math.random().toString(36).slice(2, 7);
-    return `<svg class="ill" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Illustration"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${m[1]}"/><stop offset="1" stop-color="${m[2]}"/></linearGradient></defs><rect width="400" height="240" fill="url(#${id})"/><circle cx="300" cy="70" r="30" fill="${m[3]}" opacity=".55"/><path d="M0 170 L60 110 L100 140 L160 80 L215 135 L260 100 L330 150 L400 105 L400 240 L0 240Z" fill="#8ea283" opacity=".45"/><path d="M0 200 L70 150 L130 185 L190 140 L250 180 L320 145 L400 185 L400 240 L0 240Z" fill="#59734d" opacity=".55"/><path d="M0 225 L90 195 L180 220 L270 198 L400 222 L400 240 L0 240Z" fill="#24473a" opacity=".75"/><circle cx="200" cy="112" r="40" fill="#fffdf8" opacity=".9"/><g transform="translate(178 90) scale(1.85)" fill="none" stroke="#24473a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${IC[m[0]] || ''}</g></svg>${extra}`;
+  /* ---------- Zustand ---------- */
+  function fresh() {
+    return {
+      v: 2, onb: 0, ob: 0, me: { name: '', email: '', phone: '', home: 'Füssen', interests: [], news: false, host: null },
+      mode: 'guest', hostAs: 'stefanie', tab: { guest: 'explore', host: 'today', admin: 'aover' }, stacks: {},
+      favs: [], bookings: [], threads: [], occSt: {}, offerSt: {}, offerNote: {}, hostSt: {}, extraDates: {}, myOffers: [], reports: [],
+      cat: 'foryou', q: null, sel: {}, tripSeg: 'up', seq: 1,
+    };
   }
-  return `<img src="${esc(src)}" alt="${esc(alt)}" loading="lazy">${extra}`;
-}
-const bsp = '<span class="bsp tag ink">Beispielbild</span>';
+  let S;
+  try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); if (S.v !== 2) S = fresh(); } catch (e) { S = fresh(); }
+  let saveOk = true;
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { saveOk = false; } };
+  let toastMsg = null, toastTimer = null, busy = false;
 
-// ───────────────────────── Karten & Listen ─────────────────────────
-function offerCard(o) {
-  const i = nextOcc(o);
-  const fav = S.favs.includes(o.id);
-  const isNew = !(window.OFFERS || []).some((x) => x.slug === o.id) && o.id !== 'kraeuterwanderung-pfronten';
-  return `<div class="oc" role="link" tabindex="0" data-a="open" data-id="${esc(o.id)}">
-    <div class="ph">${pic(o.img[0], o.alt?.[0])}<div class="badges">${isNew ? '<span class="tag good">Neu</span>' : '<span class="tag ink">Demo</span>'}${o.type === 'meetup' ? '<span class="tag">Treffen</span>' : ''}</div>
-      <button class="fav" data-a="fav" data-id="${esc(o.id)}" aria-pressed="${fav}" aria-label="Merken">${ic('heart', 's')}</button>${o.img[0]?.startsWith('img/') ? bsp : ''}</div>
-    <div class="bd"><div class="meta">${esc(o.cat)} · ${esc(o.place)}</div><h3>${esc(o.title)}</h3>
-      <div class="meta row">${ic('calendar', 's')} ${i >= 0 ? fOcc(o.occ[i]) : 'Derzeit keine Termine'}</div>
-      <div class="ft"><span class="price">${o.price ? 'ab ' + money(o.price) : 'Kostenlos'}</span><span>${i >= 0 ? statusTags(o, i) : ''}</span></div></div></div>`;
-}
+  /* ---------- Navigation ---------- */
+  const tabKey = () => S.mode + ':' + S.tab[S.mode];
+  const stk = () => { const k = tabKey(); if (!S.stacks[k] || !S.stacks[k].length) S.stacks[k] = [{ v: S.tab[S.mode], p: {} }]; return S.stacks[k]; };
+  const cur = () => { const s = stk(); return s[s.length - 1]; };
+  const saveScroll = () => { const v = document.getElementById('view'); if (v && cur()) cur().sc = v.scrollTop; };
+  function go(v, p) { saveScroll(); stk().push({ v, p: p || {} }); S.sheet = null; }
+  function back() { const s = stk(); if (s.length > 1) s.pop(); S.sheet = null; }
+  function setTab(t) { S.tab[S.mode] = t; S.sheet = null; }
+  function openIn(tab, v, p) { setTab(tab); S.stacks[tabKey()] = [{ v: tab, p: {} }]; if (v) stk().push({ v, p: p || {} }); }
 
-function filtered() {
-  const f = S.f;
-  const q = f.q.trim().toLowerCase();
-  const wd = today0().getDay();
-  const range = { heute: [0, 0], morgen: [1, 1], wochenende: [(6 - wd + 7) % 7, (6 - wd + 7) % 7 + 1], woche: [0, 6] }[f.when];
-  return visible().filter((o) => {
-    if (q && !(o.title + ' ' + o.sd + ' ' + o.place + ' ' + o.cat).toLowerCase().includes(q)) return false;
-    if (f.place && o.place !== f.place) return false;
-    if (f.cat && o.cat !== f.cat) return false;
-    if (f.free && o.price !== 0) return false;
-    if (f.fam && !o.fam) return false;
-    if (f.rain && !o.rain) return false;
-    if (f.set && o.setting !== f.set && o.setting !== 'mixed') return false;
-    if (range && !o.occ.some((c) => c.st !== 'cancelled' && c.day >= range[0] && c.day <= range[1])) return false;
+  /* ---------- Daten ---------- */
+  const allOffers = () => C.offers.concat(S.myOffers);
+  const offer = id => allOffers().find(o => o.id === id);
+  const oStatus = o => S.offerSt[o.id] || o.status || 'published';
+  function meHost() {
+    const m = S.me, h = m.host || {};
+    return { id: 'me', name: m.name || 'Du', first: (m.name || 'Du').split(' ')[0], role: h.role || 'Gastgeber*in', place: h.place || m.home, since: '2026', status: h.status || 'none', bio: h.bio || '', langs: 'Deutsch', type: h.type, docs: h.docs || [], scope: 'Identität und Nachweise geprüft', me: true };
+  }
+  function host(id) {
+    if (id === 'me') return meHost();
+    const h = C.hosts.find(x => x.id === id);
+    return Object.assign({}, h, { status: S.hostSt[id] || h.status });
+  }
+  const hostOk = h => h.status === 'approved' || h.status === 'community';
+  const visible = o => oStatus(o) === 'published' && hostOk(host(o.host));
+  const visibleOffers = () => allOffers().filter(visible);
+
+  function ruleDate(r) {
+    if (r.abs) return parse(r.abs);
+    const start = addD(today(), 1);
+    return addD(start, ((r.w - start.getDay() + 7) % 7) + 7 * (r.k || 0));
+  }
+  function occInfo(x) {
+    const mine = S.bookings.filter(b => b.occ === x.key && b.status === 'active');
+    const taken = x.base + mine.reduce((s, b) => s + b.persons, 0);
+    const st = S.occSt[x.key] || {};
+    const cancelled = st.s === 'cancelled';
+    return { mine, taken, free: Math.max(0, x.o.max - taken), cancelled, reason: st.reason, sure: !cancelled && (st.s === 'confirmed' || taken >= x.o.min), hostConfirmed: st.s === 'confirmed' };
+  }
+  function occs(o, all) {
+    const t = today();
+    return (o.dates || []).concat(S.extraDates[o.id] || []).map(r => {
+      const d = ruleDate(r);
+      return { o, key: o.id + '@' + iso(d) + '@' + r.t, d, t: r.t, te: r.te, base: r.taken || 0 };
+    }).filter(x => all || x.d >= t).sort((a, b) => a.d - b.d || a.t.localeCompare(b.t)).map(x => Object.assign(x, occInfo(x)));
+  }
+  const occByKey = key => { const o = offer(key.split('@')[0]); return o && occs(o, true).find(x => x.key === key); };
+  const nextOcc = o => occs(o).find(x => !x.cancelled && x.free > 0);
+  const when = x => `${rel(x.d)} · ${x.t} Uhr`;
+
+  function bStatus(b) {
+    const x = occByKey(b.occ);
+    if (b.status === 'cancelled') return { c: 'bad', l: 'Storniert', long: 'Du hast diese Buchung storniert.' };
+    if (b.status === 'host_cancelled') return { c: 'bad', l: 'Abgesagt', long: `Der Termin wurde abgesagt${x && x.reason ? ': „' + x.reason + '“' : '.'} Du musst nichts bezahlen.` };
+    if (!x || x.d < today()) return { c: '', l: 'Vergangen', long: 'Dieser Termin liegt in der Vergangenheit.' };
+    if (x.sure) return { c: 'ok', l: 'Findet statt', long: x.hostConfirmed && x.taken < x.o.min ? `${host(x.o.host).first} hat bestätigt: Der Termin findet statt.` : 'Die Mindestzahl ist erreicht – der Termin findet statt.' };
+    return { c: 'warn', l: 'Reserviert', long: `Dein Platz ist reserviert. Der Termin findet ab ${x.o.min} Teilnehmenden statt (aktuell ${x.taken}). Wird die Zahl nicht erreicht, sagt ${host(x.o.host).first} spätestens 24 Stunden vorher ab – dann zahlst du nichts.` };
+  }
+  const upcoming = () => S.bookings.filter(b => { const x = occByKey(b.occ); return b.status === 'active' && x && x.d >= today(); }).sort((a, b) => occByKey(a.occ).d - occByKey(b.occ).d);
+
+  function photos(o) {
+    if (o.imgs && o.imgs.length) return o.imgs.map(s => `<img src="${s}" alt="" draggable="false">`).join('');
+    const c = o.cover || { icon: 'sparkles', bg: '#2d4b3f', fg: '#f1e4c8', label: '' };
+    return `<div class="cover" style="background:${c.bg};color:${c.fg}">${ic(c.icon)}<span>${esc(c.label)}</span></div>`;
+  }
+  function thumb(o) {
+    if (o.imgs && o.imgs[0]) return `<img src="${o.imgs[0]}" alt="">`;
+    const c = o.cover || { icon: 'sparkles', bg: '#2d4b3f', fg: '#f1e4c8' };
+    return `<div class="mini" style="background:${c.bg};color:${c.fg}">${ic(c.icon)}</div>`;
+  }
+  const dots = n => n > 1 ? `<div class="dots">${Array.from({ length: n }, (_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : '';
+  const priceLine = o => o.price ? `<b>${eur(o.price)}</b> pro Person` : `<b class="free">Kostenlos</b> · offenes Treffen`;
+
+  function card(o) {
+    const n = nextOcc(o), fav = S.favs.includes(o.id), h = host(o.host);
+    const badge = o.price === 0 ? 'Kostenlos' : o.season ? 'Sommer 2027' : (n && n.free <= 3) ? `Noch ${plural(n.free, 'Platz', 'Plätze')}` : '';
+    return `<div class="card" data-a="open" data-id="${o.id}" role="button" tabindex="0">
+      <div class="ph"><div class="slides">${photos(o)}</div>${dots((o.imgs || []).length)}
+        ${badge ? `<span class="badge">${badge}</span>` : ''}
+        <button class="heart ${fav ? 'on' : ''}" data-a="fav" data-id="${o.id}" aria-label="Merken">${ic('heart')}</button></div>
+      <div class="meta"><div class="l1"><span>${esc(o.title)}</span><span class="new">Neu</span></div>
+        <div class="l2">${esc(o.place)} · ${durTxt(o.dur)} · mit ${esc(h.first)}</div>
+        <div class="l2">${n ? when(n) : 'Zurzeit keine freien Termine'}</div>
+        <div class="l3">${priceLine(o)}</div></div></div>`;
+  }
+
+  /* ---------- Suche & Kategorien ---------- */
+  const CATS = [
+    { id: 'foryou', l: 'Für dich', i: 'sparkles' }, { id: 'week', l: 'Diese Woche', i: 'calendar-days' },
+    { id: 'genuss', l: 'Genuss', i: 'wine' }, { id: 'wandern', l: 'Wandern', i: 'mountain' },
+    { id: 'kreativ', l: 'Kreativ', i: 'palette' }, { id: 'natur', l: 'Kräuter', i: 'sprout' },
+    { id: 'huette', l: 'Hütte', i: 'utensils' }, { id: 'free', l: 'Kostenlos', i: 'hand-heart' },
+  ];
+  const interest = id => C.interests.find(i => i.id === id);
+  function tagMatch(o, t) {
+    if (t === 'free') return o.price === 0;
+    if (t === 'week') return occs(o).some(x => !x.cancelled && days(x.d) <= 7);
+    if (t === 'gemeinschaft') return o.type === 'meet' || o.tags.includes(t);
+    return o.tags.includes(t);
+  }
+  function whenMatch(d, w) {
+    if (!w) return true;
+    const n = days(d);
+    if (w === 'today') return n === 0;
+    if (w === 'tomorrow') return n === 1;
+    if (w === 'week') return n <= 7;
+    if (w === 'weekend') { const t = today(); const toSun = (7 - t.getDay()) % 7; return n <= toSun && [5, 6, 0].includes(d.getDay()); }
+    if (w.startsWith('m:')) return w.slice(2) === iso(d).slice(0, 7);
     return true;
-  }).sort((a, b) => { const x = nextOcc(a), y = nextOcc(b); return (x < 0 ? 999 : a.occ[x].day) - (y < 0 ? 999 : b.occ[y].day); });
-}
-const activeCount = () => ['when', 'place', 'cat', 'set'].filter((k) => S.f[k]).length + ['free', 'fam', 'rain'].filter((k) => S.f[k]).length + (S.f.q ? 1 : 0);
-function filterChips() {
-  const f = S.f;
-  const c = (k, v, label, icon) => `<button class="chip" data-a="filt" data-k="${k}" data-v="${v}" aria-pressed="${k === 'when' || k === 'set' ? f[k] === v : !!f[k]}">${icon ? ic(icon, 's') : ''}${label}</button>`;
-  return `<div class="chips">${c('when', 'heute', 'Heute', 'sun')}${c('when', 'morgen', 'Morgen')}${c('when', 'wochenende', 'Wochenende')}${c('when', 'woche', 'Diese Woche')}${c('free', 1, 'Kostenlos', 'wallet')}${c('fam', 1, 'Für Familien', 'baby')}${c('rain', 1, 'Bei Regen', 'cloud-rain')}${c('set', 'outdoor', 'Outdoor', 'route')}${c('set', 'indoor', 'Indoor', 'house')}</div>`;
-}
-
-// ───────────────────────── Gast-Ansichten ─────────────────────────
-const V = {};
-V.home = () => {
-  const soon = visible().filter((o) => o.type === 'experience').sort((a, b) => a.occ[nextOcc(a)]?.day - b.occ[nextOcc(b)]?.day).slice(0, 6);
-  const meet = visible().filter((o) => o.type === 'meetup').slice(0, 4);
-  return { top: `<div class="logo">${logo()}Allgäu Offline Club</div>`, body: `
-  <section class="hero"><img src="img/hero-wandergruppe.jpg" alt="Gruppe beim Wandern in den Bergen">
-    <h2>Das echte Leben wartet draußen.</h2><p>Entdecke besondere Erlebnisse, gemeinsame Aktivitäten und neue Menschen in deiner Nähe.</p>
-    <button class="search" data-a="tab" data-n="explore">${ic('search')} Was möchtest du erleben?</button>
-    <span class="tiny" style="opacity:.75;margin-top:10px">Beispielbild aus dem Designentwurf</span></section>
-  <div class="trust"><div>${ic('shield-check', 's')}<b>Geprüfte Gastgeber</b>Nachweise im angegebenen Umfang geprüft</div><div>${ic('wallet', 's')}<b>Ohne Vorkasse</b>Du zahlst direkt beim Veranstalter</div><div>${ic('users', 's')}<b>Kleine Gruppen</b>Persönlich, nah und echt</div></div>
-  <div class="chips">${[['heute', 'Heute', 'sun'], ['morgen', 'Morgen', 'calendar'], ['wochenende', 'Wochenende', 'calendar-days']].map(([v, l, i]) => `<button class="chip" data-a="quick" data-k="when" data-v="${v}">${ic(i, 's')}${l}</button>`).join('')}<button class="chip" data-a="quick" data-k="free" data-v="1">${ic('wallet', 's')}Kostenlos</button><button class="chip" data-a="quick" data-k="fam" data-v="1">${ic('baby', 's')}Für Familien</button><button class="chip" data-a="quick" data-k="rain" data-v="1">${ic('cloud-rain', 's')}Bei Regen</button></div>
-  <div class="sec-h"><h2>Bald im Allgäu</h2><button class="link" data-a="tab" data-n="explore">Alle ansehen</button></div>
-  <div class="hscroll">${soon.map(offerCard).join('')}</div>
-  <div class="sec-h"><h2>Kostenlos gemeinsam</h2><button class="link" data-a="tab" data-n="meetups">Alle Treffen</button></div>
-  <div class="hscroll">${meet.map(offerCard).join('')}</div>
-  <div class="sec-h"><h2>Kategorien</h2></div>
-  <div class="cats">${CATS.slice(0, 8).map(([c, i]) => `<button data-a="cat" data-v="${esc(c)}">${ic(i)}${esc(c)}</button>`).join('')}</div>
-  <div class="cta"><h3>Teile, was du liebst.</h3><p class="small" style="margin:0 0 14px;opacity:.9">Biete Erlebnisse an – kostenlos in Phase 1, ohne Provision. Die Bezahlung läuft direkt zwischen dir und deinen Gästen.</p><button class="btn light" data-a="becomeHost">Gastgeber werden ${ic('arrow-right', 's')}</button></div>
-  <div class="foot">Klick-Prototyp der App mit den Demo-Inhalten. Nichts wird gespeichert, versendet oder bezahlt – alles bleibt auf diesem Gerät.<br><button class="link" data-a="resetAll">Prototyp zurücksetzen</button></div>` };
-};
-V.explore = () => {
-  const f = S.f;
-  const places = Object.keys(PLACES);
-  return { top: `<h1>Erlebnisse entdecken</h1>`, body: `
-  <label class="sbox">${ic('search', 's')}<input id="q" type="search" placeholder="Suche, z. B. Wandern, Kaffee …" value="${esc(f.q)}" data-in="q" enterkeyhint="search"></label>
-  <div class="selrow"><select class="in" id="fplace" data-ch="place" aria-label="Ort"><option value="">Ganzes Allgäu</option>${places.map((p) => `<option ${f.place === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>
-  <select class="in" id="fcat" data-ch="cat" aria-label="Kategorie"><option value="">Alle Kategorien</option>${CATS.map(([c]) => `<option ${f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-  ${filterChips()}
-  <div class="seg">${[['list', 'Liste', 'list'], ['map', 'Karte', 'map'], ['cal', 'Kalender', 'calendar']].map(([v, l, i]) => `<button data-a="view" data-v="${v}" aria-pressed="${f.view === v}">${ic(i, 's')}${l}</button>`).join('')}</div>
-  <div id="results">${results()}</div>` };
-};
-function results() {
-  const list = filtered(), f = S.f;
-  const main = f.view === 'list' ? (list.length ? `<div class="list">${list.map(offerCard).join('')}</div>` : emptyFilter()) : f.view === 'map' ? mapView(list) : calView(list);
-  return `<div class="count row between"><span>${list.length} ${list.length === 1 ? 'Angebot' : 'Angebote'}${activeCount() ? ` · ${activeCount()} ${activeCount() === 1 ? 'Filter' : 'Filter'} aktiv` : ''}</span>${activeCount() ? '<button class="link" data-a="clearF">Filter löschen</button>' : ''}</div>${main}`;
-}
-const emptyFilter = () => `<div class="empty">${ic('search')}<b>Keine passenden Angebote</b><p class="small">Versuche es mit weniger Filtern oder einem anderen Zeitraum.</p><button class="btn sec sm" data-a="clearF">Filter zurücksetzen</button></div>`;
-function mapView(list) {
-  const B = { s: 47.36, n: 48.03, w: 9.95, e: 10.86 };
-  const X = (lng) => ((lng - B.w) / (B.e - B.w)) * 400, Y = (lat) => ((B.n - lat) / (B.n - B.s)) * 500;
-  const selList = S.mapSel ? list.filter((o) => o.place === S.mapSel) : [];
-  const groups = {};
-  list.forEach((o) => { const k = o.place; (groups[k] = groups[k] || []).push(o); });
-  const towns = Object.entries(PLACES).map(([n, [la, ln]]) => `<circle cx="${X(ln)}" cy="${Y(la)}" r="2.5" fill="#8a9384"/><text x="${X(ln) + 5}" y="${Y(la) + 12}" font-size="10.5" fill="#5b655e" style="paint-order:stroke;stroke:#e7eee2;stroke-width:3px">${esc(n.replace(' (Allgäu)', ''))}</text>`).join('');
-  const pins = Object.values(groups).map((g) => { const o = g[0]; const x = X(o.lng), y = Y(o.lat); const on = S.mapSel === o.place; const lbl = g.length > 1 ? g.length + ' Angebote' : (o.price ? money(o.price) : 'Kostenlos'); const w = lbl.length * 6.6 + 18; return `<g class="pin" data-a="pin" data-id="${esc(o.place)}" transform="translate(${x} ${y})"><path d="M0 0 l-6 -9 h12z" fill="${on ? '#c2553f' : '#24473a'}"/><rect x="${-w / 2}" y="-31" width="${w}" height="23" rx="11.5" fill="${on ? '#c2553f' : '#24473a'}"/><text y="-15.5" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">${esc(lbl)}</text></g>`; }).join('');
-  return `<div class="mapbox"><svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Schematische Karte des Allgäus">
-    <rect width="400" height="500" fill="#e7eee2"/><path d="M0 420 L40 380 L80 405 L120 360 L160 400 L200 352 L240 392 L290 350 L330 396 L370 362 L400 384 L400 500 L0 500Z" fill="#cfdcc7"/><path d="M0 455 L50 425 L100 448 L150 418 L210 450 L260 420 L320 452 L400 428 L400 500 L0 500Z" fill="#b8c9ad"/>
-    <ellipse cx="${X(10.71)}" cy="${Y(47.62)}" rx="14" ry="26" fill="#bcd4dc" transform="rotate(-12 ${X(10.71)} ${Y(47.62)})"/><text x="${X(10.71) + 14}" y="${Y(47.64)}" font-size="9.5" fill="#557a86" font-style="italic">Forggensee</text>
-    <path d="M0 330 Q30 300 18 270 L0 262Z" fill="#bcd4dc"/><text x="4" y="318" font-size="9.5" fill="#557a86" font-style="italic">Bodensee</text>${towns}${pins}</svg></div>
-    ${selList.length ? `<div class="list">${selList.map(offerCard).join('')}</div>` : `<p class="count" style="padding:10px 16px 24px">Tippe auf eine Markierung. Schematische Karte ohne Drittanbieter – keine Cookies, kein Tracking.</p>`}`;
-}
-function calView(list) {
-  const base = today0(); base.setDate(1); base.setMonth(base.getMonth() + S.calMonth);
-  const first = (base.getDay() + 6) % 7;
-  const daysIn = new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate();
-  const offs = (dnum) => list.filter((o) => o.occ.some((c) => c.day === dnum && c.st !== 'cancelled'));
-  let cells = '';
-  for (let k = 0; k < first; k++) cells += '<button class="out" disabled></button>';
-  for (let d = 1; d <= daysIn; d++) {
-    const dt = new Date(base.getFullYear(), base.getMonth(), d);
-    const dn = Math.round((dt - today0()) / 864e5);
-    const os = offs(dn);
-    const cls = [os.length ? (os.every((o) => o.price === 0) ? 'has free' : 'has') : '', dn === 0 ? 'today' : ''].join(' ');
-    cells += `<button class="${cls}" ${dn < 0 ? 'disabled style="color:#b9b4a8"' : ''} data-a="calDay" data-v="${dn}" aria-pressed="${S.calDay === dn}" aria-label="${d}. ${MONL[base.getMonth()]}, ${os.length} Angebote">${d}</button>`;
   }
-  const day = S.calDay ?? null;
-  const dayList = day === null ? [] : offs(day);
-  return `<div class="card cal"><div class="row between" style="margin-bottom:8px"><button class="ib" data-a="calM" data-v="-1" ${S.calMonth <= 0 ? 'disabled' : ''} aria-label="Vorheriger Monat">${ic('chevron-left')}</button><b>${MONL[base.getMonth()]} ${base.getFullYear()}</b><button class="ib" data-a="calM" data-v="1" aria-label="Nächster Monat">${ic('chevron-right')}</button></div>
-    <div class="gr">${['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<span>${w}</span>`).join('')}${cells}</div>
-    <div class="row tiny muted" style="margin-top:8px;gap:14px"><span class="row" style="gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:var(--olive)"></i>Erlebnisse</span><span class="row" style="gap:5px"><i style="width:8px;height:8px;border-radius:50%;background:#c98d3a"></i>nur kostenlose Treffen</span></div></div>
-    ${day === null ? '<p class="count" style="padding:12px 16px 24px">Tippe auf einen Tag mit Punkt.</p>' : `<div class="sec-h"><h2>${fDay(day)}</h2></div>${dayList.length ? `<div class="list" style="padding-top:0">${dayList.map(offerCard).join('')}</div>` : '<p class="count" style="padding:0 16px 24px">An diesem Tag gibt es keine passenden Angebote.</p>'}`}`;
-}
-V.meetups = () => {
-  const list = visible().filter((o) => o.type === 'meetup');
-  return { top: '<h1>Gemeinsam treffen</h1>', body: `<div class="pad"><div class="note">${ic('users', 's')}<span>Kostenlose Treffen von Menschen aus der Region – ohne kommerzielle Absicht. Zum Mitmachen brauchst du ein bestätigtes Konto, damit alle wissen, mit wem sie sich treffen.</span></div></div>
-  <div class="list" style="padding-top:0">${list.map(offerCard).join('')}</div>
-  <div class="pad"><button class="btn sec w" data-a="newMeetup">${ic('plus', 's')} Eigenes Treffen vorschlagen</button></div>` };
-};
-V.favs = () => {
-  const list = S.favs.map(offer).filter((o) => o && o.status === 'published');
-  return { top: '<h1>Merkliste</h1>', body: list.length ? `<div class="list">${list.map(offerCard).join('')}</div><p class="count" style="padding:0 16px 20px">Die Merkliste liegt nur auf diesem Gerät – ohne Konto, ohne Tracking.</p>` : `<div class="empty">${ic('heart')}<b>Noch nichts gemerkt</b><p class="small">Tippe auf das Herz bei einem Angebot, um es hier zu sammeln.</p><button class="btn sec sm" data-a="tab" data-n="explore">Erlebnisse entdecken</button></div>` };
-};
-V.account = () => {
-  const me = S.me;
-  const my = S.res.filter((r) => r.by === 'me').slice().reverse();
-  const hostMe = S.hosts.find((h) => h.id === 'me');
-  let head;
-  if (!me) head = `<div class="card pad"><h2 style="font-size:22px;margin-bottom:6px">Willkommen!</h2><p class="small muted" style="margin:0 0 12px">Für Erlebnisse brauchst du kein Konto – du bestätigst einfach per E-Mail. Für kostenlose Treffen und deinen Gastgeber-Bereich legst du ein Konto an.</p><button class="btn w" data-a="sheet" data-n="register">Kostenlos registrieren</button></div>`;
-  else head = `<div class="card pad row"><span class="av">${esc(initials(me.name))}</span><div style="flex:1"><b>${esc(me.name)}</b><div class="small muted">${esc(me.email)}</div>${me.verified ? '<span class="tag good" style="margin-top:4px">E-Mail bestätigt</span>' : '<span class="tag amber" style="margin-top:4px">E-Mail noch nicht bestätigt</span>'}</div></div>${me.verified ? '' : `<div class="note" style="margin-top:10px">${ic('mail', 's')}<span>Wir haben dir einen Bestätigungslink geschickt. <button class="link" data-a="inbox">Zum Demo-Postfach</button></span></div>`}`;
-  return { top: '<h1>Mein Konto</h1>', body: `<div class="pad">${head}</div>
-  <div class="sec-h" style="padding-top:6px"><h2>Meine Reservierungen</h2></div>
-  <div class="pad" style="padding-top:0">${my.length ? `<div class="card">${my.map((r) => { const o = offer(r.offer); const c = o.occ[r.occ]; return `<button class="li" data-a="go" data-n="myres" data-id="${r.code}"><span class="th ph">${pic(o.img[0])}</span><span class="tx"><b>${esc(o.title)}</b><span>${fOcc(c)} · ${r.seats} ${r.seats === 1 ? 'Person' : 'Personen'}</span></span>${resTag(r, o)}</button>`; }).join('')}</div>` : `<div class="card empty" style="padding:24px">${ic('ticket')}<b>Noch keine Reservierungen</b><p class="small">Wenn du ein Erlebnis reservierst, erscheint es hier.</p></div>`}</div>
-  <div class="sec-h"><h2>Gastgeber</h2></div>
-  <div class="pad" style="padding-top:0">${hostMe ? `<div class="card pad"><div class="row between"><b>${esc(hostMe.name)}</b>${hostTag(hostMe.status)}</div><p class="small muted" style="margin:6px 0 12px">${{ approved: 'Dein Profil ist freigegeben. Du kannst Erlebnisse veröffentlichen.', draft: 'Du organisierst kostenlose Treffen. Für bezahlte Erlebnisse: Gastgeber werden.', changes: 'Das Prüfteam bittet um Änderungen.' }[hostMe.status] || 'Dein Profil wird geprüft. Angebote kannst du schon vorbereiten.'}</p><button class="btn sec w" data-a="asHost">Zum Gastgeber-Bereich</button></div>` : `<div class="card pad"><p class="small" style="margin:0 0 12px">Du möchtest selbst Erlebnisse anbieten? Registrierung in 4 Schritten, Prüfung durch unser Team.</p><button class="btn sec w" data-a="becomeHost">Gastgeber werden</button></div>`}</div>
-  <div class="sec-h"><h2>Datenschutz</h2></div>
-  <div class="pad" style="padding-top:0"><div class="card pad small"><label class="chk"><input type="checkbox" id="nl" data-a="nl" ${me?.nl ? 'checked' : ''} ${me ? '' : 'disabled'}><span>Newsletter mit neuen Erlebnissen (freiwillig, getrennt von der Registrierung, jederzeit abbestellbar)</span></label><p class="muted" style="margin:0">Kein Tracking, keine Werbe-Cookies. In der echten App: Datenexport und Konto löschen.</p>${me ? '<button class="btn ghost sm" data-a="logout">Abmelden</button>' : ''}</div></div>
-  <div class="foot"><button class="link" data-a="resetAll">Prototyp zurücksetzen</button></div>` };
-};
-const resTag = (r, o) => r.status === 'pending' ? '<span class="tag amber">Bestätigung offen</span>' : r.status === 'cancelled' ? '<span class="tag bad">Storniert</span>' : o.occ[r.occ].st === 'cancelled' ? '<span class="tag bad">Termin abgesagt</span>' : '<span class="tag good">Reserviert</span>';
-const hostTag = (s) => ({ approved: '<span class="tag good">Geprüft</span>', submitted: '<span class="tag amber">In Prüfung</span>', changes: '<span class="tag sand">Änderungen erbeten</span>', rejected: '<span class="tag bad">Abgelehnt</span>', draft: '<span class="tag sand">Entwurf</span>' }[s] || '');
-
-V.detail = (p) => {
-  const o = offer(p.id);
-  if (!o) return { top: '<h1>Nicht gefunden</h1>', body: '<div class="empty">Dieses Angebot gibt es nicht mehr.</div>' };
-  const preview = o.status !== 'published';
-  const fav = S.favs.includes(o.id);
-  const h = hostOf(o);
-  const occs = o.occ.map((c, i) => ({ c, i })).filter(({ c }) => c.day >= 0);
-  const diff = { easy: 'Leicht', medium: 'Mittel', hard: 'Anspruchsvoll' }[o.diff];
-  return {
-    top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>${esc(o.title)}</h1><button class="ib" data-a="fav" data-id="${esc(o.id)}" aria-pressed="${fav}" aria-label="Merken" style="${fav ? 'color:#c2553f' : ''}">${ic('heart')}</button>`,
-    body: `${preview ? `<div class="note" style="border-radius:0">${ic('eye', 's')}<span><b>Vorschau</b> – noch nicht öffentlich (${o.status === 'draft' ? 'Entwurf' : 'in Prüfung'}).</span></div>` : ''}
-    <div style="position:relative"><div class="gal" data-gal>${o.img.map((s, k) => `<div class="ph">${pic(s, o.alt?.[k])}${s.startsWith('img/') || s.startsWith('data:') ? bsp : ''}</div>`).join('')}</div>${o.img.length > 1 ? `<div class="dots">${o.img.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>` : ''}</div>
-    <div class="dh"><div class="row wrap" style="gap:6px"><span class="tag">${esc(o.cat)}</span>${o.type === 'meetup' ? '<span class="tag sand">Kostenloses Treffen</span>' : ''}<span class="tag ink">Demo</span></div>
-      <h1>${esc(o.title)}</h1><div class="row muted small">${ic('map-pin', 's')}${esc(o.place)} · ${esc(o.mp)}</div></div>
-    <div class="facts"><div>${ic('clock', 's')}${Math.floor(o.dur / 60) ? Math.floor(o.dur / 60) + ' Std. ' : ''}${o.dur % 60 ? (o.dur % 60) + ' Min.' : ''}</div><div>${ic('euro', 's')}${o.price ? money(o.price) + ' p. P.' : 'Kostenlos'}</div>${diff ? `<div>${ic('route', 's')}${diff}</div>` : ''}<div>${ic(o.setting === 'indoor' ? 'house' : 'sun', 's')}${{ indoor: 'Drinnen', outdoor: 'Draußen', mixed: 'Drinnen & draußen' }[o.setting] || ''}</div>${o.fam ? `<div>${ic('baby', 's')}Familienfreundlich</div>` : ''}${o.minAge ? `<div>${ic('user', 's')}Ab ${o.minAge} Jahren</div>` : ''}${o.rain ? `<div>${ic('cloud-rain', 's')}Auch bei Regen</div>` : ''}</div>
-    ${o.price ? `<div class="pad" style="padding-block:4px"><div class="note">${ic('wallet', 's')}<span><b>Die Bezahlung erfolgt direkt beim Veranstalter.</b> Über diese Plattform wird keine Zahlung abgewickelt. ${esc(o.pt || '')}</span></div></div>` : ''}
-    <div class="blk"><h2>Darum geht's</h2>${String(o.d).split(/\n+/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>
-    ${o.inc?.length ? `<div class="blk"><h2>Inklusive</h2><ul class="ul">${o.inc.map((x) => `<li>${ic('check')}${esc(x)}</li>`).join('')}</ul></div>` : ''}
-    ${o.bring?.length ? `<div class="blk"><h2>Bitte mitbringen</h2><ul class="ul">${o.bring.map((x) => `<li>${ic('check')}${esc(x)}</li>`).join('')}</ul></div>` : ''}
-    <div class="blk"><h2>Termine</h2>${occs.length ? `<div class="card">${occs.map(({ c, i }) => { const a = avail(o, i); const d = dayDate(c.day); return `<div class="occ"><div class="d"><small>${WD[d.getDay()]}</small><b>${d.getDate()}</b><small>${MON[d.getMonth()]}</small></div><div style="flex:1"><b class="small">${c.t}–${c.te} Uhr</b><div class="row wrap" style="gap:4px;margin-top:4px">${statusTags(o, i)}</div><div class="tiny muted" style="margin-top:4px">${a.taken} von ${c.max} Plätzen vergeben · ab ${c.min} Personen</div></div></div>`; }).join('')}</div>` : '<p class="muted">Derzeit keine Termine.</p>'}
-      <p class="tiny muted" style="margin-top:8px">„Findet statt“ heißt: die Mindestzahl ist erreicht oder der Gastgeber hat bestätigt. Wird sie bis zur Entscheidungsfrist nicht erreicht, wird automatisch abgesagt und alle werden informiert.</p></div>
-    <div class="blk"><h2>${o.type === 'meetup' ? 'Organisiert von' : 'Dein Gastgeber'}</h2><div class="card host"><span class="av">${esc(initials(o.host))}</span><div style="flex:1"><b>${esc(o.host)}</b><div class="small muted">${esc(o.hostTag)}</div>${(o.owner === 'other' || h?.status === 'approved') && o.type === 'experience' ? `<span class="tag good" style="margin-top:4px">${ic('badge-check', 's')}Geprüft</span>` : ''}</div></div>${h?.scope ? `<p class="tiny muted" style="margin-top:6px">Geprüft: ${esc(h.scope)}.</p>` : ''}<p class="tiny muted">Noch keine Bewertungen – wir zeigen keine erfundenen Sterne.</p></div>
-    ${o.cp ? `<div class="blk"><h2>Stornierung</h2><p class="small">${esc(o.cp)}</p></div>` : ''}
-    <div class="blk row wrap"><button class="btn sec sm" data-a="shareInfo">${ic('share-2', 's')}Teilen</button><button class="btn ghost sm" data-a="sheet" data-n="report" data-id="${esc(o.id)}">${ic('flag', 's')}Inhalt melden</button></div><div style="height:10px"></div>`,
-    after: preview ? '' : `<div class="sticky"><div class="p"><b>${o.price ? money(o.price) : 'Kostenlos'}</b><span class="tiny muted">${o.price ? 'p. P. · Zahlung vor Ort' : 'Kostenloses Treffen'}</span></div><button class="btn" data-a="book" data-id="${esc(o.id)}" ${occs.some(({ i }) => avail(o, i).bookable) ? '' : 'disabled'}>${o.type === 'meetup' ? 'Teilnehmen' : 'Platz reservieren'}</button></div>`,
-  };
-};
-V.myres = (p) => {
-  const r = S.res.find((x) => x.code === p.id);
-  if (!r) return { top: '<h1>Reservierung</h1>', body: '<div class="empty">Nicht gefunden.</div>' };
-  const o = offer(r.offer), c = o.occ[r.occ], a = avail(o, r.occ);
-  return {
-    top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>Deine Reservierung</h1>`,
-    body: `<div class="pad stack"><div class="card" style="overflow:hidden"><div class="ph" style="aspect-ratio:16/8">${pic(o.img[0])}</div><div class="pad"><div class="row between"><span class="small muted">Code <span class="code">${r.code}</span></span>${resTag(r, o)}</div><h2 style="font-size:22px;margin:8px 0 4px">${esc(o.title)}</h2>
-      <dl class="sum" style="margin-top:12px"><dt>Termin</dt><dd>${fOcc(c)}</dd><dt>Treffpunkt</dt><dd>${esc(o.mp)}</dd><dt>Personen</dt><dd>${r.seats}</dd><dt>Preis</dt><dd>${r.price ? money(r.price * r.seats) + ' (vor Ort)' : 'Kostenlos'}</dd><dt>Status Termin</dt><dd>${c.st === 'cancelled' ? 'Abgesagt' : a.exec === 'confirmed' || a.exec === 'guaranteed' || a.exec === 'min' ? 'Findet statt' : 'Noch ' + a.missing + ' bis Mindestzahl'}</dd></dl></div></div>
-      ${c.st === 'cancelled' ? `<div class="note red">${ic('info', 's')}<span>Der Gastgeber hat abgesagt: „${esc(c.reason || '')}“</span></div>` : ''}
-      ${r.status === 'pending' ? `<div class="note">${ic('mail', 's')}<span>Bitte bestätige deine E-Mail-Adresse – sonst werden die Plätze nach 30 Minuten wieder freigegeben. <button class="link" data-a="inbox">Zum Demo-Postfach</button></span></div>` : ''}
-      ${r.price ? `<div class="note">${ic('wallet', 's')}<span>Die Bezahlung erfolgt direkt beim Veranstalter. Diese Reservierung ist keine Zahlungsbestätigung.</span></div>` : ''}
-      ${r.status !== 'cancelled' && c.st !== 'cancelled' ? `<button class="btn sec w" data-a="sheet" data-n="cancelRes" data-id="${r.code}">Reservierung stornieren</button>` : ''}
-      <button class="btn ghost w" data-a="open" data-id="${esc(o.id)}">Zum Angebot</button></div>`,
-  };
-};
-
-// ───────────────────────── Gastgeber-Ansichten ─────────────────────────
-const persona = () => S.hosts.find((h) => h.id === S.persona) || S.hosts[0];
-const myOffers = () => S.offers.filter((o) => o.owner === S.persona);
-const OST = { draft: ['Entwurf', 'sand'], pending_review: ['In Prüfung', 'amber'], published: ['Veröffentlicht', 'good'], changes: ['Änderungen erbeten', 'sand'], rejected: ['Abgelehnt', 'bad'] };
-const oTag = (s) => `<span class="tag ${OST[s]?.[1] || ''}">${OST[s]?.[0] || s}</span>`;
-function hostTop(title) {
-  const me = S.hosts.find((h) => h.id === 'me');
-  return `<h1>${title}</h1>${me ? `<select class="in" style="width:auto;min-height:40px;padding:6px 8px;font-size:14px" data-ch="persona" aria-label="Gastgeber wählen"><option value="johannes" ${S.persona === 'johannes' ? 'selected' : ''}>Johannes</option><option value="me" ${S.persona === 'me' ? 'selected' : ''}>Du</option></select>` : ''}`;
-}
-V.dash = () => {
-  const h = persona();
-  const os = myOffers();
-  const occs = [];
-  os.filter((o) => o.status === 'published').forEach((o) => o.occ.forEach((c, i) => { if (c.day >= 0 && c.st !== 'cancelled') occs.push({ o, c, i }); }));
-  occs.sort((a, b) => a.c.day - b.c.day || a.c.t.localeCompare(b.c.t));
-  const seats14 = occs.filter((x) => x.c.day <= 14).reduce((s, x) => s + avail(x.o, x.i).taken, 0);
-  const noMin = occs.filter((x) => ['open'].includes(avail(x.o, x.i).exec)).length;
-  return { top: hostTop('Gastgeber-Bereich'), body: `
-  <div class="welcome"><img src="img/sonnenaufgang-gruppe.jpg" alt=""><h2>Willkommen zurück, ${esc(h.id === 'me' ? S.me?.name?.split(' ')[0] || 'du' : 'Johannes')}!</h2><div class="row wrap"><button class="btn light sm" data-a="newOffer" data-t="experience">${ic('plus', 's')}Neues Erlebnis</button><button class="btn sm" style="background:rgba(255,255,255,.16)" data-a="newOffer" data-t="meetup">${ic('plus', 's')}Kostenloses Treffen</button></div></div>
-  ${h.status === 'draft' ? `<div class="pad" style="padding-top:0"><div class="note">${ic('info', 's')}<span>Für kostenlose Treffen brauchst du keine Gastgeber-Prüfung. Für bezahlte Erlebnisse: <button class="link" data-a="becomeHost">Gastgeber werden</button></span></div></div>` : h.status !== 'approved' ? `<div class="pad" style="padding-top:0"><div class="note">${ic('info', 's')}<span>Dein Profil ist <b>in Prüfung</b>. Du kannst Angebote vorbereiten und einreichen – veröffentlicht werden Erlebnisse erst nach der Freigabe.</span></div></div>` : ''}
-  <div class="stats"><div class="stat">${ic('users', 's')}<b>${seats14}</b><span>Reservierte Plätze (14 Tage)</span></div><div class="stat">${ic('calendar', 's')}<b>${occs.length}</b><span>Kommende Termine${noMin ? ` · ${noMin} ohne Mindestzahl` : ''}</span></div><div class="stat">${ic('mountain', 's')}<b>${os.filter((o) => o.status === 'published').length}</b><span>Veröffentlichte Angebote</span></div><div class="stat">${ic('message-circle', 's')}<b>0</b><span>Offene Fragen</span></div></div>
-  <div class="sec-h"><h2>Nächste Termine</h2></div>
-  <div class="pad" style="padding-top:0">${occs.length ? `<div class="card">${occs.slice(0, 6).map(({ o, c, i }) => { const a = avail(o, i); return `<button class="li" data-a="go" data-n="hocc" data-id="${esc(o.id)}" data-i="${i}"><span class="th ph">${pic(o.img[0])}</span><span class="tx"><b>${esc(o.title)}</b><span>${fOcc(c)}</span><span class="bar"><i style="width:${Math.min(100, (a.taken / c.max) * 100)}%"></i></span></span><span class="tag ${a.exec === 'open' ? 'sand' : 'good'}">${a.taken}/${c.max}</span></button>`; }).join('')}</div>` : `<div class="card empty" style="padding:24px">${ic('calendar')}<b>Noch keine Termine</b><p class="small">Lege ein Angebot an und füge Termine hinzu.</p></div>`}</div>
-  <p class="foot" style="padding-top:10px">Phase 1: keine Auszahlungen, keine Provision. Reservierungswerte sind keine Umsätze – bezahlt wird vor Ort.</p>` };
-};
-V.hoffers = () => {
-  const os = myOffers();
-  return { top: hostTop('Meine Angebote'), body: `<div class="pad row"><button class="btn sm" data-a="newOffer" data-t="experience">${ic('plus', 's')}Erlebnis</button><button class="btn sec sm" data-a="newOffer" data-t="meetup">${ic('plus', 's')}Treffen</button></div>
-  <div class="pad" style="padding-top:0">${os.length ? `<div class="card">${os.map((o) => `<button class="li" data-a="go" data-n="hoffer" data-id="${esc(o.id)}"><span class="th ph">${pic(o.img[0])}</span><span class="tx"><b>${esc(o.title || 'Ohne Titel')}</b><span>${o.type === 'meetup' ? 'Treffen' : 'Erlebnis'} · ${o.occ.filter((c) => c.day >= 0).length} Termine</span></span>${oTag(o.status)}</button>`).join('')}</div>` : `<div class="card empty">${ic('mountain')}<b>Noch keine Angebote</b><p class="small">Mit dem Assistenten bist du in 5 Schritten fertig.</p></div>`}</div>` };
-};
-V.hoffer = (p) => {
-  const o = offer(p.id);
-  if (!o) return { top: '<h1>–</h1>', body: '' };
-  const tab = p.tab || 'termine';
-  return {
-    top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>${esc(o.title || 'Neues Angebot')}</h1>`,
-    body: `<div class="pad" style="padding-bottom:0"><div class="row wrap">${oTag(o.status)}<span class="small muted">${o.type === 'meetup' ? 'Kostenloses Treffen' : money(o.price) + ' p. P.'}</span></div>
-    <div class="seg" style="margin:12px 0 0"><button data-a="htab" data-v="termine" aria-pressed="${tab === 'termine'}">${ic('calendar', 's')}Termine</button><button data-a="htab" data-v="info" aria-pressed="${tab === 'info'}">${ic('pencil', 's')}Angebot</button></div></div>
-    ${tab === 'termine' ? `<div class="pad">${o.occ.length ? `<div class="card">${o.occ.map((c, i) => { const a = avail(o, i); return c.day < 0 ? '' : `<button class="li" data-a="go" data-n="hocc" data-id="${esc(o.id)}" data-i="${i}"><span class="tx"><b>${fOcc(c)}</b><span>${a.taken}/${c.max} Plätze · ab ${c.min}</span></span>${c.st === 'cancelled' ? '<span class="tag bad">Abgesagt</span>' : a.exec === 'open' ? '<span class="tag sand">Offen</span>' : '<span class="tag good">Findet statt</span>'}</button>`; }).join('')}</div>` : '<p class="muted small">Noch keine Termine.</p>'}
-      <button class="btn sec w" style="margin-top:12px" data-a="sheet" data-n="addOcc" data-id="${esc(o.id)}">${ic('plus', 's')}Termine hinzufügen</button>
-      ${o.status === 'published' ? '' : `<div class="note" style="margin-top:12px">${ic('info', 's')}<span>${o.status === 'pending_review' ? 'Das Angebot liegt beim Prüfteam. Wechsle oben auf „Admin“, um die Prüfung selbst durchzuspielen.' : 'Noch nicht eingereicht.'}</span></div>`}</div>`
-      : `<div class="pad stack"><div class="card pad small"><dl class="sum"><dt>Kategorie</dt><dd>${esc(o.cat)}</dd><dt>Ort</dt><dd>${esc(o.place)}</dd><dt>Treffpunkt</dt><dd>${esc(o.mp)}</dd><dt>Dauer</dt><dd>${o.dur} Min.</dd><dt>Preis</dt><dd>${money(o.price)}</dd><dt>Bilder</dt><dd>${o.img.length}</dd></dl></div>
-      <button class="btn sec w" data-a="wizard" data-id="${esc(o.id)}">${ic('pencil', 's')}Im Assistenten bearbeiten</button><button class="btn ghost w" data-a="open" data-id="${esc(o.id)}">${ic('eye', 's')}${o.status === 'published' ? 'Öffentliche Seite ansehen' : 'Vorschau ansehen'}</button></div>`}`,
-  };
-};
-V.hocc = (p) => {
-  const o = offer(p.id), i = +p.i, c = o.occ[i], a = avail(o, i);
-  const mine = mineRes(o, i);
-  const demo = [];
-  let left = c.taken, k = (o.id.length + i) % NAMES.length;
-  while (left > 0) { const s = Math.min(left, left > 3 ? 2 : 1); demo.push({ name: NAMES[k % NAMES.length], seats: s }); left -= s; k += 3; }
-  return {
-    top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>Termin</h1>`,
-    body: `<div class="pad stack"><div class="card pad"><b>${esc(o.title)}</b><div class="small muted">${fOcc(c)} – ${c.te} Uhr · ${esc(o.mp)}</div><div class="row wrap" style="gap:4px;margin-top:8px">${statusTags(o, i)}</div><div class="bar" style="height:8px;margin-top:12px"><i style="width:${Math.min(100, (a.taken / c.max) * 100)}%"></i></div><div class="tiny muted" style="margin-top:6px">${a.taken} von ${c.max} Plätzen · Mindestzahl ${c.min}</div></div>
-    ${c.st === 'cancelled' ? `<div class="note red">${ic('info', 's')}<span>Abgesagt: „${esc(c.reason)}“ – alle Teilnehmenden wurden informiert.</span></div>` : `<div class="row">${c.st !== 'confirmed' && !c.g ? `<button class="btn sm" data-a="confirmOcc" data-id="${esc(o.id)}" data-i="${i}">${ic('circle-check', 's')}Durchführung bestätigen</button>` : '<span class="tag good">Durchführung bestätigt</span>'}<button class="btn ghost sm" style="color:var(--danger)" data-a="sheet" data-n="cancelOcc" data-id="${esc(o.id)}" data-i="${i}">Absagen</button></div>`}
-    <div class="row between"><h2 style="font-size:21px">Teilnehmende</h2><span class="small muted">${a.taken} Plätze</span></div>
-    <div class="card">${mine.map((r) => `<div class="li"><span class="av" style="width:40px;height:40px">${esc(initials(r.name))}</span><span class="tx"><b>${esc(r.name)}</b><span>${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''}${r.note ? ' · „' + esc(r.note) + '“' : ''}</span></span><span class="tag ${r.status === 'pending' ? 'amber' : 'good'}">${r.seats}× ${r.status === 'pending' ? 'unbestätigt' : ''}</span></div>`).join('')}${demo.map((d) => `<div class="li"><span class="av" style="width:40px;height:40px">${esc(initials(d.name))}</span><span class="tx"><b>${esc(d.name)}</b><span>Demo-Teilnehmer</span></span><span class="tag">${d.seats}×</span></div>`).join('')}${!mine.length && !demo.length ? '<div class="empty" style="padding:20px">Noch keine Reservierungen.</div>' : ''}</div>
-    <div class="note">${ic('printer', 's')}<span>In der echten App: Teilnehmerliste drucken und als CSV exportieren (geschützt gegen Formel-Injection, im Audit-Log protokolliert).</span></div></div>`,
-  };
-};
-V.hres = () => {
-  const ids = myOffers().map((o) => o.id);
-  const list = S.res.filter((r) => ids.includes(r.offer)).slice().reverse();
-  return { top: hostTop('Reservierungen'), body: `<div class="pad">${list.length ? `<div class="card">${list.map((r) => { const o = offer(r.offer); return `<button class="li" data-a="go" data-n="hocc" data-id="${esc(o.id)}" data-i="${r.occ}"><span class="av" style="width:40px;height:40px">${esc(initials(r.name))}</span><span class="tx"><b>${esc(r.name)} · ${r.seats}×</b><span>${esc(o.title)} · ${fDay(o.occ[r.occ].day)}</span></span>${resTag(r, o)}</button>`; }).join('')}</div>` : `<div class="card empty">${ic('list-checks')}<b>Noch keine neuen Reservierungen</b><p class="small">Tipp: Wechsle oben auf „Gast“ und reserviere die Sonnenaufgangswanderung – sie erscheint dann hier.</p></div>`}
-  <p class="tiny muted" style="margin-top:10px">Bestehende Demo-Teilnehmende siehst du direkt im jeweiligen Termin.</p></div>` };
-};
-V.hmat = () => {
-  const os = myOffers().filter((o) => o.status === 'published');
-  const o = offer(S.matSel) && offer(S.matSel).owner === S.persona ? offer(S.matSel) : os[0];
-  const fmt = S.matFmt || 'feed';
-  if (!o) return { top: hostTop('Werbematerial'), body: `<div class="empty">${ic('megaphone')}<b>Noch kein veröffentlichtes Angebot</b><p class="small">Sobald ein Angebot freigegeben ist, erstellst du hier Bilder zum Teilen.</p></div>` };
-  const i = nextOcc(o);
-  const ratio = { feed: '4/5', story: '9/16', og: '1200/630' }[fmt];
-  const text = `${o.title}\n${i >= 0 ? fOcc(o.occ[i]) + ' · ' : ''}${o.place}\n${o.price ? money(o.price) + ' p. P. – Zahlung direkt vor Ort' : 'Kostenlos'}\nJetzt Platz reservieren im Allgäu Offline Club`;
-  return { top: hostTop('Werbematerial'), body: `<div class="pad stack">
-    <select class="in" data-ch="matSel" aria-label="Angebot">${os.map((x) => `<option value="${esc(x.id)}" ${x.id === o.id ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
-    <div class="seg" style="margin:0">${[['feed', 'Feed 4:5'], ['story', 'Story 9:16'], ['og', 'Link-Vorschau']].map(([v, l]) => `<button data-a="matFmt" data-v="${v}" aria-pressed="${fmt === v}">${l}</button>`).join('')}</div>
-    <div class="share" style="aspect-ratio:${ratio};width:${fmt === 'story' ? '62%' : '100%'}"><div class="ph">${pic(o.img[0])}</div><div class="ov"></div><div class="tx"><span class="tag light" style="background:#fff;color:var(--forest)">${esc(o.cat)}</span><h3>${esc(o.title)}</h3><div class="small">${i >= 0 ? fOcc(o.occ[i]) + ' · ' : ''}${esc(o.place)}</div><div class="row between" style="margin-top:10px"><b>${o.price ? money(o.price) + ' p. P.' : 'Kostenlos'}</b><span class="tiny" style="opacity:.85">allgaeu-offline-club</span></div></div></div>
-    <p class="tiny muted">Erstellt aus den echten Angebotsdaten – keine erfundenen Zahlen oder Bewertungen. Herunterladen geht in der echten App.</p>
-    <label class="f"><span>Text für Social Media</span><textarea class="in" id="captxt" readonly>${esc(text)}</textarea></label><button class="btn sec w" data-a="copy">${ic('copy', 's')}Text kopieren</button></div>` };
-};
-
-// ───────────────────────── Admin-Ansichten ─────────────────────────
-const queueHosts = () => S.hosts.filter((h) => h.status === 'submitted');
-const queueOffers = () => S.offers.filter((o) => o.status === 'pending_review');
-V.adash = () => ({ top: '<h1>Admin</h1>', body: `<div class="pad"><div class="note">${ic('lock', 's')}<span>Nur für das Plattform-Team. Alle Entscheidungen landen im Audit-Log.</span></div></div>
-  <div class="stats"><button class="stat" style="text-align:left" data-a="tab" data-n="ahosts"><b>${queueHosts().length}</b><span>Gastgeber zu prüfen</span></button><button class="stat" style="text-align:left" data-a="tab" data-n="aoffers"><b>${queueOffers().length}</b><span>Angebote zu prüfen</span></button><button class="stat" style="text-align:left" data-a="tab" data-n="areports"><b>${S.reports.filter((r) => !r.done).length}</b><span>Offene Meldungen</span></button><div class="stat"><b>${visible().length}</b><span>Veröffentlichte Angebote</span></div></div>
-  <div class="sec-h"><h2>Weitere Bereiche</h2></div><div class="pad" style="padding-top:0"><div class="card">${[['tag', 'Kategorien & Orte'], ['users', 'Benutzer & Rollen'], ['qr-code', 'Partner, QR-Codes & Aushänge'], ['house', 'Startseiten-Inhalte'], ['file-text', 'Audit-Log'], ['trash-2', 'Demo-Daten entfernen']].map(([i, l]) => `<div class="li"><span class="tx"><b>${l}</b><span>In der echten App vorhanden</span></span></div>`).join('')}</div></div>
-  <div class="foot"><button class="link" data-a="resetAll">Prototyp zurücksetzen</button></div>` });
-V.ahosts = () => {
-  const list = S.hosts.filter((h) => h.id !== 'johannes');
-  return { top: '<h1>Gastgeber prüfen</h1>', body: `<div class="pad">${list.length ? `<div class="card">${list.map((h) => `<button class="li" data-a="go" data-n="ahost" data-id="${h.id}"><span class="av" style="width:42px;height:42px">${esc(initials(h.name))}</span><span class="tx"><b>${esc(h.name)}</b><span>${esc(h.tag || '')} · ${esc(h.place || '')}</span></span>${hostTag(h.status)}</button>`).join('')}</div>` : '<div class="empty">Keine Anfragen.</div>'}<p class="tiny muted" style="margin-top:10px">Tipp: Als Gast „Gastgeber werden“ durchlaufen – deine Anfrage erscheint dann hier.</p></div>` };
-};
-V.ahost = (p) => {
-  const h = S.hosts.find((x) => x.id === p.id);
-  const allOk = h.docs.length && h.docs.every((d) => d.st === 'ok');
-  return {
-    top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>Gastgeber prüfen</h1>`,
-    body: `<div class="pad stack"><div class="card pad"><div class="row between"><b>${esc(h.name)}</b>${hostTag(h.status)}</div><div class="small muted">${esc(h.tag || '')} · ${esc(h.place || '')} · ${esc(h.type || '')}</div><p class="small" style="margin:10px 0 0">${esc(h.bio || '')}</p></div>
-    <h2 style="font-size:21px">Nachweise</h2><div class="card">${h.docs.map((d, k) => `<div class="li"><span class="tx"><b>${esc(d.t)}</b><span>${esc(d.f)} · geschützt gespeichert</span></span>${d.st === 'ok' ? '<span class="tag good">Akzeptiert</span>' : d.st === 'no' ? '<span class="tag bad">Abgelehnt</span>' : `<button class="btn sec sm" data-a="doc" data-id="${h.id}" data-k="${k}" data-v="ok">Akzeptieren</button><button class="btn ghost sm" data-a="doc" data-id="${h.id}" data-k="${k}" data-v="no" style="color:var(--danger)">Ablehnen</button>`}</div>`).join('')}</div>
-    <p class="tiny muted">Dokumente sind nur für Admins abrufbar, jeder Abruf wird protokolliert.</p>
-    ${h.status === 'submitted' ? `<form data-form="reviewHost" data-id="${h.id}"><label class="f"><span>Geprüfter Umfang (wird öffentlich angezeigt)</span><input class="in" id="scope" name="scope" placeholder="z. B. Identität und Gewerbeanmeldung geprüft"></label><div class="err" id="e-scope"></div>
-      <div class="row wrap"><button class="btn" name="d" value="approve" ${allOk ? '' : 'disabled'}>Freigeben</button><button class="btn sec" name="d" value="changes">Änderungen erbitten</button></div>${allOk ? '' : '<p class="hint">Freigabe erst, wenn alle Nachweise akzeptiert sind.</p>'}</form>` : ''}</div>`,
-  };
-};
-V.aoffers = () => {
-  const list = queueOffers();
-  const done = S.offers.filter((o) => o.reviewed);
-  return { top: '<h1>Angebote prüfen</h1>', body: `<div class="pad">${list.length ? `<div class="card">${list.map((o) => `<button class="li" data-a="go" data-n="aoffer" data-id="${esc(o.id)}"><span class="th ph">${pic(o.img[0])}</span><span class="tx"><b>${esc(o.title)}</b><span>${esc(o.host)}</span></span>${oTag(o.status)}</button>`).join('')}</div>` : `<div class="card empty">${ic('circle-check')}<b>Alles geprüft</b><p class="small">Neue Angebote von Gastgebern erscheinen hier.</p></div>`}
-  ${done.length ? `<div class="sec-h" style="padding-inline:0"><h2>Zuletzt entschieden</h2></div><div class="card">${done.map((o) => `<button class="li" data-a="open" data-id="${esc(o.id)}"><span class="tx"><b>${esc(o.title)}</b><span>${esc(o.host)}</span></span>${oTag(o.status)}</button>`).join('')}</div>` : ''}</div>` };
-};
-V.aoffer = (p) => {
-  const o = offer(p.id), h = hostOf(o);
-  const checks = [['Titel, Kategorie und Beschreibung', o.title.length >= 5 && o.d.length >= 60], ['Öffentlicher Treffpunkt', o.mp.length >= 5], ['Mindestens ein Termin', o.occ.length > 0], ...(o.type === 'experience' ? [['Preis, Zahlungs- und Stornobedingungen', o.price >= 100 && !!o.pt && !!o.cp], ['Mindestens ein Foto', o.img.length > 0 && !o.img[0].startsWith('illustration:')]] : [])];
-  const blocked = o.type === 'experience' && h?.status !== 'approved';
-  return {
-    top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>Angebot prüfen</h1>`,
-    body: `<div class="pad stack"><div class="card" style="overflow:hidden"><div class="ph" style="aspect-ratio:16/8">${pic(o.img[0])}</div><div class="pad"><b>${esc(o.title)}</b><div class="small muted">${esc(o.host)} · ${hostTag(h?.status)}</div><p class="small">${esc(o.sd)}</p><button class="btn ghost sm" data-a="open" data-id="${esc(o.id)}">${ic('eye', 's')}Vorschau</button></div></div>
-    <div class="card pad"><ul class="ul">${checks.map(([l, ok]) => `<li style="color:${ok ? 'inherit' : 'var(--danger)'}">${ic(ok ? 'check' : 'x')}${l}</li>`).join('')}</ul></div>
-    ${blocked ? `<div class="note red">${ic('triangle-alert', 's')}<span>Der Gastgeber ist noch nicht freigegeben. Erlebnisse können erst nach der Gastgeber-Prüfung veröffentlicht werden.</span></div>` : ''}
-    <div class="row wrap"><button class="btn" data-a="reviewOffer" data-id="${esc(o.id)}" data-v="publish" ${blocked || !checks.every((c) => c[1]) ? 'disabled' : ''}>Veröffentlichen</button><button class="btn sec" data-a="reviewOffer" data-id="${esc(o.id)}" data-v="changes">Änderungen erbitten</button></div></div>`,
-  };
-};
-V.areports = () => ({ top: '<h1>Meldungen</h1>', body: `<div class="pad">${S.reports.length ? `<div class="card">${S.reports.map((r, k) => `<div class="li"><span class="tx"><b>${esc(offer(r.offer)?.title)}</b><span>${esc(r.reason)}${r.text ? ' – „' + esc(r.text) + '“' : ''}</span></span>${r.done ? '<span class="tag good">Erledigt</span>' : `<button class="btn sec sm" data-a="repDone" data-k="${k}">Erledigt</button>`}</div>`).join('')}</div>` : `<div class="card empty">${ic('flag')}<b>Keine Meldungen</b><p class="small">Melde als Gast einen Inhalt („Inhalt melden“ auf der Detailseite) – er erscheint dann hier.</p></div>`}</div>` });
-V.amails = () => ({ top: '<h1>E-Mail-Protokoll</h1>', body: `<div class="pad"><div class="note">${ic('info', 's')}<span>Im Prototyp wird nichts versendet. Status: „nur protokolliert“. In der echten App erscheinen Mails hier als „versendet“, sobald ein Mailanbieter eingerichtet ist.</span></div></div>${mailList(S.mails)}` });
-
-// ───────────────────────── Postfach ─────────────────────────
-const mailList = (ms) => ms.length ? `<div>${ms.map((m) => `<button class="mail ${m.read ? '' : 'unread'}" data-a="go" data-n="mail" data-id="${m.id}"><div class="tiny muted">an ${esc(m.to)} · ${m.at}</div><b>${esc(m.subj)}</b></button>`).join('')}</div>` : `<div class="empty">${ic('inbox')}<b>Noch keine E-Mails</b><p class="small">Reserviere etwas oder registriere dich – die Mails erscheinen hier.</p></div>`;
-V.inbox = () => ({ top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>Demo-Postfach</h1>`, body: `<div class="pad"><div class="note">${ic('mail', 's')}<span>Simuliertes Postfach: So sähen die E-Mails aus, die die App verschickt. Im Prototyp wird nichts wirklich versendet.</span></div></div>${mailList(S.mails)}` });
-V.mail = (p) => {
-  const m = S.mails.find((x) => String(x.id) === String(p.id));
-  if (!m) return { top: '<h1>E-Mail</h1>', body: '' };
-  if (!m.read) { m.read = true; save(); }
-  return { top: `<button class="ib" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><h1>E-Mail</h1>`, body: `<div class="pad"><div class="tiny muted">Von: Allgäu Offline Club · An: ${esc(m.to)} · ${m.at}</div><h2 style="font-size:22px;margin:6px 0 14px">${esc(m.subj)}</h2><div class="mailbody">${m.lines.map((l) => `<p>${esc(l)}</p>`).join('')}${m.action ? `<button class="btn w" style="margin-top:6px" data-a="${m.action.a}" data-id="${esc(m.action.id)}">${esc(m.action.label)}</button>` : ''}<p class="tiny muted" style="margin-top:14px">Allgäu Offline Club · Kein Newsletter, keine Werbung.</p></div></div>` };
-};
-
-// ───────────────────────── Sheets ─────────────────────────
-const SH = {};
-SH.intro = () => ({ t: 'Willkommen im Prototyp', body: `<p style="margin-top:0">So sieht der <b>Allgäu Offline Club</b> auf dem Handy aus – mit allen Abläufen zum Ausprobieren.</p>
-  <ul class="ul"><li>${ic('users')}<span>Oben wechselst du die Rolle: <b>Gast</b>, <b>Gastgeber</b> oder <b>Admin</b>.</span></li><li>${ic('ticket')}<span>Reserviere als Gast ein Erlebnis, z. B. die Sonnenaufgangswanderung.</span></li><li>${ic('mail')}<span>Bestätige im <b>Demo-Postfach</b> (Briefsymbol oben rechts) – dort landen alle E-Mails.</span></li><li>${ic('layout-dashboard')}<span>Als Gastgeber siehst du deine Reservierung sofort im Termin.</span></li><li>${ic('badge-check')}<span>Unter „Konto → Gastgeber werden“ registrierst du dich selbst und gibst dich als Admin frei.</span></li></ul>
-  <p class="tiny muted">Alle Inhalte sind Demo-Daten. Nichts wird versendet, bezahlt oder auf einem Server gespeichert – alles bleibt in diesem Browser.</p>`, foot: '<button class="btn w" data-a="closeSheet">Los geht\'s</button>' });
-SH.book = () => {
-  const o = offer(sheet.id);
-  const st = sheet.step;
-  const occs = o.occ.map((c, i) => ({ c, i })).filter(({ c }) => c.day >= 0);
-  const c = o.occ[sheet.occ], a = c ? avail(o, sheet.occ) : null;
-  const titles = ['Termin wählen', 'Personen', 'Deine Angaben', 'Prüfen & reservieren'];
-  let body = '', foot = '';
-  if (o.type === 'meetup' && !(S.me && S.me.verified)) {
-    return { t: 'Teilnehmen', body: `<div class="note">${ic('lock', 's')}<span>Für kostenlose Treffen brauchst du ein <b>bestätigtes Konto</b>. So wissen alle, mit wem sie sich treffen – und Fake-Anmeldungen haben keine Chance.</span></div><div style="height:14px"></div>${S.me ? `<p class="small">Bitte bestätige zuerst deine E-Mail-Adresse <b>${esc(S.me.email)}</b>.</p><button class="btn w" data-a="inbox">Zum Demo-Postfach</button>` : '<button class="btn w" data-a="sheet" data-n="register">Kostenlos registrieren</button>'}`, foot: '' };
+  function whenLabel(w) {
+    if (!w) return 'Jederzeit';
+    return { today: 'Heute', tomorrow: 'Morgen', weekend: 'Dieses Wochenende', week: 'Nächste 7 Tage' }[w] || (() => { const [y, m] = w.slice(2).split('-').map(Number); return MONL[m - 1] + (y !== today().getFullYear() ? ' ' + y : ''); })();
   }
-  if (st === 0) {
-    body = occs.map(({ c: x, i }) => { const av = avail(o, i); return `<button class="radio" data-a="pickOcc" data-i="${i}" aria-pressed="${sheet.occ === i}" ${av.bookable ? '' : 'disabled'}><div style="flex:1"><b>${fOcc(x)}</b><div class="row wrap" style="gap:4px;margin-top:4px">${statusTags(o, i)}</div></div>${sheet.occ === i ? ic('circle-check') : ''}</button>`; }).join('');
-    foot = `<button class="btn w" data-a="bstep" data-v="1" ${sheet.occ == null ? 'disabled' : ''}>Weiter</button>`;
-  } else if (st === 1) {
-    const max = Math.min(10, a.free, o.type === 'meetup' ? 4 : 10);
-    body = `<div class="row between"><div><b>Personen</b><div class="small muted">${a.free} ${a.free === 1 ? 'Platz' : 'Plätze'} frei · max. ${max}</div></div><div class="stepper"><button data-a="seats" data-v="-1" aria-label="Weniger" ${sheet.seats <= 1 ? 'disabled' : ''}>${ic('minus')}</button><b>${sheet.seats}</b><button data-a="seats" data-v="1" aria-label="Mehr" ${sheet.seats >= max ? 'disabled' : ''}>${ic('plus')}</button></div></div>
-      ${o.price ? `<div class="hr"></div><dl class="sum"><dt>${sheet.seats} × ${money(o.price)}</dt><dd>${money(o.price * sheet.seats)}</dd></dl><p class="tiny muted">Zahlung direkt beim Veranstalter vor Ort.</p>` : ''}`;
-    foot = `<button class="btn sec" data-a="bstep" data-v="0">Zurück</button><button class="btn" style="flex:1" data-a="bstep" data-v="2">Weiter</button>`;
-  } else if (st === 2) {
-    const lock = S.me && S.me.verified;
-    body = `<form data-form="contact" id="cform"><label class="f"><span>Name *</span><input class="in" id="bw-name" name="name" autocomplete="name" value="${esc(sheet.name ?? S.me?.name ?? '')}"></label><div class="err" id="e-name"></div>
-      <label class="f"><span>E-Mail *</span><input class="in" id="bw-email" name="email" type="email" autocomplete="email" value="${esc(sheet.email ?? S.me?.email ?? '')}" ${lock ? 'readonly' : ''}></label><div class="err" id="e-email"></div>${lock ? '<p class="hint">Du bist angemeldet – keine weitere Bestätigung nötig.</p>' : '<p class="hint">Du bekommst einen Link, um die Reservierung zu bestätigen. Kein Konto nötig.</p>'}
-      <label class="f"><span>Telefon (optional)</span><input class="in" id="bw-phone" name="phone" type="tel" autocomplete="tel" value="${esc(sheet.phone || '')}"></label>
-      <label class="f"><span>Nachricht an den Gastgeber (optional)</span><textarea class="in" id="bw-note" name="note" style="min-height:80px">${esc(sheet.note || '')}</textarea></label></form>`;
-    foot = `<button class="btn sec" data-a="bstep" data-v="1">Zurück</button><button class="btn" style="flex:1" data-a="contactNext">Weiter</button>`;
-  } else {
-    body = `<div class="card pad"><b>${esc(o.title)}</b><dl class="sum" style="margin-top:10px"><dt>Termin</dt><dd>${fOcc(c)}</dd><dt>Personen</dt><dd>${sheet.seats}</dd><dt>Name</dt><dd>${esc(sheet.name)}</dd><dt>E-Mail</dt><dd>${esc(sheet.email)}</dd><dt>Preis</dt><dd>${o.price ? money(o.price * sheet.seats) : 'Kostenlos'}</dd></dl></div>
-      ${o.price ? `<div class="note" style="margin-top:12px">${ic('wallet', 's')}<span><b>Die Bezahlung erfolgt direkt beim Veranstalter. Über diese Plattform wird keine Zahlung abgewickelt.</b> Eine Reservierung ist keine Zahlungsbestätigung.</span></div>` : ''}
-      ${a.exec === 'open' ? `<div class="note" style="margin-top:10px">${ic('users', 's')}<span>Findet ab ${c.min} Personen statt – noch ${a.missing} fehlen. Du wirst informiert, sobald feststeht, ob es stattfindet.</span></div>` : ''}
-      <label class="chk"><input type="checkbox" id="terms" ${sheet.terms ? 'checked' : ''} data-a="terms"><span>Ich akzeptiere die Teilnahmebedingungen und die Stornobedingungen des Gastgebers.</span></label><div class="err" id="e-terms"></div>`;
-    foot = `<button class="btn sec" data-a="bstep" data-v="2">Zurück</button><button class="btn" style="flex:1" data-a="reserve" id="reserveBtn">${o.type === 'meetup' ? 'Verbindlich teilnehmen' : 'Verbindlich reservieren'}</button>`;
+  const matchQ = (o, q) => (!q.what || tagMatch(o, q.what)) && (!q.where || o.place === q.where) &&
+    occs(o).some(x => !x.cancelled && x.free >= (q.who || 1) && whenMatch(x.d, q.when));
+  const results = () => visibleOffers().filter(o => S.q ? matchQ(o, S.q) : S.cat === 'foryou' ? true : tagMatch(o, S.cat));
+  const monthsAvail = () => { const s = new Set(); visibleOffers().forEach(o => occs(o).forEach(x => s.add(iso(x.d).slice(0, 7)))); return [...s].sort(); };
+  function qSummary(q) {
+    const parts = [q.where || 'Überall', whenLabel(q.when), plural(q.who || 1, 'Person', 'Personen')];
+    if (q.what) parts.unshift((CATS.find(c => c.id === q.what) || interest(q.what) || { l: '' }).l || (interest(q.what) || {}).label);
+    return parts.join(' · ');
   }
-  return { t: titles[st], steps: 4, body, foot };
-};
-SH.booked = () => {
-  const r = S.res.find((x) => x.code === sheet.code); const o = offer(r.offer);
-  return { t: r.status === 'pending' ? 'Fast geschafft' : 'Reserviert!', body: `<div class="center"><div class="ok-big">${ic(r.status === 'pending' ? 'mail' : 'circle-check')}</div><h2 style="font-size:24px;margin-bottom:8px">${r.status === 'pending' ? 'Bitte bestätige deine E-Mail' : 'Dein Platz ist reserviert'}</h2>
-    <p class="small muted">${r.status === 'pending' ? `Wir haben einen Link an <b>${esc(r.email)}</b> geschickt. Deine ${r.seats} ${r.seats === 1 ? 'Platz ist' : 'Plätze sind'} 30 Minuten für dich reserviert.` : `Code <span class="code">${r.code}</span> – die Bestätigung ist in deinem Postfach.`}</p></div>
-    ${o.price ? `<div class="note">${ic('wallet', 's')}<span>Bezahlt wird direkt beim Veranstalter vor Ort.</span></div>` : ''}`, foot: `<button class="btn sec" data-a="closeSheet">Schließen</button><button class="btn" style="flex:1" data-a="inbox">Zum Demo-Postfach</button>` };
-};
-SH.register = () => ({ t: 'Konto erstellen', body: `<form data-form="register"><label class="f"><span>Name *</span><input class="in" id="r-name" name="name" autocomplete="name"></label><div class="err" id="e-rname"></div>
-  <label class="f"><span>E-Mail *</span><input class="in" id="r-email" name="email" type="email" autocomplete="email" placeholder="du@beispiel.de"></label><div class="err" id="e-remail"></div>
-  <label class="f"><span>Passwort *</span><input class="in" id="r-pw" name="pw" type="password" autocomplete="new-password"></label><p class="hint">Mindestens 10 Zeichen. Im Prototyp wird es nicht gespeichert.</p><div class="err" id="e-rpw"></div>
-  <label class="chk"><input type="checkbox" id="r-terms" name="terms"><span>Ich akzeptiere die Teilnahmebedingungen und Community-Richtlinien und habe die Datenschutzerklärung gelesen.</span></label><div class="err" id="e-rterms"></div>
-  <p class="tiny muted">Kein Newsletter, keine Werbung – außer du meldest dich ausdrücklich dafür an.</p></form>`, foot: '<button class="btn w" data-a="submitForm" data-f="register">Kostenlos registrieren</button>' });
-SH.report = () => ({ t: 'Inhalt melden', body: `<form data-form="report"><div class="f"><span style="font-weight:600;display:block;margin-bottom:6px">Was ist das Problem?</span>${['Falsche oder irreführende Angaben', 'Sicherheitsbedenken', 'Unangemessener Inhalt', 'Verdacht auf Betrug', 'Sonstiges'].map((r, k) => `<label class="chk" style="margin:6px 0"><input type="radio" name="reason" value="${esc(r)}" ${k === 0 ? 'checked' : ''}><span>${esc(r)}</span></label>`).join('')}</div><label class="f"><span>Details (optional)</span><textarea class="in" id="rep-text" name="text"></textarea></label></form>`, foot: '<button class="btn w" data-a="submitForm" data-f="report">Meldung senden</button>' });
-SH.cancelRes = () => ({ t: 'Reservierung stornieren', body: `<p>Möchtest du wirklich stornieren? Der Gastgeber wird informiert und die Plätze werden wieder frei.</p><p class="small muted">${esc(offer(S.res.find((r) => r.code === sheet.id).offer).cp || '')}</p>`, foot: '<button class="btn sec" data-a="closeSheet">Behalten</button><button class="btn danger" style="flex:1" data-a="doCancelRes">Stornieren</button>' });
-SH.cancelOcc = () => ({ t: 'Termin absagen', body: `<form data-form="cancelOcc"><p class="small">Alle Teilnehmenden werden per E-Mail informiert. Bitte nenne einen Grund – er steht in der Nachricht.</p><label class="f"><span>Grund *</span><textarea class="in" id="reason" name="reason" placeholder="z. B. Unwetterwarnung für den Gipfelbereich"></textarea></label><div class="err" id="e-reason"></div></form>`, foot: '<button class="btn sec" data-a="closeSheet">Abbrechen</button><button class="btn danger" style="flex:1" data-a="submitForm" data-f="cancelOcc">Termin absagen</button>' });
-SH.addOcc = () => { const d = dayDate(7); return { t: 'Termine hinzufügen', body: `<form data-form="addOcc"><label class="f"><span>Datum *</span><input class="in" id="o-date" name="date" type="date" min="${ymd(dayDate(1))}" value="${ymd(d)}"></label><div class="row"><label class="f" style="flex:1"><span>Beginn</span><input class="in" id="o-t" name="t" type="time" value="10:00"></label><label class="f" style="flex:1"><span>Ende</span><input class="in" id="o-te" name="te" type="time" value="12:00"></label></div>
-  <div class="row"><label class="f" style="flex:1"><span>Mindestens</span><input class="in" id="o-min" name="min" type="number" min="1" max="50" value="3"></label><label class="f" style="flex:1"><span>Höchstens</span><input class="in" id="o-max" name="max" type="number" min="1" max="200" value="10"></label></div><div class="err" id="e-cap"></div>
-  <label class="f"><span>Wiederholen</span><select class="in" id="o-rep" name="rep"><option value="0">Einmalig</option><option value="7">Wöchentlich</option><option value="14">Alle 2 Wochen</option></select></label><label class="f"><span>Anzahl Termine</span><input class="in" id="o-count" name="count" type="number" min="1" max="26" value="1"></label>
-  <p class="hint">Entscheidungsfrist: 24 Stunden vor Beginn. Wird die Mindestzahl bis dahin nicht erreicht, sagt die App automatisch ab.</p></form>`, foot: '<button class="btn w" data-a="submitForm" data-f="addOcc">Termine speichern</button>' }; };
-SH.wizard = () => {
-  const o = offer(sheet.id);
-  const st = sheet.step;
-  const names = ['Grundlagen', 'Ort & Ablauf', o.type === 'meetup' ? 'Hinweise' : 'Preis & Bedingungen', 'Bilder', 'Prüfen'];
-  let body = '';
-  if (st === 0) body = `<label class="f"><span>Titel *</span><input class="in" id="w-title" name="title" maxlength="90" value="${esc(o.title)}" placeholder="z. B. Kräuterwanderung am Forggensee"></label><div class="err" id="e-title"></div>
-    <label class="f"><span>Kategorie *</span><select class="in" id="w-cat" name="cat">${CATS.map(([c]) => `<option ${o.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
-    <label class="f"><span>Kurzbeschreibung *</span><input class="in" id="w-sd" name="sd" maxlength="160" value="${esc(o.sd)}" placeholder="Ein Satz, der neugierig macht"></label><div class="err" id="e-sd"></div>
-    <label class="f"><span>Beschreibung *</span><textarea class="in" id="w-d" name="d" placeholder="Was erwartet die Gäste? Wie läuft es ab?">${esc(o.d)}</textarea></label><div class="err" id="e-d"></div>`;
-  else if (st === 1) body = `<label class="f"><span>Ort *</span><select class="in" id="w-place" name="place">${Object.keys(PLACES).map((p) => `<option ${o.place === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
-    <label class="f"><span>Öffentlicher Treffpunkt *</span><input class="in" id="w-mp" name="mp" value="${esc(o.mp)}" placeholder="z. B. Parkplatz am Seeufer, Infotafel"></label><div class="err" id="e-mp"></div>
-    <label class="f"><span>Dauer in Minuten *</span><input class="in" id="w-dur" name="dur" type="number" min="15" max="1440" value="${o.dur || 120}"></label>
-    <label class="f"><span>Drinnen oder draußen?</span><select class="in" id="w-set" name="setting"><option value="outdoor" ${o.setting === 'outdoor' ? 'selected' : ''}>Draußen</option><option value="indoor" ${o.setting === 'indoor' ? 'selected' : ''}>Drinnen</option><option value="mixed" ${o.setting === 'mixed' ? 'selected' : ''}>Beides</option></select></label>
-    <label class="chk"><input type="checkbox" id="w-fam" name="fam" ${o.fam ? 'checked' : ''}><span>Familienfreundlich</span></label><label class="chk"><input type="checkbox" id="w-rain" name="rain" ${o.rain ? 'checked' : ''}><span>Findet auch bei Regen statt</span></label>`;
-  else if (st === 2) body = o.type === 'meetup' ? `<div class="note">${ic('wallet', 's')}<span>Treffen sind immer kostenlos – das ist technisch festgelegt.</span></div><div style="height:12px"></div><label class="f"><span>Eigene Kosten (optional)</span><input class="in" id="w-own" name="own" value="${esc(o.own || '')}" placeholder="z. B. Getränke zahlt jede*r selbst"></label>`
-    : `<label class="f"><span>Preis pro Person (€) *</span><input class="in" id="w-price" name="price" inputmode="decimal" value="${o.price ? String(o.price / 100).replace('.', ',') : ''}" placeholder="z. B. 35 oder 49,50"></label><div class="err" id="e-price"></div>
-    <label class="f"><span>Wie wird bezahlt? *</span><input class="in" id="w-pt" name="pt" value="${esc(o.pt)}" placeholder="z. B. Bar oder EC-Karte vor Ort"></label><div class="err" id="e-pt"></div>
-    <label class="f"><span>Stornobedingungen *</span><textarea class="in" id="w-cp" name="cp" style="min-height:80px" placeholder="z. B. Kostenlos bis 48 Stunden vorher">${esc(o.cp)}</textarea></label><div class="err" id="e-cp"></div>
-    <div class="note">${ic('info', 's')}<span>Die Plattform wickelt keine Zahlung ab. Gäste sehen deinen Hinweis direkt beim Preis.</span></div>`;
-  else if (st === 3) body = `<p class="small">Wähle Fotos aus oder lade ein eigenes hoch (max. 6). Bitte nur Bilder, an denen du die Rechte hast.</p>
-    <div class="pick">${SAMPLE_IMGS.map((n) => { const src = 'img/' + n + '.jpg'; return `<button type="button" data-a="pickImg" data-v="${src}" aria-pressed="${o.img.includes(src)}" aria-label="Bild ${n}"><img src="${src}" alt=""></button>`; }).join('')}${o.img.filter((s) => s.startsWith('data:')).map((s) => `<button type="button" data-a="pickImg" data-v="${esc(s)}" aria-pressed="true"><img src="${esc(s)}" alt="Eigenes Foto"></button>`).join('')}</div>
-    <label class="btn sec w" style="margin-top:12px">${ic('upload', 's')}Eigenes Foto hochladen<input type="file" accept="image/*" id="w-file" style="display:none" data-ch="upload"></label>
-    <label class="chk"><input type="checkbox" id="w-rights" ${sheet.rights ? 'checked' : ''} data-a="rights"><span>Ich habe die Rechte an den Bildern und die Einwilligung abgebildeter Personen.</span></label><div class="err" id="e-img"></div>
-    <p class="tiny muted">Beispielbilder sind als solche gekennzeichnet. Beim Hochladen entfernt die echte App Standortdaten (EXIF) automatisch.</p>`;
-  else {
-    const checks = [['Titel, Kategorie und Beschreibung', o.title.length >= 5 && o.d.length >= 60], ['Öffentlicher Treffpunkt', o.mp.length >= 5], ...(o.type === 'experience' ? [['Preis, Zahlungs- und Stornobedingungen', o.price >= 100 && !!o.pt && !!o.cp], ['Mindestens ein Foto', o.img.length > 0]] : [])];
-    body = `<div class="card pad"><ul class="ul">${checks.map(([l, ok]) => `<li style="color:${ok ? 'inherit' : 'var(--danger)'}">${ic(ok ? 'check' : 'x')}${l}</li>`).join('')}</ul></div>
-    <div class="card" style="overflow:hidden;margin-top:12px">${offerCard({ ...o, status: 'published' })}</div>
-    ${hostOf(o)?.status !== 'approved' ? `<div class="note" style="margin-top:12px">${ic('info', 's')}<span>Dein Gastgeberprofil ist noch nicht freigegeben. Das Angebot wird gemeinsam mit dem Profil geprüft.</span></div>` : ''}
-    <label class="chk"><input type="checkbox" id="w-rules" data-a="rules" ${sheet.rules ? 'checked' : ''}><span>Ich habe die Richtlinien gelesen. Die Angaben sind korrekt und ich führe das Angebot in eigener Verantwortung durch.</span></label><div class="err" id="e-rules"></div>
-    <p class="tiny muted">Termine fügst du nach dem Einreichen im Reiter „Termine“ hinzu.</p>`;
-    sheet.ok = checks.every((c) => c[1]);
-  }
-  return { t: `${st + 1}. ${names[st]}`, steps: 5, wiz: names, body: `<form data-form="wiz">${body}</form>`, foot: `${st ? '<button class="btn sec" data-a="wstep" data-v="-1">Zurück</button>' : '<button class="btn sec" data-a="closeSheet">Später</button>'}<button class="btn" style="flex:1" data-a="wstep" data-v="1">${st === 4 ? 'Zur Prüfung einreichen' : 'Speichern & weiter'}</button>` };
-};
-SH.onb = () => {
-  const st = sheet.step; const d = S.onb || {};
-  const names = ['Konto', 'Profil', 'Nachweise', 'Prüfung'];
-  let body = '', foot = '';
-  if (st === 0) {
-    body = `<p>In 4 Schritten zum Gastgeber: Konto, Profil, Nachweise, Prüfung durch unser Team (meist 1–3 Werktage).</p><div class="card pad small"><ul class="ul"><li>${ic('check')}Kostenlos in Phase 1, keine Provision</li><li>${ic('check')}Du bestimmst Preise, Termine und Gruppengröße</li><li>${ic('check')}Bezahlung direkt zwischen dir und deinen Gästen</li></ul></div><div style="height:12px"></div>
-      ${S.me?.verified ? `<div class="note green">${ic('circle-check', 's')}<span>Konto bestätigt: ${esc(S.me.email)}</span></div>` : S.me ? `<div class="note">${ic('mail', 's')}<span>Bitte bestätige zuerst deine E-Mail – Link im Demo-Postfach.</span></div>` : '<div class="note">' + ic('user', 's') + '<span>Zuerst brauchst du ein Konto.</span></div>'}`;
-    foot = S.me?.verified ? '<button class="btn w" data-a="ostep" data-v="1">Weiter zum Profil</button>' : S.me ? '<button class="btn w" data-a="inbox">Zum Demo-Postfach</button>' : '<button class="btn w" data-a="sheet" data-n="register">Konto erstellen</button>';
-  } else if (st === 1) {
-    body = `<form data-form="onbProfile"><label class="f"><span>Öffentlicher Name *</span><input class="in" id="h-name" name="name" value="${esc(d.name || S.me?.name || '')}" placeholder="z. B. Kräuterwerkstatt Anna"></label><div class="err" id="e-hname"></div>
-      <label class="f"><span>Was machst du? *</span><input class="in" id="h-tag" name="tag" value="${esc(d.tag || '')}" placeholder="z. B. Kräuterpädagogin"></label><div class="err" id="e-htag"></div>
-      <label class="f"><span>Ort *</span><select class="in" id="h-place" name="place">${Object.keys(PLACES).map((p) => `<option ${d.place === p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
-      <label class="f"><span>Art der Tätigkeit *</span><select class="in" id="h-type" name="type">${['gewerblich', 'freiberuflich', 'verein'].map((t) => `<option ${d.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-      <label class="f"><span>Über dich * (mind. 80 Zeichen)</span><textarea class="in" id="h-bio" name="bio">${esc(d.bio || '')}</textarea></label><div class="err" id="e-hbio"></div></form>`;
-    foot = '<button class="btn sec" data-a="ostep" data-v="0">Zurück</button><button class="btn" style="flex:1" data-a="submitForm" data-f="onbProfile">Speichern & weiter</button>';
-  } else if (st === 2) {
-    const docs = d.docs || [];
-    body = `<p class="small">Bitte lade einen <b>Identitätsnachweis</b> und eine <b>Gewerbeanmeldung</b> (oder Vereinsnachweis) hoch. Die Dateien sind nur für das Prüfteam sichtbar.</p>
-      <div class="card">${docs.length ? docs.map((x, k) => `<div class="li"><span class="tx"><b>${esc(x.t)}</b><span>${esc(x.f)}</span></span><button class="ib" data-a="rmDoc" data-k="${k}" aria-label="Entfernen">${ic('trash-2', 's')}</button></div>`).join('') : '<div class="empty" style="padding:18px">Noch keine Nachweise.</div>'}</div><div style="height:12px"></div>
-      <label class="f"><span>Art des Nachweises</span><select class="in" id="doc-type"><option>Identitätsnachweis</option><option>Gewerbeanmeldung</option><option>Qualifikation / Ausbildung</option><option>Versicherung</option></select></label>
-      <label class="btn sec w">${ic('upload', 's')}Datei auswählen (PDF/Foto)<input type="file" id="doc-file" accept="application/pdf,image/*" style="display:none" data-ch="doc"></label><div class="err" id="e-docs"></div>`;
-    foot = '<button class="btn sec" data-a="ostep" data-v="1">Zurück</button><button class="btn" style="flex:1" data-a="ostep" data-v="3">Weiter</button>';
-  } else {
-    body = `<div class="card pad small"><dl class="sum"><dt>Name</dt><dd>${esc(d.name)}</dd><dt>Tätigkeit</dt><dd>${esc(d.tag)}</dd><dt>Ort</dt><dd>${esc(d.place)}</dd><dt>Nachweise</dt><dd>${(d.docs || []).length}</dd></dl></div>
-      <label class="chk"><input type="checkbox" id="o-truth" data-a="otruth" ${sheet.truth ? 'checked' : ''}><span>Meine Angaben sind wahrheitsgemäß. Änderungen (z. B. abgelaufene Versicherung) teile ich unverzüglich mit.</span></label>
-      <label class="chk"><input type="checkbox" id="o-terms" data-a="oterms" ${sheet.terms ? 'checked' : ''}><span>Ich akzeptiere die Gastgeberbedingungen und führe meine Angebote in eigenem Namen und auf eigene Verantwortung durch.</span></label><div class="err" id="e-osub"></div>`;
-    foot = '<button class="btn sec" data-a="ostep" data-v="2">Zurück</button><button class="btn" style="flex:1" data-a="onbSubmit">Zur Prüfung einreichen</button>';
-  }
-  return { t: `Gastgeber werden · ${names[st]}`, steps: 4, body, foot };
-};
 
-// ───────────────────────── Aktionen ─────────────────────────
-const setErr = (id, m) => { const e = document.getElementById(id); if (e) e.textContent = m || ''; };
-const A = {
-  tab: (d) => { if (d.n === 'explore') S.mapSel = null; reset(d.n); },
-  go: (d) => go(d.n, { id: d.id, i: d.i }),
-  back: () => back(),
-  open: (d) => go('detail', { id: d.id }),
-  fav: (d) => { const k = S.favs.indexOf(d.id); if (k >= 0) S.favs.splice(k, 1); else S.favs.push(d.id); save(); render(); },
-  quick: (d) => { Object.assign(S.f, { when: '', free: false, fam: false, rain: false }); S.f[d.k] = d.k === 'when' ? d.v : true; S.f.view = 'list'; reset('explore'); },
-  cat: (d) => { S.f.cat = d.v; S.f.view = 'list'; reset('explore'); },
-  filt: (d) => { if (d.k === 'when' || d.k === 'set') S.f[d.k] = S.f[d.k] === d.v ? '' : d.v; else S.f[d.k] = !S.f[d.k]; S.calDay = null; save(); render(); },
-  clearF: () => { S.f = { q: '', when: '', place: '', cat: '', free: false, fam: false, rain: false, set: '', view: S.f.view }; save(); render(); },
-  view: (d) => { S.f.view = d.v; S.mapSel = null; save(); render(); },
-  pin: (d) => { S.mapSel = d.id; render(); },
-  calDay: (d) => { S.calDay = +d.v; save(); render(); },
-  calM: (d) => { S.calMonth = Math.max(0, S.calMonth + +d.v); S.calDay = null; save(); render(); },
-  sheet: (d) => { sheet = { n: d.n, id: d.id, i: d.i, step: 0 }; render(); },
-  closeSheet: () => { if (sheet?.n === 'intro') { S.seenIntro = true; save(); } sheet = null; render(); },
-  inbox: () => { sheet = null; go('inbox'); },
-  book: (d) => { const o = offer(d.id); const first = o.occ.findIndex((c, i) => c.day >= 0 && avail(o, i).bookable); sheet = { n: 'book', id: d.id, step: 0, occ: first >= 0 ? first : null, seats: 1 }; render(); },
-  pickOcc: (d) => { sheet.occ = +d.i; sheet.seats = 1; render(); },
-  bstep: (d) => { sheet.step = +d.v; render(); },
-  seats: (d) => { sheet.seats = Math.max(1, sheet.seats + +d.v); render(); },
-  terms: (d, el) => { sheet.terms = el.checked; },
-  contactNext: () => {
-    const f = document.getElementById('cform');
-    const name = f.elements.name.value.trim(), email = f.elements.email.value.trim();
-    let ok = true;
-    setErr('e-name', name.length < 2 ? 'Bitte gib deinen Namen an.' : ''); if (name.length < 2) ok = false;
-    const em = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email); setErr('e-email', em ? '' : 'Bitte gib eine gültige E-Mail-Adresse an.'); if (!em) ok = false;
-    Object.assign(sheet, { name, email, phone: f.elements.phone.value.trim(), note: f.elements.note.value.trim() });
-    if (ok) { sheet.step = 3; render(); }
-  },
-  reserve: () => {
-    if (!sheet.terms) { setErr('e-terms', 'Bitte akzeptiere die Bedingungen.'); return; }
-    if (sheet.busy) return; sheet.busy = true; // Doppelklick-Schutz
-    const o = offer(sheet.id), i = sheet.occ, a = avail(o, i);
-    if (sheet.seats > a.free) { sheet.busy = false; toast('Leider sind nicht mehr genug Plätze frei.'); return; }
-    if (S.res.some((r) => r.offer === o.id && r.occ === i && r.email.toLowerCase() === sheet.email.toLowerCase() && ['pending', 'active'].includes(r.status))) { sheet.busy = false; toast('Mit dieser E-Mail gibt es für diesen Termin schon eine Reservierung.'); return; }
-    const direct = S.me?.verified && S.me.email.toLowerCase() === sheet.email.toLowerCase();
-    const r = { code: code(), offer: o.id, occ: i, seats: sheet.seats, name: sheet.name, email: sheet.email, phone: sheet.phone, note: sheet.note, price: o.price, status: direct ? 'active' : 'pending', by: 'me' };
-    S.res.push(r);
-    if (direct) confirmedMails(r); else mail(r.email, `Bitte bestätige deine Reservierung: ${o.title}`, [`Hallo ${r.name},`, `du hast ${r.seats} ${r.seats === 1 ? 'Platz' : 'Plätze'} für „${o.title}“ am ${fOcc(o.occ[i])} angefragt.`, 'Bitte bestätige deine E-Mail-Adresse innerhalb von 30 Minuten. Danach werden die Plätze wieder freigegeben.'], { label: 'Reservierung bestätigen', a: 'verifyRes', id: r.code });
-    sheet = { n: 'booked', code: r.code }; save(); render();
-  },
-  verifyRes: (d) => {
-    const r = S.res.find((x) => x.code === d.id);
-    if (r.status === 'active') { go('myres', { id: r.code }); return; }
-    if (r.status !== 'pending') { toast('Dieser Link ist nicht mehr gültig.'); return; }
-    r.status = 'active'; confirmedMails(r); save(); toast('Reservierung bestätigt!'); S.role = 'guest'; S.v = [{ n: 'account' }, { n: 'myres', id: r.code }]; render(true);
-  },
-  sheetCancel: () => {},
-  doCancelRes: () => {
-    const r = S.res.find((x) => x.code === sheet.id); const o = offer(r.offer);
-    r.status = 'cancelled';
-    mail(r.email, `Storniert: ${o.title}`, [`Hallo ${r.name},`, `deine Reservierung ${r.code} für ${fOcc(o.occ[r.occ])} ist storniert.`]);
-    mail(hostMail(o), `Stornierung: ${r.name} (${r.seats}×)`, [`${r.name} hat für „${o.title}“ am ${fOcc(o.occ[r.occ])} storniert.`, 'Die Plätze sind wieder frei.']);
-    sheet = null; save(); toast('Reservierung storniert.');
-  },
-  becomeHost: () => { if (S.hosts.find((h) => h.id === 'me' && h.status !== 'draft')) { A.asHost(); return; } S.role = 'guest'; if (cur().n !== 'account') S.v = [{ n: 'account' }]; sheet = { n: 'onb', step: S.me?.verified ? 1 : 0 }; save(); render(true); },
-  asHost: () => { S.role = 'host'; S.persona = 'me'; S.v = [{ n: 'dash' }]; sheet = null; save(); render(true); },
-  ostep: (d) => {
-    if (+d.v === 3 && cur()) { const docs = (S.onb?.docs || []).map((x) => x.t); if (!docs.includes('Identitätsnachweis') || !docs.includes('Gewerbeanmeldung')) { setErr('e-docs', 'Bitte Identitätsnachweis und Gewerbeanmeldung hochladen.'); return; } }
-    sheet.step = +d.v; render();
-  },
-  rmDoc: (d) => { S.onb.docs.splice(+d.k, 1); save(); render(); },
-  otruth: (d, el) => { sheet.truth = el.checked; }, oterms: (d, el) => { sheet.terms = el.checked; },
-  onbSubmit: () => {
-    if (!sheet.truth || !sheet.terms) { setErr('e-osub', 'Bitte beide Punkte bestätigen.'); return; }
-    const d = S.onb;
-    S.hosts = S.hosts.filter((h) => h.id !== 'me');
-    S.hosts.push({ id: 'me', name: d.name, tag: d.tag, place: d.place, type: d.type, bio: d.bio, status: 'submitted', docs: d.docs.map((x) => ({ ...x, st: 'pending' })) });
-    mail('team@allgaeu-offline-club (Admin)', `Neue Gastgeber-Prüfung: ${d.name}`, [`${d.name} (${d.tag}, ${d.place}) hat das Profil mit ${d.docs.length} Nachweisen eingereicht.`], { label: 'Im Admin prüfen', a: 'adminHost', id: 'me' });
-    sheet = null; save(); toast('Eingereicht! Wechsle oben auf „Admin“, um die Prüfung durchzuspielen.');
-  },
-  adminHost: (d) => { S.role = 'admin'; S.v = [{ n: 'ahosts' }, { n: 'ahost', id: d.id }]; sheet = null; save(); render(true); },
-  adminOffer: (d) => { S.role = 'admin'; S.v = [{ n: 'aoffers' }, { n: 'aoffer', id: d.id }]; sheet = null; save(); render(true); },
-  openHost: () => { S.role = 'host'; S.persona = 'me'; S.v = [{ n: 'dash' }]; save(); render(true); },
-  openOffer: (d) => { S.role = 'guest'; S.v = [{ n: 'explore' }, { n: 'detail', id: d.id }]; save(); render(true); },
-  role: (d) => { S.role = d.v; sheet = null; S.v = [{ n: { guest: 'home', host: 'dash', admin: 'adash' }[d.v] }]; save(); render(true); },
-  newMeetup: () => { if (!S.me?.verified) { sheet = { n: 'register' }; toast('Für eigene Treffen brauchst du ein bestätigtes Konto.'); return; } S.role = 'host'; if (!S.hosts.find((h) => h.id === 'me')) S.hosts.push({ id: 'me', name: S.me.name, tag: 'Organisiert von der Community', place: 'Füssen', status: 'draft', docs: [] }); S.persona = 'me'; S.v = [{ n: 'hoffers' }]; A.newOffer({ t: 'meetup' }); },
-  newOffer: (d) => {
-    const h = persona();
-    if (d.t === 'experience' && h.status === 'draft') { toast('Für bezahlte Erlebnisse brauchst du ein geprüftes Gastgeberprofil.'); S.role = 'guest'; S.v = [{ n: 'account' }]; S.wantHost = true; sheet = { n: 'onb', step: 1 }; save(); render(true); return; }
-    const o = { id: 'neu-' + Date.now().toString(36), slug: '', type: d.t, status: 'draft', owner: h.id, title: '', sd: '', d: '', price: 0, mp: '', dur: 120, fam: false, rain: false, setting: 'outdoor', diff: '', minAge: 0, inc: [], bring: [], pt: '', cp: d.t === 'meetup' ? 'Bitte melde dich ab, wenn du nicht kommen kannst – so wird dein Platz wieder frei.' : '', place: h.place || 'Füssen', cat: d.t === 'meetup' ? 'Spiele & Gemeinschaft' : 'Wandern & Berge', lat: 0, lng: 0, host: h.name, hostTag: h.tag || '', img: d.t === 'meetup' ? ['illustration:default'] : [], alt: [], occ: [] };
-    S.offers.push(o); save(); S.v.push({ n: 'hoffer', id: o.id, tab: 'info' }); sheet = { n: 'wizard', id: o.id, step: 0 }; render(true);
-  },
-  wizard: (d) => { sheet = { n: 'wizard', id: d.id, step: 0 }; render(); },
-  htab: (d) => { cur().tab = d.v; save(); render(); },
-  pickImg: (d) => { const o = offer(sheet.id); o.img = o.img.filter((s) => !s.startsWith('illustration:')); const k = o.img.indexOf(d.v); if (k >= 0) o.img.splice(k, 1); else if (o.img.length < 6) o.img.push(d.v); if (!o.img.length && o.type === 'meetup') o.img = ['illustration:default']; save(); render(); },
-  rights: (d, el) => { sheet.rights = el.checked; }, rules: (d, el) => { sheet.rules = el.checked; },
-  wstep: (d) => {
-    const o = offer(sheet.id), f = document.querySelector('[data-form=wiz]'), st = sheet.step, dir = +d.v;
-    const v = (n) => (f.elements[n]?.value ?? '').trim();
-    if (dir > 0) {
-      if (st === 0) {
-        const e = { title: v('title').length < 5 ? 'Mindestens 5 Zeichen.' : '', sd: v('sd').length < 20 ? 'Mindestens 20 Zeichen.' : '', d: v('d').length < 60 ? 'Bitte mindestens 60 Zeichen – erzähl, was die Gäste erwartet.' : '' };
-        Object.entries(e).forEach(([k, m]) => setErr('e-' + k, m)); if (Object.values(e).some(Boolean)) return;
-        Object.assign(o, { title: v('title'), cat: v('cat'), sd: v('sd'), d: v('d') });
-      } else if (st === 1) {
-        if (v('mp').length < 5) { setErr('e-mp', 'Bitte einen öffentlichen Treffpunkt angeben.'); return; }
-        const [la, ln] = PLACES[v('place')];
-        Object.assign(o, { place: v('place'), mp: v('mp'), dur: Math.max(15, +v('dur') || 120), setting: v('setting'), fam: f.elements.fam.checked, rain: f.elements.rain.checked, lat: la + 0.004, lng: ln + 0.004 });
-      } else if (st === 2) {
-        if (o.type === 'experience') {
-          const raw = v('price').replace(/\s|€/g, '').replace(',', '.');
-          const cents = /^\d{1,4}(\.\d{1,2})?$/.test(raw) ? Math.round(parseFloat(raw) * 100) : null;
-          const e = { price: cents === null || cents < 100 ? 'Bitte einen Preis ab 1 € angeben (z. B. 49 oder 49,50).' : '', pt: v('pt').length < 5 ? 'Bitte angeben, wie und wann vor Ort bezahlt wird.' : '', cp: v('cp').length < 10 ? 'Bitte deine Stornobedingungen angeben.' : '' };
-          Object.entries(e).forEach(([k, m]) => setErr('e-' + k, m)); if (Object.values(e).some(Boolean)) return;
-          Object.assign(o, { price: cents, pt: v('pt'), cp: v('cp') });
-        } else { o.price = 0; o.own = v('own'); }
-      } else if (st === 3) {
-        const real = o.img.filter((s) => !s.startsWith('illustration:'));
-        if (o.type === 'experience' && !real.length) { setErr('e-img', 'Bitte mindestens ein Foto wählen.'); return; }
-        if (real.length && !sheet.rights) { setErr('e-img', 'Bitte bestätige die Bildrechte.'); return; }
-        o.alt = o.img.map(() => o.title);
-      } else if (st === 4) {
-        if (!sheet.ok) { setErr('e-rules', 'Bitte ergänze zuerst die rot markierten Punkte.'); return; }
-        if (!sheet.rules) { setErr('e-rules', 'Bitte bestätige die Richtlinien.'); return; }
-        o.status = 'pending_review'; o.slug = o.id;
-        mail('team@allgaeu-offline-club (Admin)', `Neues Angebot zur Prüfung: ${o.title}`, [`${o.host} hat „${o.title}“ eingereicht.`], { label: 'Im Admin prüfen', a: 'adminOffer', id: o.id });
-        sheet = null; cur().tab = 'termine'; save(); toast('Eingereicht! Füge jetzt Termine hinzu – danach im Admin prüfen.'); return;
-      }
-      save();
+  /* ---------- Karte (vereinfacht) ---------- */
+  const proj = p => { const [lat, lon] = C.places[p]; return [((lon - 10.17) / 0.66) * 100, ((47.93 - lat) / 0.6) * 100]; };
+  function mapSvg(hi) {
+    const P = n => proj(n).map(v => v.toFixed(1)).join(',');
+    const roads = [['Kaufbeuren', 'Marktoberdorf'], ['Marktoberdorf', 'Füssen'], ['Kempten', 'Kaufbeuren'], ['Kempten', 'Immenstadt'], ['Immenstadt', 'Sonthofen'], ['Sonthofen', 'Oberstdorf'], ['Kempten', 'Nesselwang'], ['Nesselwang', 'Pfronten'], ['Pfronten', 'Füssen'], ['Füssen', 'Schwangau'], ['Wertach', 'Nesselwang'], ['Sonthofen', 'Bad Hindelang'], ['Bad Hindelang', 'Wertach'], ['Marktoberdorf', 'Kempten']];
+    const towns = Object.keys(C.places).map(n => { const [x, y] = proj(n); return `<circle cx="${x}" cy="${y}" r="${n === hi ? 1.6 : 0.9}" fill="${n === hi ? '#1d4a3a' : '#7d8a80'}" vector-effect="non-scaling-stroke"/>`; }).join('');
+    return `<svg class="map" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="mtn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9efe7" stop-opacity="0"/><stop offset="1" stop-color="#cdd8cc"/></linearGradient></defs>
+      <rect width="100" height="100" fill="#eaf0e8"/>
+      <path d="M0 78 C15 70 25 82 40 74 S65 80 80 70 S95 74 100 68 L100 100 L0 100Z" fill="url(#mtn)"/>
+      <path d="M0 88 C12 84 22 92 38 86 S60 92 76 84 S92 88 100 82 L100 100 L0 100Z" fill="#c4d1c2" opacity=".7"/>
+      <ellipse cx="${proj('Füssen')[0] + 1.5}" cy="${proj('Füssen')[1] - 6}" rx="3.2" ry="5" fill="#b9d3e3"/>
+      <ellipse cx="${proj('Immenstadt')[0] - 4}" cy="${proj('Immenstadt')[1]}" rx="3.5" ry="1.4" fill="#b9d3e3"/>
+      <ellipse cx="${proj('Wertach')[0] + 2}" cy="${proj('Wertach')[1] - 1.5}" rx="1.6" ry="1.2" fill="#b9d3e3"/>
+      ${roads.map(([a, b]) => `<polyline points="${P(a)} ${P(b)}" fill="none" stroke="#ffffff" stroke-width="3" vector-effect="non-scaling-stroke"/>`).join('')}
+      ${towns}</svg>`;
+  }
+  function townLabels(hi) {
+    return Object.keys(C.places).map(n => { const [x, y] = proj(n); const nx = n === 'Schwangau' ? 34 : 0; return `<span style="position:absolute;left:calc(${x}% + ${nx}px);top:${y}%;transform:translate(-50%,6px);font-size:10.5px;color:${n === hi ? '#1d4a3a' : '#6a756d'};font-weight:${n === hi ? 700 : 500};pointer-events:none">${n}</span>`; }).join('');
+  }
+
+  /* ---------- Bausteine ---------- */
+  const topbar = (title, right, line) => `<div class="topbar ${line ? 'line' : ''}"><button class="iconbtn" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><div class="t">${esc(title || '')}</div>${right || '<span class="spacer"></span>'}</div>`;
+  const empty = (icon, t, p, btn) => `<div class="empty"><div class="ei">${ic(icon)}</div><h2>${t}</h2><p>${p}</p>${btn || ''}</div>`;
+  const avatar = (h, cls) => `<div class="avatar ${cls || ''} ${h.id === 'me' ? 'c2' : h.status === 'community' ? 'c1' : ''}">${initial(h.first || h.name)}${h.status === 'approved' ? `<span class="chk">${ic('check')}</span>` : ''}</div>`;
+  function modebar() {
+    if (S.mode === 'host') { const h = host(S.hostAs); return `<div class="modebar"><span>Gastgeber-Modus · ${esc(h.first)}${h.id === 'me' ? '' : ' (Beispiel)'}</span><button data-a="mode" data-m="guest">Zur Gästeansicht</button></div>`; }
+    if (S.mode === 'admin') return `<div class="modebar admin"><span>Plattform-Verwaltung (Vorschau)</span><button data-a="mode" data-m="guest">Beenden</button></div>`;
+    return '';
+  }
+  function field(label, bind, val, o) {
+    o = o || {};
+    const err = o.err ? `<span class="e">${o.err}</span>` : '';
+    const inp = o.area ? `<textarea data-bind="${bind}" placeholder="${esc(o.ph || '')}" ${o.max ? `maxlength="${o.max}"` : ''}>${esc(val)}</textarea>`
+      : o.opts ? `<select data-bind="${bind}">${o.opts.map(x => { const v = Array.isArray(x) ? x[0] : x, l = Array.isArray(x) ? x[1] : x; return `<option value="${esc(v)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`
+        : `<input data-bind="${bind}" type="${o.type || 'text'}" value="${esc(val)}" placeholder="${esc(o.ph || '')}" ${o.mode ? `inputmode="${o.mode}"` : ''} ${o.ac ? `autocomplete="${o.ac}"` : ''} ${o.min != null ? `min="${o.min}"` : ''}>`;
+    return `<label class="field ${o.err ? 'err' : ''}"><span>${label}</span>${inp}${o.hint ? `<small>${o.hint}</small>` : ''}${err}</label>`;
+  }
+  const stepper = (val, a, min, max, extra) => `<div class="stepper"><button data-a="${a}" data-d="-1" ${extra || ''} ${val <= min ? 'disabled' : ''} aria-label="Weniger">${ic('minus')}</button><b>${val}</b><button data-a="${a}" data-d="1" ${extra || ''} ${val >= max ? 'disabled' : ''} aria-label="Mehr">${ic('plus')}</button></div>`;
+  const statusPill = st => ({ published: '<span class="pill ok">Online</span>', pending: '<span class="pill warn">In Prüfung</span>', rejected: '<span class="pill bad">Abgelehnt</span>', paused: '<span class="pill">Pausiert</span>', suspended: '<span class="pill bad">Gesperrt</span>' }[st] || '');
+  function occPill(x) {
+    if (x.cancelled) return '<span class="pill bad">Abgesagt</span>';
+    if (x.d < today()) return '<span class="pill">Vergangen</span>';
+    if (x.sure) return '<span class="pill ok">Findet statt</span>';
+    return `<span class="pill warn">Noch ${x.o.min - x.taken} bis Mindestzahl</span>`;
+  }
+  function occRow(x, a) {
+    const pct = Math.min(100, x.taken / x.o.max * 100), mk = x.o.min / x.o.max * 100;
+    return `<button class="occ" data-a="${a || 'hocc'}" data-key="${esc(x.key)}"><div class="between"><b>${esc(x.o.title)}</b>${ic('chevron-right')}</div>
+      <div class="muted small">${fD(x.d)} · ${x.t}–${x.te} Uhr</div>
+      <div class="bar"><i style="width:${pct}%"></i><span class="mk" style="left:${mk}%"></span></div>
+      <div class="between small" style="margin-top:6px"><span>${x.taken} von ${x.o.max} Plätzen · ab ${x.o.min}</span>${occPill(x)}</div></button>`;
+  }
+
+  /* =========================================================
+     ANSICHTEN
+     ========================================================= */
+  const V = {};
+
+  /* ----- Gast: Entdecken ----- */
+  V.explore = () => {
+    const q = S.q;
+    let h = `<div class="searchwrap"><button class="searchpill" data-a="search">${ic('search')}
+      <div class="grow"><div class="s1">${q ? 'Deine Suche' : 'Was möchtest du erleben?'}</div><div class="s2">${q ? esc(qSummary(q)) : 'Überall · Jederzeit · Personen'}</div></div>
+      <span class="filt" ${q ? 'data-a="clearQ" aria-label="Suche löschen"' : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>
+      ${q ? '<div style="height:12px"></div>' : `<div class="cats">${CATS.map(c => `<button class="cat ${S.cat === c.id ? 'on' : ''}" data-a="cat" data-id="${c.id}">${ic(c.i)}${c.l}</button>`).join('')}</div>`}</div>`;
+    if (!q && S.cat === 'foryou') h += forYou();
+    else {
+      const list = results();
+      const label = q ? 'Ergebnisse' : CATS.find(c => c.id === S.cat).l;
+      h += `<div class="pad" style="padding-top:18px"><div class="muted small">${plural(list.length, 'Angebot', 'Angebote')} · ${esc(label)}</div></div>`;
+      h += list.length ? `<div class="list">${list.map(card).join('')}</div>`
+        : empty('search', 'Nichts gefunden', 'Probiere einen anderen Zeitraum oder Ort.', `<button class="btn out" data-a="clearQ">Suche zurücksetzen</button>`);
     }
-    sheet.step = Math.max(0, Math.min(4, st + dir)); render();
-  },
-  doc: (d) => { const h = S.hosts.find((x) => x.id === d.id); h.docs[+d.k].st = d.v; save(); render(); },
-  reviewOffer: (d) => {
-    const o = offer(d.id); o.reviewed = true;
-    if (d.v === 'publish') { o.status = 'published'; mail(hostMail(o), `Veröffentlicht: ${o.title}`, [`Gute Nachricht: „${o.title}“ ist jetzt öffentlich sichtbar.`, o.occ.length ? 'Gäste können ab sofort reservieren.' : 'Tipp: Füge Termine hinzu, damit Gäste reservieren können.'], { label: 'Angebot ansehen', a: 'openOffer', id: o.id }); toast('Veröffentlicht – das Angebot ist jetzt unter „Entdecken“ sichtbar.'); }
-    else { o.status = 'changes'; mail(hostMail(o), `Bitte überarbeiten: ${o.title}`, ['Unser Prüfteam bittet um kleine Änderungen, bevor das Angebot online geht.']); toast('Änderungen erbeten.'); }
-    save(); back();
-  },
-  repDone: (d) => { S.reports[+d.k].done = true; save(); render(); },
-  confirmOcc: (d) => {
-    const o = offer(d.id), c = o.occ[+d.i]; c.st = 'confirmed';
-    mineRes(o, +d.i).filter((r) => r.status === 'active').forEach((r) => mail(r.email, `Es geht los: ${o.title} findet statt`, [`Hallo ${r.name},`, `der Gastgeber hat bestätigt: „${o.title}“ am ${fOcc(c)} findet statt.`, `Treffpunkt: ${o.mp} (${o.place})`], { label: 'Reservierung ansehen', a: 'verifyRes', id: r.code }));
-    save(); toast('Bestätigt – alle Teilnehmenden wurden informiert.');
-  },
-  matFmt: (d) => { S.matFmt = d.v; save(); render(); },
-  copy: () => { const t = document.getElementById('captxt').value; if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Text kopiert.'), () => toast('Kopieren nicht möglich – bitte Text markieren.')); else toast('Kopieren nicht möglich – bitte Text markieren.'); },
-  shareInfo: () => toast('In der echten App: Teilen über dein Handy-Menü oder Link kopieren.'),
-  nl: (d, el) => { if (S.me) { S.me.nl = el.checked; if (el.checked) mail(S.me.email, 'Bitte bestätige deine Newsletter-Anmeldung', ['Du hast dich für den Newsletter angemeldet. Bitte bestätige das (Double-Opt-in).']); save(); toast(el.checked ? 'Bestätigungsmail für den Newsletter gesendet (Demo-Postfach).' : 'Newsletter abbestellt.'); } },
-  logout: () => { S.me = null; save(); toast('Abgemeldet.'); },
-  resetAll: () => { S = fresh(); S.seenIntro = true; sheet = null; save(); render(true); toast('Prototyp zurückgesetzt.'); },
-  verifyAcc: () => { if (S.me) { S.me.verified = true; save(); toast('E-Mail bestätigt – willkommen!'); S.role = 'guest'; sheet = null;
-    if (S.wantHost && !S.hosts.find((h) => h.id === 'me')) { S.v = [{ n: 'account' }]; sheet = { n: 'onb', step: 1 }; }
-    else if (S.afterVerify) { S.v = [{ n: 'meetups' }, { n: 'detail', id: S.afterVerify }]; S.afterVerify = null; setTimeout(() => toast('Jetzt kannst du teilnehmen.'), 50); }
-    else S.v = [{ n: 'account' }];
-    S.wantHost = false; save(); render(true); } },
-  submitForm: (d) => FORMS[d.f](document.querySelector(`[data-form=${d.f}]`)),
-};
-const hostMail = (o) => o.owner === 'me' ? (S.me?.email || 'du') : o.owner === 'johannes' ? 'johannes@demo (Gastgeber)' : 'gastgeber@demo';
-function confirmedMails(r) {
-  const o = offer(r.offer), c = o.occ[r.occ];
-  mail(r.email, `Reservierung bestätigt: ${o.title}`, [`Hallo ${r.name},`, `deine Reservierung ist bestätigt. Code: ${r.code}`, `${fOcc(c)} · Treffpunkt: ${o.mp} (${o.place})`, `Personen: ${r.seats}${o.price ? ` · Preis: ${money(o.price * r.seats)} – zahlbar direkt beim Veranstalter. Über diese Plattform wird keine Zahlung abgewickelt.` : ''}`, 'Über den Button kannst du die Reservierung ansehen oder stornieren.'], { label: 'Reservierung verwalten', a: 'verifyRes', id: r.code });
-  mail(hostMail(o), `Neue Reservierung: ${r.name} (${r.seats}×)`, [`${r.name} hat ${r.seats} ${r.seats === 1 ? 'Platz' : 'Plätze'} für „${o.title}“ am ${fOcc(c)} reserviert.`, r.note ? `Nachricht: „${r.note}“` : ''].filter(Boolean), o.owner === 'johannes' || o.owner === 'me' ? { label: 'Im Gastgeber-Bereich ansehen', a: 'hostOcc', id: o.id + '~' + r.occ } : undefined);
-}
-A.hostOcc = (d) => { const [id, i] = d.id.split('~'); const o = offer(id); S.role = 'host'; S.persona = o.owner; S.v = [{ n: 'dash' }, { n: 'hocc', id, i }]; save(); render(true); };
-const FORMS = {
-  register: (f) => {
-    const name = f.elements.name.value.trim(), email = f.elements.email.value.trim();
-    const e = { rname: name.length < 2 ? 'Bitte gib deinen Namen an.' : '', remail: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? '' : 'Bitte gib eine gültige E-Mail-Adresse an.', rpw: f.elements.pw.value.length < 10 ? 'Mindestens 10 Zeichen.' : '', rterms: f.elements.terms.checked ? '' : 'Bitte akzeptiere die Bedingungen.' };
-    Object.entries(e).forEach(([k, m]) => setErr('e-' + k, m)); if (Object.values(e).some(Boolean)) return;
-    S.me = { name, email, verified: false };
-    S.afterVerify = cur().n === 'detail' ? cur().id : null;
-    mail(email, 'Bitte bestätige deine E-Mail-Adresse', [`Hallo ${name},`, 'willkommen im Allgäu Offline Club! Bitte bestätige deine E-Mail-Adresse, damit dein Konto aktiv wird.'], { label: 'E-Mail-Adresse bestätigen', a: 'verifyAcc', id: '1' });
-    sheet = null; if (!S.afterVerify) S.v = [{ n: 'account' }]; save(); render(true); toast('Konto angelegt – bitte bestätige deine E-Mail im Demo-Postfach.');
-  },
-  report: (f) => { S.reports.unshift({ offer: sheet.id, reason: f.elements.reason.value, text: f.elements.text.value.trim(), done: false }); mail('team@allgaeu-offline-club (Admin)', 'Neue Meldung', [`Meldung zu „${offer(sheet.id).title}“: ${f.elements.reason.value}`]); sheet = null; save(); toast('Danke! Unser Team sieht sich das an.'); },
-  cancelOcc: (f) => {
-    const reason = f.elements.reason.value.trim(); if (reason.length < 5) { setErr('e-reason', 'Bitte einen Grund angeben.'); return; }
-    const o = offer(sheet.id), i = +sheet.i, c = o.occ[i]; c.st = 'cancelled'; c.reason = reason;
-    const affected = mineRes(o, i);
-    affected.forEach((r) => mail(r.email, `Abgesagt: ${o.title} am ${fDay(c.day)}`, [`Hallo ${r.name},`, `leider muss „${o.title}“ am ${fOcc(c)} entfallen.`, `Grund: ${reason}`, o.price ? 'Da über die Plattform nichts bezahlt wurde, ist keine Erstattung nötig.' : ''].filter(Boolean)));
-    sheet = null; save(); toast(`Abgesagt – ${affected.length + (c.taken ? ' + ' + c.taken + ' Demo-' : ' ')}Teilnehmende informiert.`);
-  },
-  addOcc: (f) => {
-    const min = +f.elements.min.value, max = +f.elements.max.value, count = Math.min(26, Math.max(1, +f.elements.count.value || 1)), rep = +f.elements.rep.value;
-    if (!f.elements.date.value) { setErr('e-cap', 'Bitte ein Datum wählen.'); return; }
-    if (!(min >= 1 && max >= min)) { setErr('e-cap', 'Höchstzahl muss mindestens so groß sein wie die Mindestzahl.'); return; }
-    const o = offer(sheet.id), d0 = dayFromYmd(f.elements.date.value);
-    if (d0 < 1) { setErr('e-cap', 'Bitte ein Datum in der Zukunft wählen.'); return; }
-    for (let k = 0; k < (rep ? count : 1); k++) o.occ.push({ day: d0 + k * rep, t: f.elements.t.value || '10:00', te: f.elements.te.value || '12:00', min, max, g: false, st: 'scheduled', taken: 0 });
-    o.occ.sort((a, b) => a.day - b.day);
-    sheet = null; save(); toast(`${rep ? count : 1} ${rep && count > 1 ? 'Termine' : 'Termin'} gespeichert.`);
-  },
-  onbProfile: (f) => {
-    const d = { name: f.elements.name.value.trim(), tag: f.elements.tag.value.trim(), place: f.elements.place.value, type: f.elements.type.value, bio: f.elements.bio.value.trim() };
-    const e = { hname: d.name.length < 2 ? 'Bitte einen Namen angeben.' : '', htag: d.tag.length < 3 ? 'Bitte kurz beschreiben, was du machst.' : '', hbio: d.bio.length < 80 ? `Bitte mindestens 80 Zeichen (bisher ${d.bio.length}).` : '' };
-    Object.entries(e).forEach(([k, m]) => setErr('e-' + k, m)); if (Object.values(e).some(Boolean)) return;
-    S.onb = { ...(S.onb || {}), ...d, docs: S.onb?.docs || [] }; save(); sheet.step = 2; render();
-  },
-  reviewHost: (f, btn) => {
-    const h = S.hosts.find((x) => x.id === f.dataset.id);
-    const scope = f.elements.scope.value.trim();
-    if (btn === 'approve') {
-      if (scope.length < 5) { setErr('e-scope', 'Bitte den geprüften Umfang angeben.'); return; }
-      h.status = 'approved'; h.scope = scope;
-      if (h.id === 'me') mail(S.me?.email || 'du', 'Dein Gastgeberprofil ist freigegeben', [`Hallo ${h.name},`, 'dein Profil wurde geprüft und freigegeben. Deine Erlebnisse können jetzt veröffentlicht werden.', `Geprüft: ${scope}`], { label: 'Zum Gastgeber-Bereich', a: 'openHost', id: 'me' });
-      toast('Gastgeber freigegeben.');
-    } else { h.status = 'changes'; toast('Änderungen erbeten.'); }
-    save(); back();
-  },
-};
-FORMS.wiz = () => {};
-
-// ───────────────────────── Rendern ─────────────────────────
-function logo() { return '<svg width="34" height="22" viewBox="0 0 34 22" aria-hidden="true"><path d="M1 20 L11 6 L17 13 L23 4 L33 20" fill="none" stroke="#24473a" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>'; }
-const TABS = {
-  guest: [['home', 'Start', 'house'], ['explore', 'Entdecken', 'search'], ['meetups', 'Treffen', 'users'], ['favs', 'Merkliste', 'heart'], ['account', 'Konto', 'user-round']],
-  host: [['dash', 'Übersicht', 'layout-dashboard'], ['hoffers', 'Angebote', 'mountain'], ['hres', 'Reservierungen', 'list-checks'], ['hmat', 'Werbung', 'megaphone']],
-  admin: [['adash', 'Übersicht', 'layout-dashboard'], ['ahosts', 'Gastgeber', 'badge-check'], ['aoffers', 'Angebote', 'mountain'], ['areports', 'Meldungen', 'flag'], ['amails', 'E-Mails', 'mail']],
-};
-const ROOTS = { home: 'home', explore: 'explore', meetups: 'meetups', favs: 'favs', account: 'account', dash: 'dash', hoffers: 'hoffers', hres: 'hres', hmat: 'hmat', adash: 'adash', ahosts: 'ahosts', aoffers: 'aoffers', areports: 'areports', amails: 'amails' };
-function render(toTop) {
-  const v = cur();
-  const fn = V[v.n] || V.home;
-  const r = fn(v);
-  const unread = S.mails.filter((m) => !m.read).length;
-  const rootTab = ROOTS[S.v[0].n];
-  let sh = '';
-  if (sheet && SH[sheet.n]) {
-    const s = SH[sheet.n]();
-    sh = `<div class="veil" data-a="veil"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(s.t)}"><div class="sh"><h2>${esc(s.t)}</h2><button class="ib" data-a="closeSheet" aria-label="Schließen">${ic('x')}</button></div>${s.steps ? `<div class="steps" style="padding-top:10px">${Array.from({ length: s.steps }, (_, k) => `<i class="${k <= (sheet.step || 0) ? 'on' : ''}"></i>`).join('')}</div>` : ''}<div class="sb">${s.body}</div>${s.foot ? `<div class="sf">${s.foot}</div>` : ''}</div></div>`;
+    h += '<div style="height:80px"></div>';
+    return { h, after: `<button class="fab" data-a="go" data-v="map">${ic('map')} Karte</button>` };
+  };
+  function shelf(title, sub, list, more) {
+    if (!list.length) return '';
+    return `<section class="shelf"><div class="head"><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${more ? `<button data-a="cat" data-id="${more}">Alle</button>` : ''}</div>
+      <div class="hscroll">${list.map(card).join('')}</div></section>`;
   }
-  const scrollEl = $app.querySelector('.scroll');
-  const keep = !toTop && scrollEl ? scrollEl.scrollTop : 0;
-  const focusId = document.activeElement?.id;
-  const sel = document.activeElement?.selectionStart;
-  $app.innerHTML = `<div class="demo"><b>Prototyp</b><div class="roles" role="group" aria-label="Rolle">${[['guest', 'Gast'], ['host', 'Gastgeber'], ['admin', 'Admin']].map(([k, l]) => `<button data-a="role" data-v="${k}" aria-pressed="${S.role === k}">${l}</button>`).join('')}</div><button class="mailbtn" data-a="inbox" aria-label="Demo-Postfach${unread ? `, ${unread} ungelesen` : ''}">${ic('mail', 's')}${unread ? `<i>${unread}</i>` : ''}</button></div>
-    <header class="top">${r.top}</header><main class="scroll">${r.body}</main>${r.after || ''}
-    <nav class="tabs" aria-label="Navigation">${TABS[S.role].map(([n, l, i]) => `<button data-a="tab" data-n="${n}" aria-current="${rootTab === n}">${ic(i)}${l}</button>`).join('')}</nav>${sh}${toastMsg ? `<div class="toast" role="status">${esc(toastMsg)}</div>` : ''}`;
-  const ns = $app.querySelector('.scroll'); if (ns) ns.scrollTop = keep;
-  if (focusId) { const el = document.getElementById(focusId); if (el && el.tagName === 'INPUT' && el.type === 'search') { el.focus(); try { el.setSelectionRange(sel, sel); } catch { /* */ } } }
-  const g = $app.querySelector('[data-gal]');
-  if (g) g.addEventListener('scroll', () => { const k = Math.round(g.scrollLeft / g.clientWidth); $app.querySelectorAll('.dots i').forEach((d, j) => d.classList.toggle('on', j === k)); }, { passive: true });
-}
-
-// ───────────────────────── Ereignisse ─────────────────────────
-$app.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-a]');
-  if (!t || t.disabled) return;
-  if (t.dataset.a === 'veil') { if (e.target === t) A.closeSheet(); return; }
-  if (t.dataset.a === 'fav') e.stopPropagation();
-  if (t.tagName === 'INPUT' && t.type === 'checkbox') { A[t.dataset.a]?.(t.dataset, t); return; }
-  if (t.closest('.fav') && t.dataset.a === 'open') return;
-  e.preventDefault();
-  const fn = A[t.dataset.a];
-  if (fn) fn({ ...t.dataset }, t);
-});
-$app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[role=link]')) A.open(e.target.dataset); if (e.key === 'Enter' && e.target.dataset.in === 'q') e.target.blur(); });
-$app.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; const btn = e.submitter?.value; if (f.dataset.form === 'reviewHost') FORMS.reviewHost(f, btn); });
-$app.addEventListener('input', (e) => { if (e.target.dataset.in === 'q') { S.f.q = e.target.value; S.calDay = null; save(); const r = document.getElementById('results'); if (r) r.innerHTML = results(); } });
-$app.addEventListener('change', (e) => {
-  const t = e.target, k = t.dataset.ch;
-  if (!k) return;
-  if (k === 'place' || k === 'cat') { S.f[k] = t.value; S.calDay = null; S.mapSel = null; save(); render(); }
-  if (k === 'persona') { S.persona = t.value; S.v = [{ n: S.v[0].n }]; save(); render(true); }
-  if (k === 'matSel') { S.matSel = t.value; save(); render(); }
-  if (k === 'doc') { const file = t.files[0]; if (!file) return; S.onb = S.onb || {}; S.onb.docs = S.onb.docs || []; S.onb.docs.push({ t: document.getElementById('doc-type').value, f: file.name }); save(); render(); }
-  if (k === 'upload') {
-    const file = t.files[0]; if (!file) return;
-    const img = new Image(); const url = URL.createObjectURL(file);
-    img.onload = () => { const c = document.createElement('canvas'); const s = Math.min(1, 900 / img.width); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); const data = c.toDataURL('image/jpeg', 0.72); URL.revokeObjectURL(url); const o = offer(sheet.id); o.img = o.img.filter((x) => !x.startsWith('illustration:')); if (o.img.length < 6) o.img.push(data); save(); render(); };
-    img.onerror = () => toast('Dieses Bild konnte nicht gelesen werden.');
-    img.src = url;
+  function forYou() {
+    const all = visibleOffers();
+    let h = '';
+    const nb = upcoming()[0];
+    if (nb) {
+      const x = occByKey(nb.occ), st = bStatus(nb);
+      h += `<button class="nextbk" data-a="trip" data-id="${nb.id}">${thumb(x.o)}<div class="grow"><div class="k">Deine nächste Buchung</div><div class="t">${esc(x.o.title)}</div><div class="muted small">${when(x)} · ${plural(nb.persons, 'Person', 'Personen')}</div></div><span class="pill ${st.c}">${st.l}</span></button>`;
+    }
+    const ints = S.me.interests;
+    if (!ints.length) {
+      h += `<button class="promo" data-a="sheet" data-k="interests"><img src="img/kraeuterwanderung.jpg" alt=""><div class="grow"><b>Was interessiert dich?</b><div class="muted small">Wähle deine Interessen – wir zeigen dir passende Erlebnisse zuerst.</div></div>${ic('chevron-right')}</button>`;
+    }
+    const used = new Set();
+    ints.forEach(id => {
+      const it = interest(id); if (!it) return;
+      const list = all.filter(o => tagMatch(o, id) && nextOcc(o));
+      if (!list.length) return;
+      list.forEach(o => used.add(o.id));
+      h += shelf(`Weil du „${it.label}“ magst`, null, list);
+    });
+    const week = all.filter(o => occs(o).some(x => !x.cancelled && x.free > 0 && days(x.d) <= 7));
+    h += shelf('Diese Woche im Allgäu', 'Spontan dabei sein – noch Plätze frei', week, 'week');
+    h += shelf('Kostenlos & gemeinsam', 'Offene Treffen von Leuten aus der Region', all.filter(o => o.price === 0), 'free');
+    h += shelf('Schon an den Sommer denken', 'Jetzt reservieren für Mai und Juni', all.filter(o => o.season));
+    const rest = all.filter(o => !used.has(o.id) && !o.season && o.price > 0);
+    if (ints.length && rest.length) h += shelf('Auch beliebt in der Region', null, rest);
+    h += `<div class="pad" style="padding-top:28px"><p class="tiny muted">Vorschau mit Beispielangeboten und Beispielfotos. Gastgeber und Termine sind erfunden.</p></div>`;
+    return h;
   }
-});
-// Gastgeber werden ohne Konto: nach Registrierung weiter im Ablauf
-const origBecome = A.becomeHost;
-A.becomeHost = () => { S.wantHost = true; origBecome(); };
-if (!S.seenIntro) sheet = { n: 'intro' };
-render(true);
-}
+
+  /* ----- Karte ----- */
+  V.map = () => {
+    const list = S.q ? visibleOffers().filter(o => matchQ(o, S.q)) : results();
+    const byPlace = {};
+    list.forEach(o => (byPlace[o.place] = byPlace[o.place] || []).push(o));
+    const NUDGE = { Schwangau: [10, 52] };
+    const selP = byPlace[S.mapSel] ? S.mapSel : null;
+    let pins = '', labels = '';
+    Object.keys(byPlace).forEach(p => {
+      const [x, y] = proj(p), [dx, dy] = NUDGE[p] || [0, 0], l = byPlace[p];
+      const lab = l.length === 1 ? (l[0].price ? eur(l[0].price) : 'Kostenlos') : `${l.length} Angebote`;
+      pins += `<button class="pin ${selP === p ? 'on' : ''}" style="left:calc(${x}% + ${dx}px);top:calc(${y}% - ${20 - dy}px)" data-a="mapSel" data-id="${esc(p)}">${lab}</button>`;
+    });
+    const sel = selP ? byPlace[selP] : [];
+    const mc = o => { const n = nextOcc(o); return `<div class="mapcard" data-a="open" data-id="${o.id}" role="button">${thumb(o)}<div class="grow"><b>${esc(o.title)}</b><div class="muted small">${esc(o.place)} · ${n ? when(n) : 'keine Termine'}</div><div class="small" style="margin-top:6px">${priceLine(o)}</div></div></div>`; };
+    const h = `<div class="mapview">${mapSvg()}${townLabels()}${pins}
+      <div class="maptop"><button class="iconbtn float" data-a="back" aria-label="Zurück">${ic('arrow-left')}</button>
+        <button class="searchpill" data-a="search"><div class="grow"><div class="s1">${plural(list.length, 'Angebot', 'Angebote')}</div><div class="s2">${S.q ? esc(qSummary(S.q)) : 'Ganzes Allgäu · Ort antippen'}</div></div></button></div>
+      <span class="maphint">Vereinfachte Übersichtskarte</span>
+      ${sel.length ? `<div class="mapcards">${sel.map(mc).join('')}</div>` : `<button class="fab" data-a="back">${ic('list')} Liste</button>`}</div>`;
+    return { h, root: true };
+  };
+
+  /* ----- Detail ----- */
+  V.offer = p => {
+    const o = offer(p.id); if (!o) return topbar('Nicht gefunden') + empty('circle-alert', 'Angebot nicht gefunden', 'Es wurde vielleicht entfernt.');
+    const h = host(o.host), fav = S.favs.includes(o.id), vis = visible(o), list = occs(o);
+    const bookable = list.filter(x => !x.cancelled && x.free > 0);
+    let selKey = S.sel[o.id]; if (!list.find(x => x.key === selKey)) selKey = (bookable[0] || list[0] || {}).key;
+    const sx = list.find(x => x.key === selKey);
+    const meet = o.type === 'meet';
+    const myB = sx && sx.mine[0];
+    let html = `<div class="gallery"><div class="slides" data-cnt="1">${photos(o)}</div>
+      <div class="gtop"><button class="iconbtn float" data-a="back" aria-label="Zurück">${ic('arrow-left')}</button>
+      <div class="row"><button class="iconbtn float" data-a="share" data-id="${o.id}" aria-label="Teilen">${ic('share')}</button><button class="iconbtn float ${fav ? 'on' : ''}" data-a="fav" data-id="${o.id}" aria-label="Merken">${ic('heart')}</button></div></div>
+      ${o.imgs && o.imgs.length ? `<span class="ex">Beispielfoto</span>` : ''}${(o.imgs || []).length > 1 ? `<span class="cnt">1 / ${o.imgs.length}</span>` : ''}</div>`;
+    html += `<div class="dt">`;
+    if (!vis) html += `<div class="info warn" style="margin-bottom:16px">${ic('eye')}<div><b>Vorschau – nicht öffentlich.</b> ${oStatus(o) === 'pending' ? 'Das Angebot wird gerade vom Team geprüft.' : !hostOk(h) ? 'Der Gastgeber ist noch nicht freigegeben.' : 'Das Angebot ist derzeit nicht online.'}</div></div>`;
+    html += `<h1>${esc(o.title)}</h1><div class="sub">${meet ? 'Kostenloses Treffen' : 'Erlebnis'} in ${esc(o.place)} · Neu auf der Plattform</div>
+      <div class="hr"></div>
+      <button class="hostrow" data-a="go" data-v="hostp" data-id="${h.id}">${avatar(h)}<div class="grow"><b>${meet ? 'Organisiert von' : 'Gastgeber*in:'} ${esc(h.first)}</b><div class="muted small">${esc(h.role)}${h.status === 'approved' ? ' · Geprüft' : ''}</div></div>${ic('chevron-right')}</button>
+      <div class="hr"></div>
+      <div class="facts">
+        <div class="fact">${ic('clock')}<div><b>${durTxt(o.dur)}</b><span>${sx ? `${sx.t}–${sx.te} Uhr` : ''}</span></div></div>
+        <div class="fact">${ic('users')}<div><b>${meet ? `Bis ${o.max} Personen` : `Kleine Gruppe: ${o.min}–${o.max} Personen`}</b><span>${meet ? 'Offen für alle – einfach anmelden' : `Findet ab ${o.min} Teilnehmenden statt`}</span></div></div>
+        <div class="fact">${ic('map-pin')}<div><b>${esc(o.setting)} · ${esc(o.mp)}</b><span>${esc(o.place)}</span></div></div>
+        ${o.level ? `<div class="fact">${ic('mountain')}<div><b>${esc(o.level)}</b><span>Trittsicherheit und Grundkondition</span></div></div>` : ''}
+        <div class="fact">${ic('user-round')}<div><b>${esc(o.age)}</b><span>Sprache: ${esc(h.langs)}</span></div></div>
+      </div>
+      <div class="hr"></div>
+      <h2 class="sec-t">Darum geht’s</h2><div class="prose"><p><b>${esc(o.sub)}</b></p>${o.desc.map(t => `<p>${esc(t)}</p>`).join('')}</div>`;
+    if (o.inc.length || o.bring.length || o.own) {
+      html += `<div class="hr"></div>`;
+      if (o.inc.length) html += `<h2 class="sec-t">Inklusive</h2><ul class="bul">${o.inc.map(t => `<li>${ic('check')}${esc(t)}</li>`).join('')}</ul>`;
+      if (o.own) html += `<h2 class="sec-t">Kosten</h2><ul class="bul"><li>${ic('wallet')}Das Treffen ist kostenlos. ${esc(o.own)}.</li></ul>`;
+      if (o.bring.length) html += `<h2 class="sec-t" style="margin-top:18px">Mitbringen</h2><ul class="bul">${o.bring.map(t => `<li>${ic('circle-check')}${esc(t)}</li>`).join('')}</ul>`;
+    }
+    html += `<div class="hr"></div><h2 class="sec-t" id="termine">Termine</h2>${o.season ? `<p class="muted small" style="margin:-6px 0 12px">${esc(o.season)}</p>` : ''}`;
+    html += list.length ? `<div class="datecards">${list.map(x => {
+      const st = x.cancelled ? '<span style="color:var(--bad)">Abgesagt</span>' : x.mine.length ? '<span class="free">Du bist dabei</span>' : x.free === 0 ? 'Ausgebucht' : x.free <= 3 ? `<b>Noch ${plural(x.free, 'Platz', 'Plätze')}</b>` : `${x.free} Plätze frei`;
+      return `<button class="dc ${x.key === selKey ? 'on' : ''} ${x.cancelled || (x.free === 0 && !x.mine.length) ? 'off' : ''}" data-a="selOcc" data-id="${o.id}" data-key="${esc(x.key)}"><div class="d">${rel(x.d)}</div><div class="tm">${x.t}–${x.te} Uhr</div><div class="s">${st}</div></button>`;
+    }).join('')}</div>` : `<p class="muted">Zurzeit sind keine Termine geplant.</p>`;
+    html += `<div class="hr"></div><h2 class="sec-t">Treffpunkt</h2>
+      <div class="mapbox">${mapSvg(o.place)}${townLabels(o.place)}</div>
+      <p style="margin-top:12px"><b>${esc(o.mp)}</b><br><span class="muted">${esc(o.addr)}</span></p>
+      <p style="margin-top:8px"><a class="u" href="${mapsUrl(o.addr)}" target="_blank" rel="noopener">In Google Maps öffnen</a></p>
+      <div class="hr"></div><h2 class="sec-t">Gut zu wissen</h2>`;
+    if (!meet) html += `<div class="info brand" style="margin-bottom:14px">${ic('wallet')}<div><b>Bezahlung vor Ort</b><br>${PAYTEXT}<br><span class="small">Möglich: ${esc(o.pay)}</span></div></div>`;
+    html += `<div class="facts"><div class="fact">${ic('calendar-check')}<div><b>Stornierung</b><span>${esc(o.cancel)}</span></div></div>
+      ${!meet ? `<div class="fact">${ic('users')}<div><b>Mindestteilnehmerzahl</b><span>Sind weniger als ${o.min} Personen angemeldet, sagt ${esc(h.first)} spätestens 24 Stunden vorher ab. Du zahlst dann nichts.</span></div></div>` : ''}
+      <div class="fact">${ic('shield-check')}<div><b>${h.status === 'approved' ? 'Geprüfte*r Gastgeber*in' : 'Treffen aus der Community'}</b><span>${h.status === 'approved' ? esc(h.scope) + '.' : 'Nicht-kommerzielles Treffen. Das Team prüft gemeldete Inhalte.'}</span></div></div></div>
+      <div class="hr"></div><button class="row u" data-a="sheet" data-k="report" data-id="${o.id}" style="font-weight:500">${ic('flag')} Angebot melden</button><div class="sp40"></div></div>`;
+    let btn;
+    if (!vis) btn = `<button class="btn" disabled>Noch nicht buchbar</button>`;
+    else if (myB) btn = `<button class="btn out" data-a="trip" data-id="${myB.id}">Deine Buchung</button>`;
+    else if (!sx || sx.cancelled || sx.free === 0) btn = `<button class="btn" disabled>${sx && sx.cancelled ? 'Abgesagt' : 'Ausgebucht'}</button>`;
+    else btn = `<button class="btn" data-a="reserve" data-id="${o.id}" data-key="${esc(sx.key)}">${meet ? 'Teilnehmen' : 'Reservieren'}</button>`;
+    html += `<div class="footbar"><div class="p"><b>${o.price ? eur(o.price) : 'Kostenlos'}</b>${o.price ? ' <span class="small">pro Person</span>' : ''}${sx ? `<button class="u" data-a="sheet" data-k="dates" data-id="${o.id}">${when(sx)}</button>` : ''}</div>${btn}</div>`;
+    return html;
+  };
+
+  V.hostp = p => {
+    const h = host(p.id), list = allOffers().filter(o => o.host === h.id && visible(o));
+    return `${topbar('')}<div class="pad" style="text-align:center;padding-top:8px">${avatar(h, 'lg')}<h1 class="h2" style="margin-top:12px">${esc(h.name)}</h1><p class="muted">${esc(h.role)} · ${esc(h.place)}</p></div>
+      <div class="pad"><div class="hr"></div>
+      ${h.status === 'approved' ? `<div class="fact">${ic('shield-check')}<div><b>Vom Team geprüft</b><span>${esc(h.scope)}</span></div></div><div class="sp16"></div>` : ''}
+      <div class="fact">${ic('message-square')}<div><b>Spricht ${esc(h.langs)}</b><span>Dabei seit ${h.since}</span></div></div>
+      <div class="hr"></div><h2 class="sec-t">Über ${esc(h.first)}</h2><p>${esc(h.bio || '–')}</p>
+      <div class="hr"></div><h2 class="sec-t">Angebote von ${esc(h.first)}</h2></div>
+      ${list.length ? `<div class="list" style="padding-top:0">${list.map(card).join('')}</div>` : '<div class="pad"><p class="muted">Zurzeit keine Angebote online.</p></div>'}<div class="sp40"></div>`;
+  };
+
+  /* ----- Reservieren ----- */
+  V.checkout = () => {
+    const d = S.draft, x = d && occByKey(d.occ);
+    if (!x) return topbar('Reservieren') + empty('circle-alert', 'Termin nicht mehr verfügbar', 'Bitte wähle einen anderen Termin.');
+    const o = x.o, h = host(o.host), meet = o.type === 'meet', e = d.err || {};
+    const maxP = Math.min(x.free, meet ? 4 : 8), total = o.price * d.persons;
+    const after = x.taken + d.persons;
+    return `${topbar(meet ? 'Teilnahme bestätigen' : 'Reservieren', '', true)}
+      <div class="pad" style="padding-top:18px">
+      <div class="box mini-offer">${thumb(o)}<div class="grow"><b>${esc(o.title)}</b><div class="muted small">${esc(o.place)} · mit ${esc(h.first)}</div><div class="small" style="margin-top:4px">${o.price ? `${eur(o.price)} pro Person` : 'Kostenlos'}</div></div></div>
+      <h2 class="sec-t" style="margin-top:26px">${meet ? 'Deine Anmeldung' : 'Deine Reservierung'}</h2>
+      <div class="editrow"><div><b>Termin</b><span class="muted">${fDL(x.d)}<br>${x.t}–${x.te} Uhr</span></div><button class="u" data-a="sheet" data-k="dates" data-id="${o.id}" data-ctx="checkout">Ändern</button></div>
+      <div class="editrow"><div><b>Personen</b><span class="muted">${x.free <= 8 ? `Noch ${plural(x.free, 'Platz', 'Plätze')} frei` : 'Erwachsene und Kinder'}</span></div>${stepper(d.persons, 'pers', 1, maxP)}</div>
+      ${!meet && after < o.min ? `<div class="info warn">${ic('hourglass')}<div>Mit dir sind es ${after} von mindestens ${o.min} Personen. Kommt die Mindestzahl nicht zustande, sagt ${esc(h.first)} spätestens 24 Stunden vorher ab – du zahlst dann nichts.</div></div>` : ''}
+      <div class="hr"></div>
+      ${meet ? `<h2 class="sec-t">Kosten</h2><p>Das Treffen ist kostenlos.${o.own ? ' ' + esc(o.own) + '.' : ''}</p>` : `<h2 class="sec-t">Preisdetails</h2>
+        <div class="kv"><span>${eur(o.price)} × ${plural(d.persons, 'Person', 'Personen')}</span><span>${eur(total)}</span></div>
+        <div class="kv"><span>Servicegebühr</span><span>0 €</span></div>
+        <div class="kv total"><span>Gesamt · vor Ort zu zahlen</span><span>${eur(total)}</span></div>
+        <div class="info brand" style="margin-top:14px">${ic('wallet')}<div>${PAYTEXT}<br><span class="small">Möglich: ${esc(o.pay)}</span></div></div>`}
+      <div class="hr"></div>
+      <h2 class="sec-t">Deine Kontaktdaten</h2>
+      ${field('Name', 'draft.name', d.name, { ac: 'name', err: e.name })}
+      ${field('E-Mail', 'draft.email', d.email, { type: 'email', ac: 'email', mode: 'email', err: e.email })}
+      ${field('Handynummer (optional)', 'draft.phone', d.phone, { type: 'tel', ac: 'tel', mode: 'tel', hint: 'Nur für kurzfristige Änderungen am Termin.' })}
+      <p class="small muted">Deine Kontaktdaten sieht nur ${esc(h.first)} – für diesen Termin.</p>
+      <div class="sp16"></div>
+      ${field(`Nachricht an ${esc(h.first)} (optional)`, 'draft.msg', d.msg, { area: true, ph: 'z. B. Wir kommen zu zweit, eine Person isst vegetarisch.', max: 500 })}
+      <div class="hr"></div>
+      <h2 class="sec-t">Stornierung</h2><p>${esc(o.cancel)}</p>
+      <div class="hr"></div>
+      <p class="tiny muted">Mit „${meet ? 'Verbindlich anmelden' : 'Verbindlich reservieren'}“ akzeptierst du die <button class="u" data-a="go" data-v="legal" data-k="agb">Teilnahmebedingungen</button> (Entwurf). Diese Vorschau verschickt keine E-Mails und speichert nur in deinem Browser.</p>
+      <div class="sp24"></div></div>
+      <div class="footbar"><button class="btn block" data-a="confirmBooking">${meet ? 'Verbindlich anmelden' : 'Verbindlich reservieren'}</button></div>`;
+  };
+
+  V.booked = p => {
+    const b = S.bookings.find(x => x.id === p.bid); if (!b) return topbar('') + empty('circle-alert', 'Buchung nicht gefunden', '');
+    const x = occByKey(b.occ), o = x.o, st = bStatus(b);
+    return `<div class="success"><div class="ok">${ic('check')}</div><h1 class="h1">${o.type === 'meet' ? 'Du bist angemeldet!' : 'Reserviert!'}</h1>
+      <p class="muted" style="margin-top:6px">${esc(o.title)}<br>${fDL(x.d)} · ${x.t} Uhr · ${plural(b.persons, 'Person', 'Personen')}</p>
+      <div class="box" style="margin-top:22px"><div class="muted small">Dein Buchungscode</div><div class="code">${b.code}</div><div style="margin-top:10px"><span class="pill ${st.c}">${st.l}</span></div></div></div>
+      <div class="pad"><h2 class="sec-t">So geht’s weiter</h2>
+      <div class="facts">
+        <div class="fact">${ic('calendar-check')}<div><b>Deine Buchung ist gespeichert</b><span>Du findest sie jederzeit unter „Buchungen“.</span></div></div>
+        ${o.price ? `<div class="fact">${ic('wallet')}<div><b>Bezahlung vor Ort: ${eur(b.total)}</b><span>${PAYTEXT}</span></div></div>` : ''}
+        <div class="fact">${ic('message-square')}<div><b>Fragen?</b><span>Schreib ${esc(host(o.host).first)} direkt unter „Nachrichten“.</span></div></div>
+        <div class="fact">${ic('mail')}<div><b>Keine E-Mail in der Vorschau</b><span>In der fertigen App kommt zusätzlich eine Bestätigung per E-Mail. Diese Vorschau verschickt nichts.</span></div></div>
+      </div><div class="sp24"></div>
+      <button class="btn block" data-a="trip" data-id="${b.id}" data-fresh="1">Buchung ansehen</button><div class="sp8"></div>
+      <button class="btn block ghost" data-a="home">Weiter entdecken</button><div class="sp40"></div></div>`;
+  };
+
+  /* ----- Merkliste ----- */
+  V.favs = () => {
+    const list = S.favs.map(offer).filter(Boolean);
+    return `<div class="pagehead"><h1 class="h1">Merkliste</h1></div>` + (list.length
+      ? `<div class="favgrid">${list.map(card).join('')}</div>`
+      : empty('heart', 'Noch nichts gemerkt', 'Tippe beim Stöbern auf das Herz – so findest du Erlebnisse hier wieder.', `<button class="btn" data-a="home">Erlebnisse entdecken</button>`));
+  };
+
+  /* ----- Buchungen ----- */
+  V.trips = () => {
+    const up = upcoming();
+    const other = S.bookings.filter(b => !up.includes(b)).sort((a, b) => b.at - a.at);
+    const list = S.tripSeg === 'up' ? up : other;
+    let h = `<div class="pagehead"><h1 class="h1">Buchungen</h1></div>
+      <div class="seg"><button class="${S.tripSeg === 'up' ? 'on' : ''}" data-a="tripSeg" data-s="up">Bevorstehend${up.length ? ` (${up.length})` : ''}</button><button class="${S.tripSeg === 'past' ? 'on' : ''}" data-a="tripSeg" data-s="past">Vergangen & storniert</button></div>`;
+    if (!list.length) return h + (S.tripSeg === 'up' ? empty('calendar-check', 'Noch nichts geplant', 'Wenn du ein Erlebnis reservierst oder dich zu einem Treffen anmeldest, siehst du es sofort hier.', `<button class="btn" data-a="home">Jetzt entdecken</button>`) : empty('calendar', 'Keine Einträge', 'Hier erscheinen vergangene und stornierte Buchungen.'));
+    return h + `<div class="pad">${list.map(b => {
+      const x = occByKey(b.occ); if (!x) return '';
+      const st = bStatus(b);
+      return `<button class="trip" data-a="trip" data-id="${b.id}">${thumb(x.o)}<div class="grow"><div class="t">${esc(x.o.title)}</div><div class="muted small">${fD(x.d)} · ${x.t} Uhr · ${esc(x.o.place)}</div><div style="margin-top:6px"><span class="pill ${st.c}">${st.l}</span></div></div>${ic('chevron-right')}</button>`;
+    }).join('')}</div>`;
+  };
+
+  V.trip = p => {
+    const b = S.bookings.find(x => x.id === p.id); if (!b) return topbar('') + empty('circle-alert', 'Buchung nicht gefunden', '');
+    const x = occByKey(b.occ), o = x.o, h = host(o.host), st = bStatus(b), active = b.status === 'active' && x.d >= today();
+    const th = S.threads.find(t => t.bookingId === b.id);
+    return `${topbar('Deine Buchung')}
+      <div class="ticket"><div class="tp">${o.imgs && o.imgs[0] ? `<img src="${o.imgs[0]}" alt="">` : photos(o)}</div>
+      <div class="tb"><h2 class="h2">${esc(o.title)}</h2><p class="muted">${esc(o.place)} · mit ${esc(h.first)}</p>
+        <div style="margin-top:12px"><span class="pill ${st.c}">${st.l}</span></div>
+        <p class="small" style="margin-top:8px">${esc(st.long)}</p>
+        <div class="cut"></div>
+        <div class="grid2"><div><div class="k">Datum</div><div class="v">${fD(x.d)}</div></div><div><div class="k">Uhrzeit</div><div class="v">${x.t}–${x.te} Uhr</div></div>
+          <div><div class="k">Personen</div><div class="v">${b.persons}</div></div><div><div class="k">Buchungscode</div><div class="v code" style="font-size:15px">${b.code}</div></div>
+          ${o.price ? `<div><div class="k">Vor Ort zu zahlen</div><div class="v">${eur(b.total)}</div></div><div><div class="k">Zahlung</div><div class="v small">${esc(o.pay)}</div></div>` : ''}</div>
+        <div class="cut"></div>
+        <div class="k muted small">Treffpunkt</div><b>${esc(o.mp)}</b><div class="muted small">${esc(o.addr)}</div>
+        <a class="btn out sm" style="margin-top:12px" href="${mapsUrl(o.addr)}" target="_blank" rel="noopener">${ic('navigation')} Route planen</a>
+      </div></div>
+      <div class="pad" style="padding-top:12px">
+        <button class="linkrow" data-a="thread" data-id="${th ? th.id : ''}"><span class="row">${ic('message-square')} Nachricht an ${esc(h.first)}</span>${ic('chevron-right')}</button>
+        <button class="linkrow" data-a="open" data-id="${o.id}"><span class="row">${ic('eye')} Angebot ansehen</span>${ic('chevron-right')}</button>
+        ${o.bring.length ? `<div class="linkrow" style="display:block"><span class="row">${ic('list-checks')} <b>Mitbringen</b></span><div class="muted small" style="margin:6px 0 0 32px">${o.bring.map(esc).join(' · ')}</div></div>` : ''}
+        ${active ? `<button class="linkrow" data-a="sheet" data-k="cancelBk" data-id="${b.id}" style="color:var(--bad)"><span class="row">${ic('x')} ${o.type === 'meet' ? 'Abmelden' : 'Buchung stornieren'}</span>${ic('chevron-right')}</button>` : ''}
+        <p class="tiny muted" style="margin-top:12px">${o.price ? PAYTEXT : ''}</p><div class="sp40"></div></div>`;
+  };
+
+  /* ----- Nachrichten ----- */
+  const threadName = (t, as) => t.hostId === 'team' ? 'Allgäu Offline Club Team' : as === 'host' ? (S.me.name || 'Gast') : host(t.hostId).first;
+  const unreadG = t => t.msgs.slice(t.seenG || 0).some(m => m.by !== 'me');
+  const unreadH = t => t.msgs.slice(t.seenH || 0).some(m => m.by === 'me');
+  const guestThreads = () => S.threads.slice().sort((a, b) => b.ts - a.ts);
+  const hostThreads = () => S.threads.filter(t => t.hostId === S.hostAs && t.offerId).sort((a, b) => b.ts - a.ts);
+  function threadList(list, as) {
+    return list.map(t => {
+      const o = t.offerId && offer(t.offerId), last = t.msgs[t.msgs.length - 1] || { text: '' };
+      const un = as === 'host' ? unreadH(t) : unreadG(t);
+      const x = t.occ && occByKey(t.occ);
+      return `<button class="thread ${un ? 'unread' : ''}" data-a="thread" data-id="${t.id}">${o ? thumb(o) : `<div class="mini" style="background:var(--brand);color:#fff;border-radius:50%">${ic('mountain')}</div>`}
+        <div class="grow"><div class="between"><span class="n">${esc(threadName(t, as))}</span><span class="tiny muted">${esc(last.w || '')}</span></div>
+        <div class="tiny muted">${o ? esc(o.title) + (x ? ' · ' + fD(x.d) : '') : 'Gastgeber-Bewerbung'}</div><div class="x">${last.by === (as === 'host' ? 'host' : 'me') ? 'Du: ' : ''}${esc(last.text.replace(/\*\*/g, ''))}</div></div>${un ? '<span class="bub"></span>' : ''}</button>`;
+    }).join('');
+  }
+  V.inbox = () => {
+    const list = guestThreads();
+    return `<div class="pagehead"><h1 class="h1">Nachrichten</h1></div>` + (list.length ? threadList(list, 'guest')
+      : empty('message-square', 'Noch keine Nachrichten', 'Nach einer Buchung kannst du hier direkt mit der Gastgeberin oder dem Gastgeber schreiben.'));
+  };
+  V.thread = p => {
+    const t = S.threads.find(x => x.id === p.id); if (!t) return topbar('') + empty('message-square', 'Unterhaltung nicht gefunden', '');
+    const as = S.mode === 'host' ? 'host' : 'guest';
+    if (as === 'host') t.seenH = t.msgs.length; else t.seenG = t.msgs.length;
+    const o = t.offerId && offer(t.offerId), x = t.occ && occByKey(t.occ);
+    const mine = as === 'host' ? 'host' : 'me';
+    const msgs = t.msgs.map(m => m.by === 'sys' || m.by === 'team'
+      ? `<div class="sysmsg">${m.by === 'team' ? '<b>Allgäu Offline Club Team</b><br>' : ''}${esc(m.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}<div class="tiny" style="margin-top:4px">${esc(m.w)}</div></div>`
+      : `<div class="msg ${m.by === mine ? 'me' : 'them'}">${esc(m.text)}<div class="w">${esc(m.w)}</div></div>`).join('');
+    const sub = o ? `${esc(o.title)}${x ? ' · ' + fD(x.d) + ' · ' + x.t + ' Uhr' : ''}` : '';
+    const note = t.hostId === 'team' ? '' : as === 'guest'
+      ? `<p class="tiny muted" style="text-align:center;padding:0 16px">Gastgeber antworten in ihrem Gastgeber-Bereich. In dieser Vorschau kannst du das unter Profil → Gastgeber-Modus selbst ausprobieren.</p>`
+      : `<p class="tiny muted" style="text-align:center;padding:0 16px">Du antwortest als ${esc(host(S.hostAs).first)}. Der Gast sieht die Antwort sofort unter „Nachrichten“.</p>`;
+    const composer = t.hostId === 'team' ? '' : `<form class="composer" data-f="send" data-id="${t.id}"><input name="text" placeholder="Nachricht schreiben …" autocomplete="off" aria-label="Nachricht"><button type="submit" aria-label="Senden">${ic('send')}</button></form>`;
+    return { h: `<div class="topbar line"><button class="iconbtn" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><div class="t">${esc(threadName(t, as))}${sub ? `<div class="tiny muted" style="font-weight:400;overflow:hidden;text-overflow:ellipsis">${sub}</div>` : ''}</div><span class="spacer"></span></div><div class="chat">${note}${msgs}</div>`, after: composer, scrollEnd: true };
+  };
+
+  /* ----- Profil ----- */
+  V.profile = () => {
+    const m = S.me, hs = meHost().status;
+    const hostPromo = hs === 'approved'
+      ? `<button class="promo" data-a="mode" data-m="host" data-as="me"><div class="avatar c2">${initial(m.name)}</div><div class="grow"><b>Dein Gastgeber-Bereich</b><div class="muted small">Angebote, Termine und Gäste verwalten</div></div>${ic('chevron-right')}</button>`
+      : hs === 'submitted' ? `<button class="promo" data-a="go" data-v="hostStatus"><img src="img/gastgeberin-kraeuter.jpg" alt=""><div class="grow"><b>Bewerbung in Prüfung</b><div class="muted small">Wir melden uns unter „Nachrichten“.</div></div>${ic('chevron-right')}</button>`
+        : `<button class="promo" data-a="startBecome"><img src="img/gastgeberin-kraeuter.jpg" alt=""><div class="grow"><b>${hs === 'rejected' ? 'Bewerbung erneut einreichen' : 'Werde Gastgeber*in'}</b><div class="muted small">Teile dein Können – vom Töpferkurs bis zur Bergtour.</div></div>${ic('chevron-right')}</button>`;
+    const ints = m.interests.map(i => (interest(i) || {}).label).filter(Boolean);
+    return `<div class="pagehead"><h1 class="h1">Profil</h1></div>
+      <button class="profilecard" data-a="go" data-v="editProfile"><div class="avatar lg c2">${initial(m.name)}</div><div class="grow"><b style="font-size:20px">${esc(m.name || 'Gast')}</b><div class="muted small">${esc(m.email || 'E-Mail hinzufügen')}</div><div class="u small" style="margin-top:4px">Profil bearbeiten</div></div></button>
+      ${hostPromo}
+      <div class="plist">
+        <div class="ph2">Deine Vorlieben</div>
+        <button class="linkrow" data-a="sheet" data-k="interests"><span class="row">${ic('sparkles')} Interessen</span><span class="r">${ints.length ? esc(ints.length > 2 ? ints.slice(0, 2).join(', ') + ' +' + (ints.length - 2) : ints.join(', ')) : 'Auswählen'} ${ic('chevron-right')}</span></button>
+        <button class="linkrow" data-a="sheet" data-k="home"><span class="row">${ic('map-pin')} Heimatort</span><span class="r">${esc(m.home)} ${ic('chevron-right')}</span></button>
+        <div class="linkrow"><span class="row">${ic('mail')}<span>Newsletter mit neuen Erlebnissen<br><span class="tiny muted">Freiwillig, jederzeit abbestellbar. Getrennt von Buchungs-Infos.</span></span></span><button class="toggle ${m.news ? 'on' : ''}" data-a="toggleNews" aria-label="Newsletter"></button></div>
+        <div class="ph2">Ausprobieren</div>
+        <button class="linkrow" data-a="mode" data-m="host" data-as="stefanie"><span class="row">${ic('store')}<span>Gastgeber-Modus ansehen<br><span class="tiny muted">Beispiel: Stefanie, Weinabende in Füssen</span></span></span>${ic('chevron-right')}</button>
+        <button class="linkrow" data-a="mode" data-m="admin"><span class="row">${ic('layout-dashboard')}<span>Plattform-Verwaltung<br><span class="tiny muted">Gastgeber und Angebote freigeben</span></span></span>${ic('chevron-right')}</button>
+        <div class="ph2">Rechtliches</div>
+        <button class="linkrow" data-a="go" data-v="legal" data-k="impressum"><span class="row">${ic('file-text')} Impressum</span>${ic('chevron-right')}</button>
+        <button class="linkrow" data-a="go" data-v="legal" data-k="datenschutz"><span class="row">${ic('lock')} Datenschutz</span>${ic('chevron-right')}</button>
+        <button class="linkrow" data-a="go" data-v="legal" data-k="agb"><span class="row">${ic('file-text')} Teilnahmebedingungen</span>${ic('chevron-right')}</button>
+        <button class="linkrow" data-a="go" data-v="about"><span class="row">${ic('info')} Über diese Vorschau</span>${ic('chevron-right')}</button>
+        <button class="linkrow" data-a="sheet" data-k="reset"><span class="row">${ic('repeat')} Vorschau zurücksetzen</span>${ic('chevron-right')}</button>
+        <div class="sp40"></div></div>`;
+  };
+  V.editProfile = () => {
+    const e = S.pe || (S.pe = { name: S.me.name, email: S.me.email, phone: S.me.phone, err: {} });
+    return `${topbar('Profil bearbeiten', '', true)}<div class="pad" style="padding-top:18px">
+      ${field('Name', 'pe.name', e.name, { ac: 'name', err: e.err.name })}
+      ${field('E-Mail', 'pe.email', e.email, { type: 'email', mode: 'email', ac: 'email', err: e.err.email })}
+      ${field('Handynummer (optional)', 'pe.phone', e.phone, { type: 'tel', mode: 'tel', ac: 'tel' })}
+      <p class="small muted">Diese Angaben werden beim Reservieren vorausgefüllt. In der Vorschau bleiben sie nur in diesem Browser.</p>
+      <div class="sp24"></div><button class="btn block" data-a="saveProfile">Speichern</button></div>`;
+  };
+  V.legal = p => {
+    const T = {
+      impressum: ['Impressum', ['Allgäu Offline Club (Arbeitstitel)', 'Name, Anschrift, Kontakt und ggf. Umsatzsteuer-ID werden vor dem Start ergänzt.']],
+      datenschutz: ['Datenschutz', ['Kein Tracking ohne deine Einwilligung. Der Newsletter ist eine eigene, freiwillige Einwilligung.', 'Diese Vorschau speichert alle Eingaben nur im Speicher deines Browsers (localStorage). Nichts wird an einen Server gesendet.', 'Gastgeber sehen deine Kontaktdaten nur für Termine, die du bei ihnen gebucht hast.']],
+      agb: ['Teilnahmebedingungen', ['Der Vertrag über ein Erlebnis kommt direkt zwischen dir und dem Veranstalter zustande.', PAYTEXT, 'Stornobedingungen legt der Veranstalter fest; sie stehen bei jedem Angebot.', 'Findet ein Termin mangels Mindestteilnehmerzahl nicht statt, entstehen dir keine Kosten.']],
+    }[p.k] || ['', []];
+    return `${topbar(T[0], '', true)}<div class="pad" style="padding-top:18px"><div class="info warn">${ic('circle-alert')}<div><b>Entwurf.</b> Muss vor dem Start rechtlich geprüft werden.</div></div><div class="sp16"></div><div class="prose">${T[1].map(t => `<p>${esc(t)}</p>`).join('')}</div></div>`;
+  };
+  V.about = () => `${topbar('Über diese Vorschau', '', true)}<div class="pad prose" style="padding-top:18px">
+    <p><b>Das ist ein klickbarer Prototyp</b> der Plattform „Allgäu Offline Club“: regionale Erlebnisse und kostenlose Treffen finden, reservieren und verwalten.</p>
+    <p><b>Beispielinhalte:</b> Angebote, Gastgeber, Termine und Belegungen sind erfunden. Die Fotos sind Beispielfotos und im Angebot so gekennzeichnet.</p>
+    <p><b>Keine Zahlung:</b> ${PAYTEXT}</p>
+    <p><b>Kein Versand:</b> Es werden keine E-Mails oder SMS verschickt. Nachrichten bleiben in dieser Vorschau.</p>
+    <p><b>Speicherung:</b> Alles bleibt im Speicher dieses Browsers${saveOk ? '' : ' – hier leider nicht verfügbar, daher gehen Eingaben beim Neuladen verloren'}. Über „Vorschau zurücksetzen“ fängst du neu an.</p>
+    <p><b>Noch nicht enthalten:</b> echte Anmeldung mit Passwort, Foto-Upload, Kalender-Export, Push-Mitteilungen.</p></div>`;
+
+  /* ----- Gastgeber werden ----- */
+  V.become = () => {
+    const b = S.bh, e = b.err || {}, steps = 4;
+    let body = '';
+    if (b.step === 1) body = `<h1 class="h2">Erzähl uns von dir</h1><p class="muted" style="margin:6px 0 20px">Das sehen Gäste später auf deinem Profil.</p>
+      ${field('Dein Name', 'bh.name', b.name, { err: e.name })}
+      ${field('Was bietest du an?', 'bh.role', b.role, { ph: 'z. B. Imkerin, Bergführer, Töpferin', err: e.role })}
+      ${field('Ort', 'bh.place', b.place, { opts: Object.keys(C.places) })}
+      ${field('Kurz über dich', 'bh.bio', b.bio, { area: true, ph: 'Was machst du, und was erwarten Gäste bei dir?', max: 600, err: e.bio })}`;
+    if (b.step === 2) body = `<h1 class="h2">Wie bietest du an?</h1><p class="muted" style="margin:6px 0 16px">Davon hängt ab, welche Nachweise wir brauchen.</p>
+      ${[['gewerblich', 'Gewerblich', 'Mit Gewerbeanmeldung'], ['freiberuflich', 'Freiberuflich', 'z. B. Kursleitung, Bergführung'], ['verein', 'Verein', 'Gemeinnützige Angebote'], ['privat', 'Privat', 'Nur kostenlose Treffen']].map(([v, l, s]) => `<button class="radio ${b.type === v ? 'on' : ''}" data-a="bhType" data-v="${v}"><span><b>${l}</b><br><span class="small muted">${s}</span></span><span class="o"></span></button>`).join('')}
+      <div class="sp16"></div><div class="info">${ic('info')}<div>Für bezahlte Erlebnisse brauchen wir einen Gewerbe- oder Freiberufsnachweis. Private Treffen müssen kostenlos sein.</div></div>`;
+    if (b.step === 3) {
+      const docs = b.type === 'privat' ? [['id', 'Identitätsnachweis']] : [['id', 'Identitätsnachweis'], ['biz', b.type === 'verein' ? 'Vereinsregisterauszug' : b.type === 'freiberuflich' ? 'Nachweis der Freiberuflichkeit' : 'Gewerbeanmeldung']];
+      body = `<h1 class="h2">Nachweise</h1><p class="muted" style="margin:6px 0 16px">Damit Gäste sicher sein können, prüfen wir jede Bewerbung.</p>
+        ${docs.map(([k, l]) => `<div class="doc">${ic('file-text')}<div class="grow"><b>${l}</b><div class="small muted">${b.docs[k] ? esc(b.docs[k]) : 'Noch keine Datei'}</div></div>${b.docs[k] ? `<span class="pill ok">${ic('check')} Gewählt</span>` : ''}</div>
+          <div class="row" style="padding:10px 0 4px"><label class="btn sm out" style="position:relative;overflow:hidden">${ic('upload')} Datei wählen<input type="file" data-doc="${k}" accept=".pdf,image/*" style="position:absolute;inset:0;opacity:0"></label><button class="btn sm ghost" data-a="bhDemoDoc" data-k="${k}">Beispieldatei</button></div>`).join('')}
+        ${e.docs ? `<p class="small" style="color:var(--bad);margin-top:8px">${e.docs}</p>` : ''}
+        <div class="sp16"></div><div class="info">${ic('lock')}<div>In dieser Vorschau wird nur der Dateiname gemerkt – es wird nichts hochgeladen.</div></div>`;
+    }
+    if (b.step === 4) body = `<h1 class="h2">Prüfen & absenden</h1><div class="sp16"></div>
+      <div class="box"><div class="row">${avatar({ first: b.name, id: 'me' })}<div><b>${esc(b.name)}</b><div class="muted small">${esc(b.role)} · ${esc(b.place)}</div></div></div><p class="small" style="margin-top:12px">${esc(b.bio)}</p>
+      <p class="small muted" style="margin-top:8px">${{ gewerblich: 'Gewerblich', freiberuflich: 'Freiberuflich', verein: 'Verein', privat: 'Privat' }[b.type]} · ${Object.values(b.docs).filter(Boolean).length} Nachweis(e)</p></div>
+      <div class="sp16"></div>
+      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.rules" ${b.rules ? 'checked' : ''}><span>Ich akzeptiere die Gastgeber-Richtlinien (Entwurf).</span></label>
+      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.true" ${b.true ? 'checked' : ''}><span>Meine Angaben sind korrekt, und ich darf die Angebote rechtlich durchführen.</span></label>
+      <div class="info" style="margin-top:10px">${ic('clock')}<div>Wir prüfen Bewerbungen normalerweise innerhalb von 3 Werktagen.</div></div>`;
+    return `${topbar(`Schritt ${b.step} von ${steps}`, `<button class="iconbtn" data-a="closeBecome" aria-label="Schließen">${ic('x')}</button>`)}
+      <div class="progress" style="padding-top:0">${Array.from({ length: steps }, (_, i) => `<i class="${i < b.step ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="pad" style="padding-top:22px">${body}<div class="sp24"></div></div>
+      <div class="footbar">${b.step > 1 ? `<button class="u" data-a="bhStep" data-d="-1">Zurück</button>` : ''}<span class="grow"></span><button class="btn" data-a="bhStep" data-d="1">${b.step === steps ? 'Bewerbung absenden' : 'Weiter'}</button></div>`;
+  };
+  V.hostStatus = () => {
+    const hs = meHost().status;
+    const step = (done, cur, t, s) => `<div class="fact"><div class="avatar sm" style="background:${done ? 'var(--ok)' : cur ? 'var(--warn)' : '#cfcfcf'}">${ic(done ? 'check' : cur ? 'hourglass' : 'circle-check')}</div><div><b>${t}</b><span>${s}</span></div></div>`;
+    return `${topbar('Deine Bewerbung', '', true)}<div class="pad" style="padding-top:18px"><div class="facts">
+      ${step(true, false, 'Eingereicht', 'Danke! Deine Angaben sind da.')}
+      ${step(hs === 'approved', hs === 'submitted', 'Prüfung durch das Team', hs === 'rejected' ? 'Leider abgelehnt – Details unter „Nachrichten“.' : 'Wir schauen uns Angaben und Nachweise an.')}
+      ${step(false, hs === 'approved', 'Erstes Angebot anlegen', 'Nach der Freigabe kannst du Angebote erstellen.')}</div>
+      <div class="sp24"></div><div class="info brand">${ic('info')}<div><b>Tipp für die Vorschau:</b> Du kannst deine Bewerbung selbst prüfen – unter Profil → Plattform-Verwaltung.</div></div>
+      <div class="sp16"></div><button class="btn block out" data-a="mode" data-m="admin" data-tab="ahosts">Zur Plattform-Verwaltung</button></div>`;
+  };
+
+  /* ----- Gastgeber-Modus ----- */
+  const myOffersH = () => allOffers().filter(o => o.host === S.hostAs);
+  const myOccs = all => myOffersH().filter(o => oStatus(o) === 'published').flatMap(o => occs(o, all)).sort((a, b) => a.d - b.d || a.t.localeCompare(b.t));
+  V.today = () => {
+    const h = host(S.hostAs), os = myOccs(), offers = myOffersH();
+    const bks = S.bookings.filter(b => { const x = occByKey(b.occ); return x && x.o.host === S.hostAs; }).sort((a, b) => b.at - a.at);
+    const tasks = os.filter(x => !x.cancelled && !x.sure && days(x.d) <= 3);
+    const pend = offers.filter(o => oStatus(o) === 'pending');
+    let html = modebar() + `<div class="pagehead"><h1 class="h1">Hallo ${esc(h.first)}</h1><p class="muted">${fDL(today())}</p></div>
+      <div class="pad"><div class="stats"><div class="stat"><b>${os.filter(x => !x.cancelled && days(x.d) <= 30).length}</b><span>Termine in 30 Tagen</span></div><div class="stat"><b>${os.filter(x => days(x.d) <= 30).reduce((s, x) => s + (x.cancelled ? 0 : x.taken), 0)}</b><span>Gäste angemeldet</span></div></div>`;
+    if (!offers.length) html += `<div class="sp24"></div>` + empty('store', 'Noch keine Angebote', 'Lege dein erstes Erlebnis an. Das Team prüft es, bevor es online geht.', `<button class="btn" data-a="startWiz">Angebot erstellen</button>`);
+    if (tasks.length || pend.length) {
+      html += `<h2 class="sec-t" style="margin-top:28px">Zu erledigen</h2>`;
+      html += tasks.map(x => `<button class="info warn" style="width:100%;text-align:left;margin-bottom:8px" data-a="hocc" data-key="${esc(x.key)}">${ic('hourglass')}<div><b>${esc(x.o.title)}, ${rel(x.d)}</b><br>Mindestzahl (${x.o.min}) noch nicht erreicht. Bestätigen oder absagen?</div></button>`).join('');
+      html += pend.map(o => `<button class="info" style="width:100%;text-align:left;margin-bottom:8px" data-a="hoffer" data-id="${o.id}">${ic('eye')}<div><b>${esc(o.title)}</b><br>Wird vom Team geprüft.</div></button>`).join('');
+    }
+    if (offers.length) {
+      html += `<h2 class="sec-t" style="margin-top:28px">Neue Reservierungen</h2>`;
+      html += bks.length ? bks.slice(0, 5).map(b => { const x = occByKey(b.occ); return `<button class="person" style="width:100%;text-align:left" data-a="hocc" data-key="${esc(b.occ)}"><div class="avatar sm c2">${initial(b.name)}</div><div class="grow"><b>${esc(b.name)}</b> · ${plural(b.persons, 'Person', 'Personen')}<div class="small muted">${esc(x.o.title)} · ${fD(x.d)}</div></div>${b.status === 'active' ? '<span class="pill ok">Neu</span>' : '<span class="pill bad">Storniert</span>'}</button>`; }).join('')
+        : `<p class="muted small">Noch keine neuen Reservierungen. Tipp: Reserviere in der Gästeansicht einen Platz${S.hostAs === 'stefanie' ? ' beim Weinabend' : ''} – er erscheint sofort hier.</p>`;
+      html += `<h2 class="sec-t" style="margin-top:28px">Nächste Termine</h2>${os.slice(0, 4).map(x => occRow(x)).join('') || '<p class="muted small">Keine Termine geplant.</p>'}`;
+    }
+    return html + '<div class="sp40"></div></div>';
+  };
+  V.hcal = () => {
+    const os = myOccs();
+    let html = modebar() + `<div class="pagehead"><h1 class="h1">Kalender</h1></div><div class="pad">`;
+    if (!os.length) return html + empty('calendar-days', 'Keine Termine', 'Termine legst du bei deinen Angeboten an.') + '</div>';
+    let last = '';
+    os.forEach(x => { const k = iso(x.d); if (k !== last) { html += `<div class="dayhead">${fDL(x.d)}</div>`; last = k; } html += occRow(x); });
+    return html + '<div class="sp40"></div></div>';
+  };
+  V.hocc = p => {
+    const x = occByKey(p.key); if (!x) return topbar('') + empty('circle-alert', 'Termin nicht gefunden', '');
+    const o = x.o, future = x.d >= today();
+    const all = S.bookings.filter(b => b.occ === x.key);
+    return `${topbar('Termin', '', true)}<div class="pad" style="padding-top:18px">
+      <h1 class="h2">${esc(o.title)}</h1><p class="muted">${fDL(x.d)} · ${x.t}–${x.te} Uhr</p>
+      <div class="sp16"></div><div class="stats"><div class="stat"><b>${x.taken}/${o.max}</b><span>Plätze belegt</span></div><div class="stat"><b>${o.min}</b><span>Mindestzahl</span></div></div>
+      <div class="bar" style="margin-top:14px"><i style="width:${Math.min(100, x.taken / o.max * 100)}%"></i><span class="mk" style="left:${o.min / o.max * 100}%"></span></div>
+      <div class="sp16"></div>
+      ${x.cancelled ? `<div class="info bad">${ic('x')}<div><b>Abgesagt.</b> Grund: ${esc(x.reason)}</div></div>`
+        : x.sure ? `<div class="info ok">${ic('circle-check')}<div><b>Findet statt.</b> ${x.hostConfirmed && x.taken < o.min ? 'Du hast den Termin bestätigt.' : 'Die Mindestzahl ist erreicht.'}</div></div>`
+          : `<div class="info warn">${ic('hourglass')}<div>Noch ${o.min - x.taken} bis zur Mindestzahl. Du kannst den Termin trotzdem bestätigen oder spätestens 24 Stunden vorher absagen.</div></div>`}
+      <h2 class="sec-t" style="margin-top:26px">Teilnehmende</h2>
+      ${all.map(b => `<div class="person"><div class="avatar sm c2">${initial(b.name)}</div><div class="grow"><b>${esc(b.name)}</b> · ${plural(b.persons, 'Person', 'Personen')}<div class="small muted">${esc(b.email)}${b.phone ? ' · ' + esc(b.phone) : ''} · ${b.code}</div>${b.msg ? `<div class="small" style="margin-top:4px">„${esc(b.msg)}“</div>` : ''}</div>${b.status === 'active' ? '' : '<span class="pill bad">Storniert</span>'}</div>`).join('')}
+      ${x.base ? `<div class="person"><div class="avatar sm" style="background:#bdbdbd">${ic('users')}</div><div class="grow"><b>${plural(x.base, 'weiterer Gast', 'weitere Gäste')}</b><div class="small muted">Beispieldaten dieser Vorschau</div></div></div>` : ''}
+      ${!all.length && !x.base ? '<p class="muted small">Noch keine Anmeldungen.</p>' : ''}
+      ${future && !x.cancelled ? `<div class="sp24"></div>
+        ${!x.sure ? `<button class="btn block" data-a="confirmOcc" data-key="${esc(x.key)}">Termin bestätigen – findet statt</button><div class="sp8"></div>` : ''}
+        ${all.some(b => b.status === 'active') ? `<button class="btn block ghost" data-a="thread" data-id="${(S.threads.find(t => t.occ === x.key && all.some(b => b.id === t.bookingId && b.status === 'active')) || {}).id || ''}">${ic('message-square')} Nachricht an Gast</button><div class="sp8"></div>` : ''}
+        <button class="btn block danger" data-a="sheet" data-k="cancelOcc" data-key="${esc(x.key)}">Termin absagen</button>` : ''}
+      <div class="sp40"></div></div>`;
+  };
+  V.hoffers = () => {
+    const list = myOffersH();
+    return modebar() + `<div class="pagehead between"><h1 class="h1">Angebote</h1><button class="btn sm" data-a="startWiz">${ic('plus')} Neu</button></div><div class="pad">` +
+      (list.length ? list.map(o => { const n = nextOcc(o); return `<button class="trip" data-a="hoffer" data-id="${o.id}">${thumb(o)}<div class="grow"><div class="t">${esc(o.title)}</div><div class="muted small">${o.price ? eur(o.price) : 'Kostenlos'} · ${esc(o.place)}</div><div class="small muted">${n ? 'Nächster Termin: ' + fD(n.d) : 'Kein freier Termin'}</div><div style="margin-top:6px">${statusPill(oStatus(o))}</div></div>${ic('chevron-right')}</button>`; }).join('')
+        : empty('store', 'Noch keine Angebote', 'Erstelle dein erstes Erlebnis oder Treffen.', `<button class="btn" data-a="startWiz">Angebot erstellen</button>`)) + '<div class="sp40"></div></div>';
+  };
+  V.hoffer = p => {
+    const o = offer(p.id); if (!o) return topbar('') + empty('circle-alert', 'Nicht gefunden', '');
+    const st = oStatus(o), os = occs(o), note = S.offerNote[o.id];
+    return `${topbar('Angebot', '', true)}<div class="pad" style="padding-top:16px">
+      <div class="mini-offer">${thumb(o)}<div class="grow"><b>${esc(o.title)}</b><div class="muted small">${o.price ? eur(o.price) + ' pro Person' : 'Kostenlos'} · ${esc(o.place)}</div><div style="margin-top:6px">${statusPill(st)}</div></div></div>
+      <div class="sp16"></div>
+      ${st === 'pending' ? `<div class="info warn">${ic('eye')}<div>Das Team prüft dein Angebot. Danach ist es für Gäste sichtbar.${S.hostAs === 'me' || o.id.startsWith('my-') ? ' <b>Tipp:</b> In der Plattform-Verwaltung kannst du es selbst freigeben.' : ''}</div></div>` : ''}
+      ${st === 'rejected' ? `<div class="info bad">${ic('circle-alert')}<div><b>Abgelehnt:</b> ${esc(note || '')}</div></div>` : ''}
+      ${st === 'suspended' ? `<div class="info bad">${ic('circle-alert')}<div><b>Vom Team gesperrt:</b> ${esc(note || '')}</div></div>` : ''}
+      <button class="linkrow" data-a="open" data-id="${o.id}"><span class="row">${ic('eye')} So sehen Gäste dein Angebot</span>${ic('chevron-right')}</button>
+      <button class="linkrow" data-a="go" data-v="promo" data-id="${o.id}"><span class="row">${ic('megaphone')} Werbematerial & Link teilen</span>${ic('chevron-right')}</button>
+      ${st === 'published' ? `<button class="linkrow" data-a="pauseOffer" data-id="${o.id}"><span class="row">${ic('lock')} Pausieren (für Gäste ausblenden)</span>${ic('chevron-right')}</button>` : ''}
+      ${st === 'paused' ? `<button class="linkrow" data-a="pauseOffer" data-id="${o.id}"><span class="row">${ic('door-open')} Wieder online stellen</span>${ic('chevron-right')}</button>` : ''}
+      <div class="between" style="margin-top:26px"><h2 class="sec-t" style="margin:0">Termine</h2><button class="btn sm out" data-a="sheet" data-k="addDate" data-id="${o.id}">${ic('plus')} Termin</button></div>
+      ${os.length ? os.map(x => occRow(x)).join('') : '<p class="muted small" style="margin-top:10px">Keine kommenden Termine.</p>'}
+      <div class="sp40"></div></div>`;
+  };
+  V.promo = p => {
+    const o = offer(p.id) || myOffersH()[0]; if (!o) return topbar('Werbematerial') + empty('megaphone', 'Kein Angebot', 'Lege zuerst ein Angebot an.');
+    const n = nextOcc(o);
+    return `${topbar('Werbematerial', '', true)}<div class="pad" style="padding-top:16px">
+      <p class="muted" style="margin-bottom:14px">So sieht die Vorschau aus, wenn du den Link in WhatsApp, Instagram oder per E-Mail teilst.</p>
+      <div class="sharecard">${o.imgs && o.imgs[0] ? `<img src="${o.imgs[0]}" alt="">` : ''}<div class="c"><div class="tiny" style="font-weight:700;letter-spacing:1px;text-transform:uppercase">Allgäu Offline Club</div><h3>${esc(o.title)}</h3><div class="small">${esc(o.place)}${n ? ' · ' + fD(n.d) : ''} · ${o.price ? eur(o.price) : 'Kostenlos'}</div></div></div>
+      <div class="sp16"></div><button class="btn block" data-a="copyLink" data-id="${o.id}">${ic('copy')} Link kopieren</button>
+      <p class="tiny muted" style="margin-top:10px">Bild-Download ist in dieser Vorschau nicht verfügbar.</p></div>`;
+  };
+  V.hmsgs = () => {
+    const list = hostThreads();
+    return modebar() + `<div class="pagehead"><h1 class="h1">Nachrichten</h1></div>` + (list.length ? threadList(list, 'host')
+      : empty('message-square', 'Keine Nachrichten', 'Wenn Gäste reservieren oder dir schreiben, siehst du es hier.'));
+  };
+  V.hmenu = () => {
+    const h = host(S.hostAs);
+    return modebar() + `<div class="pagehead"><h1 class="h1">Menü</h1></div>
+      <button class="profilecard" data-a="go" data-v="hostp" data-id="${h.id}">${avatar(h, 'lg')}<div class="grow"><b style="font-size:19px">${esc(h.name)}</b><div class="muted small">${esc(h.role)}</div><div class="u small" style="margin-top:4px">Öffentliches Profil ansehen</div></div></button>
+      <div class="plist"><div class="sp16"></div>
+        <button class="linkrow" data-a="go" data-v="promo"><span class="row">${ic('megaphone')} Werbematerial</span>${ic('chevron-right')}</button>
+        <div class="linkrow" style="display:block"><span class="row">${ic('wallet')} <b>Zahlungen</b></span><p class="small muted" style="margin:6px 0 0 32px">Gäste bezahlen direkt bei dir. Über die Plattform wird keine Zahlung abgewickelt, es gibt keine Provision.</p></div>
+        <button class="linkrow" data-a="go" data-v="legal" data-k="agb"><span class="row">${ic('file-text')} Richtlinien & Bedingungen</span>${ic('chevron-right')}</button>
+        ${S.hostAs !== 'me' && meHost().status === 'approved' ? `<button class="linkrow" data-a="mode" data-m="host" data-as="me"><span class="row">${ic('repeat')} Zu deinem eigenen Gastgeber-Bereich</span>${ic('chevron-right')}</button>` : ''}
+        <button class="linkrow" data-a="mode" data-m="guest"><span class="row">${ic('log-out')} Zur Gästeansicht</span>${ic('chevron-right')}</button></div>`;
+  };
+
+  /* ----- Angebot erstellen ----- */
+  const WIZ = 6;
+  V.wiz = () => {
+    const w = S.wiz, e = w.err || {}, meet = w.type === 'meet';
+    let b = '';
+    if (w.step === 1) b = `<h1 class="h2">Was bietest du an?</h1><div class="sp16"></div>
+      ${[['exp', 'Erlebnis mit Preis', 'Kurs, Führung, Verkostung …'], ['meet', 'Kostenloses Treffen', 'Spaziergang, Stammtisch, Spieleabend …']].map(([v, l, s]) => `<button class="radio ${w.type === v ? 'on' : ''}" data-a="wizSet" data-k="type" data-v="${v}"><span><b>${l}</b><br><span class="small muted">${s}</span></span><span class="o"></span></button>`).join('')}
+      <div class="sp24"></div>${field('Titel', 'wiz.title', w.title, { ph: 'z. B. Kräuterwanderung am Alpsee', err: e.title, max: 70 })}
+      <div class="field"><span>Kategorie</span><div class="chips">${C.interests.map(i => `<button class="chip ${w.tag === i.id ? 'on' : ''}" data-a="wizSet" data-k="tag" data-v="${i.id}">${ic(i.icon)}${i.label}</button>`).join('')}</div></div>`;
+    if (w.step === 2) b = `<h1 class="h2">Beschreibung</h1><div class="sp16"></div>
+      ${field('Kurz in einem Satz', 'wiz.sub', w.sub, { ph: 'Was erleben Gäste?', err: e.sub, max: 140 })}
+      ${field('Ausführlich', 'wiz.desc', w.desc, { area: true, ph: 'Ablauf, Besonderheiten, für wen geeignet …', err: e.desc })}
+      ${field('Mitbringen (optional)', 'wiz.bring', w.bring, { ph: 'z. B. Wanderschuhe, Regenjacke' })}`;
+    if (w.step === 3) b = `<h1 class="h2">Wo trefft ihr euch?</h1><div class="sp16"></div>
+      ${field('Ort', 'wiz.place', w.place, { opts: Object.keys(C.places) })}
+      ${field('Treffpunkt', 'wiz.mp', w.mp, { ph: 'z. B. Parkplatz am Seeufer', err: e.mp })}
+      ${field('Adresse', 'wiz.addr', w.addr, { ph: 'Straße, PLZ Ort', err: e.addr })}
+      ${field('Drinnen oder draußen?', 'wiz.setting', w.setting, { opts: ['Draußen', 'Drinnen'] })}`;
+    if (w.step === 4) b = `<h1 class="h2">${meet ? 'Gruppe' : 'Preis & Gruppe'}</h1><div class="sp16"></div>
+      ${meet ? `<div class="info" style="margin-bottom:16px">${ic('hand-heart')}<div>Treffen sind immer kostenlos und nicht kommerziell.</div></div>` : field('Preis pro Person (€)', 'wiz.price', w.price, { type: 'number', mode: 'decimal', err: e.price, min: 1 })}
+      <div class="two">${field('Mindestens', 'wiz.min', w.min, { type: 'number', mode: 'numeric', min: 1 })}${field('Höchstens', 'wiz.max', w.max, { type: 'number', mode: 'numeric', err: e.max, min: 1 })}</div>
+      ${field('Dauer', 'wiz.dur', w.dur, { opts: [[60, '1 Stunde'], [90, '1,5 Stunden'], [120, '2 Stunden'], [150, '2,5 Stunden'], [180, '3 Stunden'], [240, '4 Stunden'], [300, '5 Stunden']] })}
+      ${meet ? '' : field('Zahlung vor Ort', 'wiz.pay', w.pay, { opts: ['Bar vor Ort', 'Bar oder EC-Karte vor Ort', 'Bar oder per Überweisung'] })}
+      ${field('Kostenlos stornieren bis', 'wiz.cancel', w.cancel, { opts: [['24', '24 Stunden vorher'], ['48', '48 Stunden vorher'], ['72', '72 Stunden vorher']] })}
+      ${meet ? '' : `<div class="info brand">${ic('wallet')}<div>${PAYTEXT}</div></div>`}`;
+    if (w.step === 5) b = `<h1 class="h2">Fotos & erster Termin</h1><p class="muted small" style="margin:6px 0 14px">In der fertigen App lädst du eigene Fotos hoch. In dieser Vorschau wählst du ein Beispielfoto.</p>
+      <div class="photopick">${['img/wanderin-portrait.jpg', 'img/kraeuterwanderung.jpg', 'img/gruppe-draussen.jpg', 'img/anstossen-abendsonne.jpg', 'img/keramik.jpg', 'img/berghuette.jpg'].map(s => `<button class="${w.img === s ? 'on' : ''}" data-a="wizSet" data-k="img" data-v="${s}"><img src="${s}" alt=""></button>`).join('')}</div>
+      <button class="chip ${w.img === '' ? 'on' : ''}" style="margin-top:10px" data-a="wizSet" data-k="img" data-v="">Ohne Foto (Farbfläche)</button>
+      <div class="sp24"></div>
+      ${field('Datum', 'wiz.date', w.date, { type: 'date', err: e.date, min: iso(addD(today(), 1)) })}
+      <div class="two">${field('Beginn', 'wiz.t', w.t, { type: 'time' })}${field('Ende', 'wiz.te', w.te, { type: 'time' })}</div>
+      ${field('Wiederholen', 'wiz.rep', w.rep, { opts: [['1', 'Nur einmal'], ['4', 'Wöchentlich, 4 Termine'], ['8', 'Wöchentlich, 8 Termine']] })}`;
+    if (w.step === 6) {
+      const prev = wizOffer();
+      b = `<h1 class="h2">Prüfen & einreichen</h1><p class="muted small" style="margin:6px 0 16px">So erscheint dein Angebot in der Suche:</p>
+        <div style="max-width:260px">${card(prev).replace('data-a="open"', '').replace(/data-a="fav"/, '')}</div><div class="sp16"></div>
+        <label class="check ${e.ok ? 'err' : ''}"><input type="checkbox" data-bind="wiz.rights" ${w.rights ? 'checked' : ''}><span>Ich habe die Rechte an den Fotos und Texten.</span></label>
+        <label class="check ${e.ok ? 'err' : ''}"><input type="checkbox" data-bind="wiz.rules" ${w.rules ? 'checked' : ''}><span>Das Angebot entspricht den Richtlinien (Entwurf).</span></label>
+        <div class="info" style="margin-top:8px">${ic('shield-check')}<div>Jedes neue Angebot wird vom Team geprüft, bevor es online geht.${hostOk(host(S.hostAs)) ? '' : ' Dein Gastgeber-Profil muss vorher freigegeben sein.'}</div></div>`;
+    }
+    return `${topbar(`Schritt ${w.step} von ${WIZ}`, `<button class="iconbtn" data-a="back" aria-label="Schließen">${ic('x')}</button>`)}
+      <div class="progress" style="padding-top:0">${Array.from({ length: WIZ }, (_, i) => `<i class="${i < w.step ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="pad" style="padding-top:22px">${b}<div class="sp24"></div></div>
+      <div class="footbar">${w.step > 1 ? `<button class="u" data-a="wizStep" data-d="-1">Zurück</button>` : ''}<span class="grow"></span><button class="btn" data-a="wizStep" data-d="1">${w.step === WIZ ? 'Zur Prüfung einreichen' : 'Weiter'}</button></div>`;
+  };
+  function wizOffer() {
+    const w = S.wiz, meet = w.type === 'meet', d = parse(w.date || iso(addD(today(), 7)));
+    const rep = Number(w.rep) || 1;
+    return {
+      id: w.id || 'preview', type: w.type, host: S.hostAs, title: w.title || 'Dein Titel', tags: [w.tag || 'gemeinschaft'], place: w.place, price: meet ? 0 : Math.round(Number(String(w.price).replace(',', '.')) * 100) || 0,
+      dur: Number(w.dur), min: Number(w.min) || 1, max: Number(w.max) || 10, sub: w.sub, desc: String(w.desc || '').split(/\n+/).filter(Boolean),
+      inc: [], bring: String(w.bring || '').split(',').map(s => s.trim()).filter(Boolean), own: meet ? 'Eventuelle Verzehrkosten zahlt jede*r selbst' : '',
+      mp: w.mp, addr: w.addr || w.place, setting: w.setting, age: 'für alle', pay: w.pay, cancel: `Kostenlos stornieren bis ${w.cancel} Stunden vor Beginn.`,
+      imgs: w.img ? [w.img] : [], cover: { icon: (interest(w.tag) || { icon: 'sparkles' }).icon, bg: '#2d4b3f', fg: '#f1e4c8', label: w.title || '' },
+      dates: Array.from({ length: rep }, (_, i) => ({ abs: iso(addD(d, 7 * i)), t: w.t, te: w.te, taken: 0 })),
+    };
+  }
+
+  /* ----- Plattform-Verwaltung ----- */
+  const hostsAll = () => C.hosts.map(h => host(h.id)).concat(S.me.host ? [meHost()] : []);
+  V.aover = () => {
+    const hq = hostsAll().filter(h => h.status === 'submitted').length, oq = allOffers().filter(o => oStatus(o) === 'pending').length, rq = S.reports.filter(r => r.st === 'open').length;
+    return modebar() + `<div class="pagehead"><h1 class="h1">Übersicht</h1><p class="muted">Was wartet auf eine Entscheidung?</p></div><div class="pad">
+      <button class="linkrow" data-a="tabTo" data-t="ahosts"><span class="row">${ic('badge-check')} Gastgeber-Bewerbungen</span><span class="r">${hq ? `<span class="pill warn">${hq} offen</span>` : 'keine offen'} ${ic('chevron-right')}</span></button>
+      <button class="linkrow" data-a="tabTo" data-t="aoffers"><span class="row">${ic('store')} Angebote in Prüfung</span><span class="r">${oq ? `<span class="pill warn">${oq} offen</span>` : 'keine offen'} ${ic('chevron-right')}</span></button>
+      <button class="linkrow" data-a="tabTo" data-t="areports"><span class="row">${ic('flag')} Meldungen</span><span class="r">${rq ? `<span class="pill bad">${rq} offen</span>` : 'keine offen'} ${ic('chevron-right')}</span></button>
+      <div class="sp24"></div><div class="stats"><div class="stat"><b>${visibleOffers().length}</b><span>Angebote online</span></div><div class="stat"><b>${S.bookings.filter(b => b.status === 'active').length}</b><span>Buchungen in dieser Vorschau</span></div></div>
+      <div class="sp24"></div><div class="info">${ic('info')}<div>Jede Gastgeber-Bewerbung und jedes neue Angebot wird geprüft, bevor Gäste es sehen. Ausgelegt für wenige Minuten am Tag.</div></div></div>`;
+  };
+  V.ahosts = () => {
+    const list = hostsAll().filter(h => h.status !== 'community'), q = list.filter(h => h.status === 'submitted'), rest = list.filter(h => h.status !== 'submitted');
+    const row = h => `<button class="trip" data-a="go" data-v="ahost" data-id="${h.id}">${avatar(h)}<div class="grow"><div class="t">${esc(h.name)}${h.id === 'me' ? ' (du)' : ''}</div><div class="muted small">${esc(h.role)} · ${esc(h.place)}</div></div>${{ submitted: '<span class="pill warn">Prüfen</span>', approved: '<span class="pill ok">Freigegeben</span>', rejected: '<span class="pill bad">Abgelehnt</span>' }[h.status] || ''}</button>`;
+    return modebar() + `<div class="pagehead"><h1 class="h1">Gastgeber</h1></div><div class="pad">
+      <div class="dayhead">Warten auf Prüfung</div>${q.map(row).join('') || '<p class="muted small" style="padding:10px 0">Keine offenen Bewerbungen.</p>'}
+      <div class="dayhead">Alle</div>${rest.map(row).join('')}<div class="sp40"></div></div>`;
+  };
+  V.ahost = p => {
+    const h = host(p.id);
+    const docs = h.id === 'me' ? Object.entries(h.docs || {}).filter(([, v]) => v).map(([k, v]) => ({ t: k === 'id' ? 'Identitätsnachweis' : 'Gewerbe-/Tätigkeitsnachweis', f: v })) : (h.docs || []);
+    return `${topbar('Bewerbung', '', true)}<div class="pad" style="padding-top:18px">
+      <div class="row">${avatar(h, 'lg')}<div><h1 class="h2">${esc(h.name)}</h1><p class="muted">${esc(h.role)} · ${esc(h.place)}</p></div></div>
+      <div class="hr"></div><h2 class="sec-t">Über</h2><p>${esc(h.bio)}</p>
+      <p class="small muted" style="margin-top:8px">Art: ${esc(h.type || 'gewerblich')} · Sprachen: ${esc(h.langs)}</p>
+      <div class="hr"></div><h2 class="sec-t">Nachweise</h2>
+      ${docs.length ? docs.map(d => `<div class="doc">${ic('file-text')}<div class="grow"><b>${esc(d.t)}</b><div class="small muted">${esc(d.f)}</div></div></div>`).join('') : '<p class="muted small">Für bereits freigegebene Beispiel-Gastgeber liegen keine Dateien in der Vorschau.</p>'}
+      <p class="tiny muted" style="margin-top:8px">Dateien öffnen ist in der Vorschau nicht möglich.</p>
+      ${h.status === 'submitted' ? `<div class="sp24"></div><button class="btn block" data-a="approveHost" data-id="${h.id}">${ic('badge-check')} Freigeben</button><div class="sp8"></div><button class="btn block danger" data-a="sheet" data-k="reject" data-what="host" data-id="${h.id}">Ablehnen</button>` : ''}
+      <div class="sp40"></div></div>`;
+  };
+  V.aoffers = () => {
+    const all = allOffers(), q = all.filter(o => oStatus(o) === 'pending'), rest = all.filter(o => oStatus(o) !== 'pending');
+    const row = o => `<button class="trip" data-a="go" data-v="aoffer" data-id="${o.id}">${thumb(o)}<div class="grow"><div class="t">${esc(o.title)}</div><div class="muted small">${esc(host(o.host).name)} · ${o.price ? eur(o.price) : 'Kostenlos'}</div><div style="margin-top:6px">${statusPill(oStatus(o))}</div></div>${ic('chevron-right')}</button>`;
+    return modebar() + `<div class="pagehead"><h1 class="h1">Angebote</h1></div><div class="pad"><div class="dayhead">Warten auf Prüfung</div>${q.map(row).join('') || '<p class="muted small" style="padding:10px 0">Nichts offen.</p>'}<div class="dayhead">Alle</div>${rest.map(row).join('')}<div class="sp40"></div></div>`;
+  };
+  V.aoffer = p => {
+    const o = offer(p.id), h = host(o.host), st = oStatus(o), ok = hostOk(h);
+    const checks = [[o.imgs.length > 0, 'Foto vorhanden'], [!!o.mp && !!o.addr, 'Treffpunkt und Adresse angegeben'], [o.type === 'meet' || o.price > 0, o.type === 'meet' ? 'Kostenloses Treffen' : 'Preis angegeben'], [o.min <= o.max, 'Gruppengröße plausibel'], [ok, ok ? 'Gastgeber*in freigegeben' : 'Gastgeber*in noch nicht freigegeben']];
+    return `${topbar('Angebot prüfen', '', true)}<div class="pad" style="padding-top:16px">
+      <div class="mini-offer">${thumb(o)}<div class="grow"><b>${esc(o.title)}</b><div class="muted small">${esc(h.name)} · ${esc(o.place)}</div><div style="margin-top:6px">${statusPill(st)}</div></div></div>
+      <div class="sp16"></div><p>${esc(o.sub)}</p>
+      <div class="hr"></div><h2 class="sec-t">Checkliste</h2>
+      ${checks.map(([c, t]) => `<div class="row" style="padding:6px 0;color:${c ? 'inherit' : 'var(--bad)'}">${ic(c ? 'circle-check' : 'circle-alert')} ${t}</div>`).join('')}
+      <div class="sp16"></div><button class="linkrow" data-a="open" data-id="${o.id}"><span class="row">${ic('eye')} Vorschau wie für Gäste</span>${ic('chevron-right')}</button>
+      <div class="sp16"></div>
+      ${st === 'pending' ? (ok ? `<button class="btn block" data-a="publish" data-id="${o.id}">Veröffentlichen</button>` : `<button class="btn block" disabled>Veröffentlichen</button><p class="small" style="color:var(--bad);margin-top:8px">Erst die Gastgeber-Bewerbung freigeben.</p>`) + `<div class="sp8"></div><button class="btn block danger" data-a="sheet" data-k="reject" data-what="offer" data-id="${o.id}">Ablehnen</button>` : ''}
+      ${st === 'published' ? `<button class="btn block danger" data-a="sheet" data-k="reject" data-what="suspend" data-id="${o.id}">Offline nehmen</button>` : ''}
+      ${st === 'suspended' ? `<button class="btn block out" data-a="publish" data-id="${o.id}">Wieder freigeben</button>` : ''}
+      <div class="sp40"></div></div>`;
+  };
+  V.areports = () => {
+    const list = S.reports.slice().reverse();
+    return modebar() + `<div class="pagehead"><h1 class="h1">Meldungen</h1></div><div class="pad">` + (list.length ? list.map(r => {
+      const o = offer(r.offerId);
+      return `<div class="occ"><div class="between"><b>${esc(o ? o.title : '–')}</b>${r.st === 'open' ? '<span class="pill bad">Offen</span>' : '<span class="pill">Erledigt</span>'}</div><div class="small muted">${esc(r.reason)} · ${esc(r.w)}</div>${r.text ? `<p class="small" style="margin-top:6px">„${esc(r.text)}“</p>` : ''}
+        ${r.st === 'open' ? `<div class="row" style="margin-top:10px"><button class="btn sm out" data-a="go" data-v="aoffer" data-id="${r.offerId}">Angebot prüfen</button><button class="btn sm ghost" data-a="resolveReport" data-id="${r.id}">Erledigt</button></div>` : ''}</div>`;
+    }).join('') : empty('flag', 'Keine Meldungen', 'Gäste können Angebote über „Angebot melden“ in der Detailansicht melden.')) + '</div>';
+  };
+
+  /* =========================================================
+     SHEETS
+     ========================================================= */
+  const SH = {};
+  SH.search = () => {
+    const q = S.qd, months = monthsAvail();
+    const places = [...new Set(visibleOffers().map(o => o.place))].sort();
+    const chip = (k, v, l, i) => `<button class="chip ${q[k] === v ? 'on' : ''}" data-a="qSet" data-k="${k}" data-v="${v}">${i ? ic(i) : ''}${l}</button>`;
+    return {
+      full: true, t: '',
+      b: `<div class="sbox"><h3>Was?</h3><div class="chips">${chip('what', '', 'Alles')}${C.interests.map(i => chip('what', i.id, i.label, i.icon)).join('')}${chip('what', 'free', 'Nur kostenlos', 'hand-heart')}</div></div>
+        <div class="sbox"><h3>Wann?</h3><div class="chips">${chip('when', '', 'Jederzeit')}${chip('when', 'today', 'Heute')}${chip('when', 'tomorrow', 'Morgen')}${chip('when', 'weekend', 'Dieses Wochenende')}${chip('when', 'week', 'Nächste 7 Tage')}${months.map(m => chip('when', 'm:' + m, whenLabel('m:' + m))).join('')}</div></div>
+        <div class="sbox"><h3>Wo?</h3><div class="chips">${chip('where', '', 'Ganzes Allgäu', 'map')}${places.map(p => chip('where', p, p)).join('')}</div></div>
+        <div class="sbox"><div class="between"><div><h3 style="margin:0">Wer?</h3><span class="muted small">Personen</span></div>${stepper(q.who, 'qWho', 1, 8)}</div></div>`,
+      f: `<button class="u" data-a="qReset">Alles löschen</button><button class="btn" data-a="qApply">${ic('search')} ${plural(visibleOffers().filter(o => matchQ(o, q)).length, 'Angebot', 'Angebote')} anzeigen</button>`,
+    };
+  };
+  SH.dates = p => {
+    const o = offer(p.id), ctx = p.ctx, list = occs(o);
+    const curK = ctx === 'checkout' ? S.draft.occ : S.sel[o.id];
+    return {
+      t: 'Termin wählen',
+      b: list.map(x => { const dis = x.cancelled || (x.free === 0 && !x.mine.length); return `<button class="radio ${x.key === curK ? 'on' : ''}" ${dis ? 'disabled style="opacity:.4"' : ''} data-a="pickOcc" data-id="${o.id}" data-key="${esc(x.key)}" data-ctx="${ctx || ''}"><span><b>${fDL(x.d)}</b><br><span class="small muted">${x.t}–${x.te} Uhr · ${x.cancelled ? 'abgesagt' : x.free === 0 ? 'ausgebucht' : plural(x.free, 'Platz', 'Plätze') + ' frei'}</span></span><span class="o"></span></button>`; }).join(''),
+    };
+  };
+  SH.interests = () => ({
+    t: 'Deine Interessen',
+    b: `<p class="muted small">Wir zeigen dir passende Erlebnisse zuerst. Du kannst das jederzeit ändern.</p><div class="itiles">${C.interests.map(i => `<button class="itile ${S.me.interests.includes(i.id) ? 'on' : ''}" data-a="toggleInt" data-id="${i.id}"><img src="${i.img}" alt=""><span>${i.label}</span><i class="ck">${ic('check')}</i></button>`).join('')}</div>`,
+    f: `<span class="small muted">${plural(S.me.interests.length, 'Interesse', 'Interessen')}</span><button class="btn" data-a="closeSheet">Fertig</button>`,
+  });
+  SH.home = () => ({
+    t: 'Heimatort',
+    b: Object.keys(C.places).sort().map(p => `<button class="radio ${S.me.home === p ? 'on' : ''}" data-a="setHome" data-v="${p}"><span>${p}</span><span class="o"></span></button>`).join(''),
+  });
+  SH.cancelBk = p => {
+    const b = S.bookings.find(x => x.id === p.id), x = occByKey(b.occ), o = x.o;
+    return {
+      t: o.type === 'meet' ? 'Abmelden?' : 'Buchung stornieren?',
+      b: `<p><b>${esc(o.title)}</b><br>${fDL(x.d)} · ${x.t} Uhr · ${plural(b.persons, 'Person', 'Personen')}</p><div class="sp16"></div><div class="info">${ic('info')}<div>${esc(o.cancel)}${o.price ? ' Da du vor Ort zahlst, entstehen bei rechtzeitiger Stornierung keine Kosten.' : ''}</div></div>`,
+      f: `<button class="btn ghost" data-a="closeSheet">Behalten</button><button class="btn danger" data-a="cancelBooking" data-id="${b.id}">${o.type === 'meet' ? 'Abmelden' : 'Stornieren'}</button>`,
+    };
+  };
+  SH.report = p => {
+    const r = S.rep || (S.rep = { reason: '', text: '' });
+    return {
+      t: 'Angebot melden',
+      b: `<p class="muted small" style="margin-bottom:6px">Was stimmt nicht? Das Team schaut sich jede Meldung an.</p>${['Falsche oder irreführende Angaben', 'Unangemessene Inhalte', 'Sicherheitsbedenken', 'Sieht nach Betrug aus', 'Etwas anderes'].map(t => `<button class="radio ${r.reason === t ? 'on' : ''}" data-a="repReason" data-v="${t}" data-id="${p.id}"><span>${t}</span><span class="o"></span></button>`).join('')}
+        <div class="sp16"></div>${field('Details (optional)', 'rep.text', r.text, { area: true })}`,
+      f: `<button class="btn ghost" data-a="closeSheet">Abbrechen</button><button class="btn" data-a="sendReport" data-id="${p.id}" ${r.reason ? '' : 'disabled'}>Meldung senden</button>`,
+    };
+  };
+  SH.cancelOcc = p => {
+    const x = occByKey(p.key), n = x.mine.length, c = S.co || (S.co = { reason: '' });
+    return {
+      t: 'Termin absagen',
+      b: `<p><b>${esc(x.o.title)}</b><br>${fDL(x.d)} · ${x.t} Uhr</p><div class="sp16"></div>
+        <div class="chips" style="margin-bottom:12px">${['Mindestzahl nicht erreicht', 'Wetter', 'Krankheit'].map(t => `<button class="chip ${c.reason === t ? 'on' : ''}" data-a="coReason" data-v="${t}">${t}</button>`).join('')}</div>
+        ${field('Grund für die Gäste', 'co.reason', c.reason, { area: true, err: c.err })}
+        <p class="small muted">${n ? `${plural(x.taken - x.base, 'angemeldete Person', 'angemeldete Personen')} aus dieser Vorschau ${x.taken - x.base === 1 ? 'bekommt' : 'bekommen'} sofort eine Nachricht in der App.` : 'In dieser Vorschau hat sich noch niemand angemeldet.'} Niemand muss etwas bezahlen.</p>`,
+      f: `<button class="btn ghost" data-a="closeSheet">Zurück</button><button class="btn danger" data-a="cancelOccDo" data-key="${esc(x.key)}">Absagen</button>`,
+    };
+  };
+  SH.addDate = p => {
+    const a = S.ad || (S.ad = { date: iso(addD(today(), 14)), t: '18:00', te: '20:00', rep: '1' });
+    return {
+      t: 'Termin hinzufügen',
+      b: `${field('Datum', 'ad.date', a.date, { type: 'date', min: iso(addD(today(), 1)), err: a.err })}<div class="two">${field('Beginn', 'ad.t', a.t, { type: 'time' })}${field('Ende', 'ad.te', a.te, { type: 'time' })}</div>${field('Wiederholen', 'ad.rep', a.rep, { opts: [['1', 'Nur einmal'], ['4', 'Wöchentlich, 4 Termine'], ['8', 'Wöchentlich, 8 Termine']] })}`,
+      f: `<button class="btn ghost" data-a="closeSheet">Abbrechen</button><button class="btn" data-a="addDateDo" data-id="${p.id}">Hinzufügen</button>`,
+    };
+  };
+  SH.reject = p => {
+    const r = S.rj || (S.rj = { reason: '' });
+    const t = p.what === 'host' ? 'Bewerbung ablehnen' : p.what === 'suspend' ? 'Angebot offline nehmen' : 'Angebot ablehnen';
+    return {
+      t, b: `${field('Begründung (wird mitgeteilt)', 'rj.reason', r.reason, { area: true, err: r.err, ph: 'z. B. Bitte Gewerbeanmeldung nachreichen.' })}`,
+      f: `<button class="btn ghost" data-a="closeSheet">Abbrechen</button><button class="btn danger" data-a="rejectDo" data-what="${p.what}" data-id="${p.id}">Bestätigen</button>`,
+    };
+  };
+  SH.reset = () => ({
+    t: 'Vorschau zurücksetzen?',
+    b: '<p>Alle Buchungen, Nachrichten, Interessen und Änderungen in dieser Vorschau werden gelöscht. Du startest wieder mit der Begrüßung.</p>',
+    f: `<button class="btn ghost" data-a="closeSheet">Abbrechen</button><button class="btn danger" data-a="resetDo">Zurücksetzen</button>`,
+  });
+
+  /* =========================================================
+     ONBOARDING
+     ========================================================= */
+  function onboarding() {
+    const st = S.ob || 0;
+    if (st === 0) return `<div class="onb"><div class="onb-hero" style="background-image:url(img/hero-wandergruppe.jpg)"><div class="brandname">${ic('mountain')} Allgäu Offline Club</div>
+      <div class="txt"><h1>Echte Erlebnisse im Allgäu.</h1><p>Weinabend, Töpferkurs, Sonnenaufgang am Gipfel – oder einfach neue Leute kennenlernen. Finden, reservieren, hingehen.</p></div></div>
+      <div class="onb-foot"><button class="btn block" data-a="ob" data-s="1">Los geht’s</button><p class="tiny muted" style="text-align:center;margin-top:10px">Vorschau mit Beispielinhalten und Beispielfotos. Keine echte Zahlung, kein Versand.</p></div></div>`;
+    if (st === 1) return `<div class="onb"><div class="progress"><i class="on"></i><i class="on"></i><i></i></div><div class="onb-body"><h1 class="h1">Was macht dir Spaß?</h1><p class="muted" style="margin-top:6px">Wähle, was dich interessiert – wir zeigen dir Passendes zuerst.</p>
+      <div class="itiles">${C.interests.map(i => `<button class="itile ${S.me.interests.includes(i.id) ? 'on' : ''}" data-a="toggleInt" data-id="${i.id}"><img src="${i.img}" alt=""><span>${i.label}</span><i class="ck">${ic('check')}</i></button>`).join('')}</div></div>
+      <div class="onb-foot between"><button class="u" data-a="ob" data-s="2">Überspringen</button><button class="btn" data-a="ob" data-s="2" ${S.me.interests.length ? '' : 'disabled'}>Weiter${S.me.interests.length ? ` (${S.me.interests.length})` : ''}</button></div></div>`;
+    return `<div class="onb"><div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="onb-body"><h1 class="h1">Fast geschafft</h1><p class="muted" style="margin:6px 0 22px">Damit wir dich ansprechen und Angebote in deiner Nähe zeigen können.</p>
+      ${field('Dein Vorname', 'me.name', S.me.name, { ac: 'given-name', ph: 'z. B. Sophie', err: S.obErr })}
+      ${field('Wo wohnst du?', 'me.home', S.me.home, { opts: Object.keys(C.places).sort() })}</div>
+      <div class="onb-foot"><button class="btn block" data-a="obDone">Erlebnisse ansehen</button></div></div>`;
+  }
+
+  /* =========================================================
+     RENDERN
+     ========================================================= */
+  const TABS = {
+    guest: [['explore', 'Entdecken', 'search'], ['favs', 'Merkliste', 'heart'], ['trips', 'Buchungen', 'calendar-check'], ['inbox', 'Nachrichten', 'message-square'], ['profile', 'Profil', 'user-round']],
+    host: [['today', 'Heute', 'house'], ['hcal', 'Kalender', 'calendar-days'], ['hoffers', 'Angebote', 'store'], ['hmsgs', 'Nachrichten', 'message-square'], ['hmenu', 'Menü', 'settings']],
+    admin: [['aover', 'Übersicht', 'layout-dashboard'], ['ahosts', 'Gastgeber', 'badge-check'], ['aoffers', 'Angebote', 'store'], ['areports', 'Meldungen', 'flag']],
+  };
+  function badgeFor(t) {
+    if (t === 'inbox') return S.threads.filter(unreadG).length;
+    if (t === 'hmsgs') return hostThreads().filter(unreadH).length;
+    if (t === 'ahosts') return hostsAll().filter(h => h.status === 'submitted').length;
+    if (t === 'aoffers') return allOffers().filter(o => oStatus(o) === 'pending').length;
+    if (t === 'areports') return S.reports.filter(r => r.st === 'open').length;
+    return 0;
+  }
+  function tabbar() {
+    return `<nav class="tabbar">${TABS[S.mode].map(([id, l, i]) => { const n = badgeFor(id); return `<button class="${S.tab[S.mode] === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}${l}${n ? `<span class="dot">${n}</span>` : ''}</button>`; }).join('')}</nav>`;
+  }
+  function render() {
+    const top = cur();
+    const fn = V[top.v] || V[S.tab[S.mode]];
+    let out = fn(top.p || {});
+    if (typeof out === 'string') out = { h: out };
+    const showTabs = stk().length === 1 || out.root;
+    let html = `<div class="view ${showTabs ? 'withtabs' : ''}" id="view">${out.h}</div>${out.after || ''}`;
+    if (showTabs) html += tabbar();
+    if (S.sheet && SH[S.sheet.k]) {
+      const s = SH[S.sheet.k](S.sheet.p || {});
+      html += `<div class="sheetbg" data-a="closeSheet"></div><div class="sheet ${s.full ? 'full' : ''}" role="dialog" aria-label="${esc(s.t || 'Suche')}"><div class="sh"><button class="iconbtn" data-a="closeSheet" aria-label="Schließen">${ic('x')}</button><div class="t">${esc(s.t)}</div><span class="spacer"></span></div><div class="sb">${s.b}</div>${s.f ? `<div class="sf">${s.f}</div>` : ''}</div>`;
+    }
+    if (!S.onb) html += onboarding();
+    if (toastMsg) html += `<div class="toast" role="status">${ic('circle-check')}<span>${esc(toastMsg)}</span></div>`;
+    $app.innerHTML = html;
+    const v = document.getElementById('view');
+    if (v) v.scrollTop = out.scrollEnd ? v.scrollHeight : (top.sc || 0);
+    save();
+  }
+  function toast(m) {
+    toastMsg = m; clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastMsg = null; const t = $app.querySelector('.toast'); if (t) t.remove(); }, 3200);
+  }
+  function sys(t, text, by) { t.msgs.push({ by: by || 'sys', text, w: fD(today()).replace(/ \d{4}$/, '') + ', ' + nowTxt() }); t.ts = Date.now(); }
+  function teamThread() {
+    let t = S.threads.find(x => x.hostId === 'team');
+    if (!t) { t = { id: 't' + S.seq++, hostId: 'team', msgs: [], seenG: 0, seenH: 0, ts: Date.now() }; S.threads.push(t); }
+    return t;
+  }
+  function reqDraft(o, key) {
+    S.draft = { occ: key, offerId: o.id, persons: Math.min(S.q && S.q.who ? S.q.who : 1, occByKey(key).free || 1), name: S.me.name, email: S.me.email, phone: S.me.phone, msg: '', err: {} };
+  }
+  const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e || '');
+
+  /* =========================================================
+     AKTIONEN
+     ========================================================= */
+  const A = {
+    tab: d => { const t = d.t; if (S.tab[S.mode] === t) { S.stacks[tabKey()] = [{ v: t, p: {} }]; } else { saveScroll(); setTab(t); } },
+    tabTo: d => { saveScroll(); setTab(d.t); },
+    back: () => back(),
+    go: d => { if (d.v === 'map') S.mapSel = null; go(d.v, Object.assign({}, d)); },
+    home: () => { openIn('explore'); S.cat = 'foryou'; },
+    open: d => go('offer', { id: d.id }),
+    hoffer: d => go('hoffer', { id: d.id }),
+    hocc: d => go('hocc', { key: d.key }),
+    trip: d => { if (d.fresh) { S.mode = 'guest'; S.stacks['guest:explore'] = [{ v: 'explore', p: {} }]; openIn('trips', 'trip', { id: d.id }); } else if (S.mode !== 'guest') { S.mode = 'guest'; openIn('trips', 'trip', { id: d.id }); } else go('trip', { id: d.id }); },
+    thread: d => { if (d.id) go('thread', { id: d.id }); },
+    fav: (d, el) => {
+      const i = S.favs.indexOf(d.id);
+      if (i >= 0) { S.favs.splice(i, 1); toast('Von der Merkliste entfernt'); } else { S.favs.push(d.id); toast('Auf der Merkliste gespeichert'); }
+    },
+    cat: d => { S.cat = d.id; S.q = null; const s = stk(); s.length = 1; s[0].sc = 0; },
+    search: () => { S.qd = Object.assign({ what: '', when: '', where: '', who: 1 }, S.q || {}); S.sheet = { k: 'search' }; },
+    qSet: d => { S.qd[d.k] = d.v; },
+    qWho: d => { S.qd.who = Math.max(1, Math.min(8, S.qd.who + Number(d.d))); },
+    qReset: () => { S.qd = { what: '', when: '', where: '', who: 1 }; },
+    qApply: () => { const q = S.qd; S.q = (q.what || q.when || q.where || q.who > 1) ? Object.assign({}, q) : null; S.sheet = null; if (cur().v === 'explore') cur().sc = 0; },
+    clearQ: () => { S.q = null; S.cat = 'foryou'; },
+    mapSel: d => { S.mapSel = S.mapSel === d.id ? null : d.id; },
+    mapClose: () => { S.mapSel = null; },
+    selOcc: d => { S.sel[d.id] = d.key; },
+    pickOcc: d => {
+      if (d.ctx === 'checkout') { S.draft.occ = d.key; const x = occByKey(d.key); S.draft.persons = Math.max(1, Math.min(S.draft.persons, x.free)); }
+      else S.sel[d.id] = d.key;
+      S.sheet = null;
+    },
+    sheet: d => { S.rep = null; S.co = null; S.ad = null; S.rj = null; S.sheet = { k: d.k, p: Object.assign({}, d) }; },
+    closeSheet: () => { S.sheet = null; },
+    share: async d => {
+      const o = offer(d.id);
+      try { if (!navigator.share) throw 0; await navigator.share({ title: o.title, text: `${o.title} – ${o.place}` }); }
+      catch (e) { toast('Teilen ist in dieser Vorschau nicht verfügbar. In der App öffnet sich hier das Teilen-Menü.'); render(); }
+    },
+    copyLink: async d => {
+      const url = 'https://allgaeu-offline-club.de/erlebnis/' + d.id;
+      try { await navigator.clipboard.writeText(url); toast('Link kopiert: ' + url); }
+      catch (e) { toast('Kopieren ist hier nicht erlaubt. Der Link wäre: ' + url); }
+      render();
+    },
+    reserve: d => { const o = offer(d.id); reqDraft(o, d.key); go('checkout'); },
+    pers: d => { const x = occByKey(S.draft.occ); S.draft.persons = Math.max(1, Math.min(Math.min(x.free, x.o.type === 'meet' ? 4 : 8), S.draft.persons + Number(d.d))); },
+    confirmBooking: () => {
+      if (busy) return; const d = S.draft, x = occByKey(d.occ), err = {};
+      if (!String(d.name || '').trim()) err.name = 'Bitte gib deinen Namen an.';
+      if (!emailOk(d.email)) err.email = 'Bitte gib eine gültige E-Mail-Adresse an.';
+      d.err = err;
+      if (Object.keys(err).length) { toast('Bitte prüfe die markierten Felder.'); return; }
+      if (!x || x.cancelled || x.free < d.persons) { toast('Leider sind nicht mehr genug Plätze frei.'); return; }
+      busy = true;
+      const o = x.o, h = host(o.host);
+      const b = { id: 'b' + S.seq++, code: code(), occ: d.occ, offerId: o.id, persons: d.persons, status: 'active', at: Date.now(), name: d.name.trim(), email: d.email.trim(), phone: (d.phone || '').trim(), msg: (d.msg || '').trim(), total: o.price * d.persons };
+      S.bookings.push(b);
+      Object.assign(S.me, { name: S.me.name || b.name, email: b.email, phone: b.phone || S.me.phone });
+      const t = { id: 't' + S.seq++, offerId: o.id, hostId: o.host, bookingId: b.id, occ: d.occ, msgs: [], seenG: 0, seenH: 0, ts: Date.now() };
+      sys(t, `**${o.type === 'meet' ? 'Anmeldung' : 'Reservierung'} bestätigt** · ${plural(b.persons, 'Person', 'Personen')} am ${fD(x.d)}, ${x.t} Uhr · Code ${b.code}${o.price ? ` · ${eur(b.total)} zahlst du vor Ort.` : ''}`);
+      if (b.msg) sys(t, b.msg, 'me');
+      S.threads.push(t);
+      t.seenG = t.msgs.length;
+      const s = stk(); s.pop(); s.push({ v: 'booked', p: { bid: b.id } });
+      S.draft = null; setTimeout(() => { busy = false; }, 600);
+      void h;
+    },
+    tripSeg: d => { S.tripSeg = d.s; },
+    cancelBooking: d => {
+      const b = S.bookings.find(x => x.id === d.id); b.status = 'cancelled';
+      const t = S.threads.find(x => x.bookingId === b.id); if (t) sys(t, `**${b.persons > 1 ? 'Buchung' : 'Buchung'} storniert.** Die Plätze sind wieder frei.`);
+      S.sheet = null; toast('Storniert. Die Plätze sind wieder frei.');
+    },
+    repReason: d => { S.rep.reason = d.v; },
+    sendReport: d => {
+      S.reports.push({ id: 'r' + S.seq++, offerId: d.id, reason: S.rep.reason, text: (S.rep.text || '').trim(), st: 'open', w: fD(today()) });
+      S.sheet = null; S.rep = null; toast('Danke! Die Meldung ist in der Plattform-Verwaltung dieser Vorschau sichtbar.');
+    },
+    toggleInt: d => { const a = S.me.interests, i = a.indexOf(d.id); if (i >= 0) a.splice(i, 1); else a.push(d.id); },
+    setHome: d => { S.me.home = d.v; S.sheet = null; },
+    toggleNews: () => { S.me.news = !S.me.news; toast(S.me.news ? 'Newsletter abonniert – in der Vorschau wird nichts verschickt.' : 'Newsletter abbestellt.'); },
+    saveProfile: () => {
+      const e = S.pe, err = {};
+      if (!String(e.name || '').trim()) err.name = 'Bitte gib einen Namen an.';
+      if (e.email && !emailOk(e.email)) err.email = 'Diese E-Mail-Adresse sieht nicht richtig aus.';
+      e.err = err; if (Object.keys(err).length) return;
+      Object.assign(S.me, { name: e.name.trim(), email: (e.email || '').trim(), phone: (e.phone || '').trim() });
+      S.pe = null; back(); toast('Profil gespeichert');
+    },
+    ob: d => { S.ob = Number(d.s); },
+    obDone: () => {
+      if (!String(S.me.name || '').trim()) { S.obErr = 'Wie dürfen wir dich nennen?'; return; }
+      S.obErr = null; S.me.name = S.me.name.trim(); S.onb = 1; S.mode = 'guest'; openIn('explore'); S.cat = 'foryou';
+    },
+    resetDo: () => { try { localStorage.removeItem(KEY); } catch (e) { } S = fresh(); },
+    mode: d => {
+      saveScroll(); S.sheet = null;
+      if (d.m === 'host') { const changed = S.hostAs !== (d.as || S.hostAs); S.hostAs = d.as || S.hostAs; if (changed) Object.keys(S.stacks).filter(k => k.startsWith('host:')).forEach(k => delete S.stacks[k]); S.tab.host = 'today'; }
+      S.mode = d.m;
+      if (d.tab) openIn(d.tab);
+    },
+    /* Gastgeber werden */
+    startBecome: () => { S.bh = { step: 1, name: S.me.name, role: '', place: S.me.home, bio: '', type: 'gewerblich', docs: {}, rules: false, true: false, err: {} }; go('become'); },
+    closeBecome: () => { back(); },
+    bhType: d => { S.bh.type = d.v; },
+    bhDemoDoc: d => { S.bh.docs[d.k] = d.k === 'id' ? 'ausweis-beispiel.pdf' : 'nachweis-beispiel.pdf'; },
+    bhStep: d => {
+      const b = S.bh, err = {};
+      if (Number(d.d) < 0) { b.step--; b.err = {}; return; }
+      if (b.step === 1) { if (!String(b.name).trim()) err.name = 'Bitte Namen angeben.'; if (!String(b.role).trim()) err.role = 'Bitte kurz beschreiben.'; if (String(b.bio).trim().length < 20) err.bio = 'Bitte mindestens ein, zwei Sätze.'; }
+      if (b.step === 3) { const need = b.type === 'privat' ? ['id'] : ['id', 'biz']; if (need.some(k => !b.docs[k])) err.docs = 'Bitte alle Nachweise auswählen (oder „Beispieldatei“).'; }
+      if (b.step === 4 && !(b.rules && b.true)) err.rules = 1;
+      b.err = err; if (Object.keys(err).length) { toast('Bitte ergänze die markierten Angaben.'); return; }
+      if (b.step < 4) { b.step++; cur().sc = 0; return; }
+      S.me.name = S.me.name || b.name.trim();
+      S.me.host = { status: 'submitted', role: b.role.trim(), place: b.place, bio: b.bio.trim(), type: b.type, docs: b.docs };
+      const t = teamThread(); sys(t, `Danke für deine Bewerbung, ${b.name.split(' ')[0]}! Wir prüfen deine Angaben und Nachweise normalerweise innerhalb von 3 Werktagen und melden uns hier.`, 'team');
+      S.bh = null; const s = stk(); s.pop(); s.push({ v: 'hostStatus', p: {} });
+      toast('Bewerbung eingereicht');
+    },
+    /* Gastgeber */
+    startWiz: () => {
+      if (S.hostAs === 'me' && meHost().status !== 'approved') { toast('Erst nach der Freigabe deiner Bewerbung möglich.'); return; }
+      const h = host(S.hostAs);
+      S.wiz = { step: 1, type: 'exp', title: '', tag: '', sub: '', desc: '', bring: '', place: h.place || 'Füssen', mp: '', addr: '', setting: 'Draußen', price: '35', min: '4', max: '10', dur: '120', pay: 'Bar oder EC-Karte vor Ort', cancel: '48', img: 'img/kraeuterwanderung.jpg', date: iso(addD(today(), 14)), t: '10:00', te: '12:00', rep: '1', rights: false, rules: false, err: {} };
+      go('wiz');
+    },
+    wizSet: d => { S.wiz[d.k] = d.v; if (d.k === 'type' && d.v === 'meet') S.wiz.price = '0'; if (d.k === 'type' && d.v === 'exp' && S.wiz.price === '0') S.wiz.price = '35'; },
+    wizStep: d => {
+      const w = S.wiz, err = {};
+      if (Number(d.d) < 0) { w.step--; w.err = {}; return; }
+      if (w.step === 1) { if (String(w.title).trim().length < 5) err.title = 'Bitte einen aussagekräftigen Titel (mind. 5 Zeichen).'; if (!w.tag) { err.tag = 1; toast('Bitte eine Kategorie wählen.'); } }
+      if (w.step === 2) { if (String(w.sub).trim().length < 10) err.sub = 'Bitte einen kurzen Satz.'; if (String(w.desc).trim().length < 30) err.desc = 'Bitte etwas ausführlicher (mind. 30 Zeichen).'; }
+      if (w.step === 3) { if (!String(w.mp).trim()) err.mp = 'Bitte Treffpunkt angeben.'; if (!String(w.addr).trim()) err.addr = 'Bitte Adresse angeben.'; }
+      if (w.step === 4) { const p = Number(String(w.price).replace(',', '.')); if (w.type === 'exp' && !(p > 0)) err.price = 'Bitte einen Preis angeben.'; if (Number(w.min) > Number(w.max) || !(Number(w.max) > 0)) err.max = 'Höchstzahl muss mindestens so groß wie die Mindestzahl sein.'; }
+      if (w.step === 5) { if (!w.date || parse(w.date) <= today()) err.date = 'Bitte ein Datum in der Zukunft wählen.'; }
+      if (w.step === 6 && !(w.rights && w.rules)) err.ok = 1;
+      w.err = err; if (Object.keys(err).length) { if (!err.tag) toast('Bitte ergänze die markierten Angaben.'); return; }
+      if (w.step < WIZ) { w.step++; cur().sc = 0; return; }
+      w.id = 'my-' + S.seq++;
+      const o = wizOffer(); o.status = 'pending';
+      S.myOffers.push(o); S.wiz = null;
+      const s = stk(); s.pop(); s.push({ v: 'hoffer', p: { id: o.id } });
+      toast('Eingereicht – das Team prüft dein Angebot.');
+    },
+    pauseOffer: d => { const o = offer(d.id); S.offerSt[o.id] = oStatus(o) === 'paused' ? 'published' : 'paused'; toast(S.offerSt[o.id] === 'paused' ? 'Pausiert – Gäste sehen das Angebot nicht mehr.' : 'Wieder online.'); },
+    addDateDo: d => {
+      const a = S.ad; if (!a.date || parse(a.date) <= today()) { a.err = 'Bitte ein Datum in der Zukunft wählen.'; return; }
+      const list = S.extraDates[d.id] || (S.extraDates[d.id] = []); const n = Number(a.rep) || 1;
+      for (let i = 0; i < n; i++) list.push({ abs: iso(addD(parse(a.date), 7 * i)), t: a.t, te: a.te, taken: 0 });
+      S.sheet = null; S.ad = null; toast(n > 1 ? `${n} Termine angelegt` : 'Termin angelegt');
+    },
+    coReason: d => { S.co.reason = d.v; },
+    cancelOccDo: d => {
+      const c = S.co; if (!String(c.reason).trim()) { c.err = 'Bitte einen Grund angeben – die Gäste sehen ihn.'; return; }
+      const x = occByKey(d.key); S.occSt[d.key] = { s: 'cancelled', reason: c.reason.trim() };
+      let n = 0;
+      S.bookings.filter(b => b.occ === d.key && b.status === 'active').forEach(b => {
+        b.status = 'host_cancelled'; n++;
+        const t = S.threads.find(t => t.bookingId === b.id); if (t) sys(t, `**Termin abgesagt** von ${host(x.o.host).first}: „${c.reason.trim()}“. Du musst nichts bezahlen.`);
+      });
+      S.sheet = null; S.co = null; toast(n ? `Abgesagt. ${plural(n, 'Gast wurde', 'Gäste wurden')} per Nachricht in der App informiert.` : 'Termin abgesagt.');
+    },
+    confirmOcc: d => {
+      const x = occByKey(d.key); S.occSt[d.key] = { s: 'confirmed' };
+      S.bookings.filter(b => b.occ === d.key && b.status === 'active').forEach(b => { const t = S.threads.find(t => t.bookingId === b.id); if (t) sys(t, `**${host(x.o.host).first} hat bestätigt:** Der Termin am ${fD(x.d)} findet statt.`); });
+      toast('Bestätigt – angemeldete Gäste sehen das sofort.');
+    },
+    /* Verwaltung */
+    approveHost: d => {
+      if (d.id === 'me') { S.me.host.status = 'approved'; const t = teamThread(); sys(t, 'Willkommen an Bord! Deine Bewerbung ist **freigegeben**. Du kannst jetzt im Gastgeber-Bereich dein erstes Angebot anlegen (Profil → Dein Gastgeber-Bereich).', 'team'); }
+      else S.hostSt[d.id] = 'approved';
+      back(); toast('Gastgeber*in freigegeben');
+    },
+    publish: d => {
+      const o = offer(d.id); if (!hostOk(host(o.host))) return;
+      S.offerSt[o.id] = 'published'; delete S.offerNote[o.id];
+      if (o.host === 'me') sys(teamThread(), `Dein Angebot **„${o.title}“** ist jetzt online und für Gäste buchbar.`, 'team');
+      back(); toast('Veröffentlicht – das Angebot erscheint jetzt unter „Entdecken“.');
+    },
+    rejectDo: d => {
+      const r = S.rj; if (!String(r.reason).trim()) { r.err = 'Bitte begründen.'; return; }
+      const why = r.reason.trim();
+      if (d.what === 'host') {
+        if (d.id === 'me') { S.me.host.status = 'rejected'; sys(teamThread(), `Leider können wir deine Bewerbung so nicht freigeben: „${why}“. Du kannst sie unter Profil erneut einreichen.`, 'team'); }
+        else S.hostSt[d.id] = 'rejected';
+      } else {
+        const o = offer(d.id); S.offerSt[o.id] = d.what === 'suspend' ? 'suspended' : 'rejected'; S.offerNote[o.id] = why;
+        if (o.host === 'me') sys(teamThread(), `Dein Angebot „${o.title}“ wurde ${d.what === 'suspend' ? 'offline genommen' : 'nicht freigegeben'}: „${why}“`, 'team');
+      }
+      S.sheet = null; S.rj = null; back(); toast('Gespeichert');
+    },
+    resolveReport: d => { const r = S.reports.find(x => x.id === d.id); r.st = 'done'; toast('Als erledigt markiert'); },
+  };
+
+  /* ---------- Formulare ---------- */
+  const F = {
+    send: f => {
+      const text = f.elements.text.value.trim(); if (!text) return;
+      const t = S.threads.find(x => x.id === f.dataset.id);
+      sys(t, text, S.mode === 'host' ? 'host' : 'me');
+      if (S.mode === 'host') t.seenH = t.msgs.length; else t.seenG = t.msgs.length;
+    },
+  };
+
+  /* ---------- Ereignisse ---------- */
+  function setPath(path, val) {
+    const parts = path.split('.'); let o = S;
+    for (let i = 0; i < parts.length - 1; i++) { o = o[parts[i]]; if (!o) return; }
+    o[parts[parts.length - 1]] = val;
+  }
+  $app.addEventListener('click', e => {
+    const el = e.target.closest('[data-a]');
+    if (!el || !$app.contains(el) || el.disabled) return;
+    const fn = A[el.dataset.a]; if (!fn) return;
+    e.preventDefault(); e.stopPropagation();
+    if (el.dataset.a !== 'tab' && el.dataset.a !== 'mode') saveScroll();
+    toastMsg = null;
+    const r = fn(Object.assign({}, el.dataset), el);
+    if (r && typeof r.then === 'function') return;
+    render();
+  });
+  $app.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.card[data-a]')) e.target.click(); });
+  $app.addEventListener('submit', e => { e.preventDefault(); const f = e.target; if (F[f.dataset.f]) { saveScroll(); F[f.dataset.f](f); render(); const i = $app.querySelector('.composer input'); if (i) i.focus(); } });
+  const onInput = e => {
+    const el = e.target;
+    if (el.dataset.bind) { setPath(el.dataset.bind, el.type === 'checkbox' ? el.checked : el.value); save(); if (el.tagName === 'SELECT' || el.type === 'checkbox') { if (S.wiz && S.wiz.err) S.wiz.err.ok = 0; } }
+    if (el.dataset.doc && el.files && el.files[0]) { S.bh.docs[el.dataset.doc] = el.files[0].name; saveScroll(); render(); }
+  };
+  $app.addEventListener('input', onInput);
+  $app.addEventListener('change', e => { if (e.target.dataset.doc) onInput(e); else if (e.target.dataset.bind && e.target.tagName === 'SELECT') onInput(e); });
+  $app.addEventListener('scroll', e => {
+    const s = e.target; if (!s.classList || !s.classList.contains('slides')) return;
+    const i = Math.round(s.scrollLeft / s.clientWidth), p = s.parentElement;
+    p.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    const c = p.querySelector('.cnt'); if (c) c.textContent = `${i + 1} / ${s.children.length}`;
+  }, true);
+  /* Wischen in Foto-Galerien soll die Karte nicht öffnen */
+  let sx = 0, moved = false;
+  $app.addEventListener('pointerdown', e => { sx = e.clientX; moved = false; }, true);
+  $app.addEventListener('pointermove', e => { if (Math.abs(e.clientX - sx) > 8) moved = true; }, true);
+  $app.addEventListener('click', e => { if (moved && e.target.closest('.slides')) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+
+  window.__aoc = { get S() { return S; }, render };
+  render();
+})();
