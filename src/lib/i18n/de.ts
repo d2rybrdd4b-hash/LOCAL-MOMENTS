@@ -182,6 +182,7 @@ export const de = {
       cancelled: "Dieser Termin wurde abgesagt.",
       past: "Dieser Termin liegt in der Vergangenheit.",
       closed: "Der Buchungsschluss ist erreicht.",
+      account_required: "Für kostenlose Treffen brauchst du ein bestätigtes Konto. Bitte melde dich an – die E-Mail-Adresse muss zu deinem Konto passen.",
       not_enough_seats: "Leider sind nicht mehr genügend Plätze frei.",
       already_reserved: "Mit dieser E-Mail-Adresse besteht bereits eine Reservierung für diesen Termin. Prüfe dein Postfach.",
       invalid_seats: "Bitte wähle eine gültige Personenzahl.",

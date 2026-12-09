@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: `${row.offer.title} in ${row.place.name}`,
     description: row.offer.shortDescription,
     alternates: { canonical: `/erlebnis/${row.offer.slug}` },
-    openGraph: { title: row.offer.title, description: row.offer.shortDescription, images: img ? [img.path] : undefined, type: "website" },
+    openGraph: { title: row.offer.title, description: row.offer.shortDescription, images: [{ url: `/api/karte/${row.offer.slug}?format=og`, width: 1200, height: 630, alt: img?.alt ?? row.offer.title }], type: "website" },
     robots: row.offer.isDemo ? { index: false } : undefined,
   };
 }
@@ -362,6 +362,26 @@ export default async function OfferPage({ params, searchParams }: Props) {
             <h2 className="mb-4 flex items-center gap-2 font-sans text-xl font-bold">
               {isMeetup ? (locale === "en" ? "Join" : "Dabei sein") : t.book.title}
             </h2>
+            {offer.type === "meetup" && !user?.emailVerifiedAt ? (
+              <div className="rounded-xl bg-sage/60 p-4 text-sm">
+                <p className="font-semibold">{locale === "en" ? "Free meetups: verified account required" : "Kostenlose Treffen: bestätigtes Konto nötig"}</p>
+                <p className="mt-1 text-ink/80">
+                  {locale === "en"
+                    ? "To protect everyone, you can join free meetups with a verified account. Your data stays private – the organizer only sees your first name."
+                    : "Zum Schutz aller Teilnehmenden kannst du kostenlosen Treffen mit bestätigtem Konto beitreten. Deine Daten bleiben privat."}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {user ? (
+                    <Link href="/konto?hinweis=verifizieren" className="btn btn-primary btn-sm">{locale === "en" ? "Verify email" : "E-Mail bestätigen"}</Link>
+                  ) : (
+                    <>
+                      <Link href={`/anmelden?next=/erlebnis/${offer.slug}`} className="btn btn-primary btn-sm">{locale === "en" ? "Log in" : "Anmelden"}</Link>
+                      <Link href={`/registrieren?next=/erlebnis/${offer.slug}`} className="btn btn-secondary btn-sm">{locale === "en" ? "Create account" : "Konto erstellen"}</Link>
+                    </>
+                  )}
+                </div>
+              </div>
+            ) : (
             <BookingWidget
               occurrences={widgetOccs}
               initialId={sp.termin}
@@ -373,6 +393,7 @@ export default async function OfferPage({ params, searchParams }: Props) {
               hostName={organizerName}
               prefill={user ? { name: user.name, email: user.email } : null}
             />
+            )}
             <ul className="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-[13px]">
               <li className="flex items-start gap-2"><Wallet className="size-5 shrink-0 text-olive" /><span><strong className="block">{locale === "en" ? "No prepayment" : "Keine Vorkasse"}</strong><span className="text-muted">{locale === "en" ? "Pay on site" : "Zahlung vor Ort"}</span></span></li>
               <li className="flex items-start gap-2"><ShieldCheck className="size-5 shrink-0 text-olive" /><span><strong className="block">{verified ? t.detail.verified : locale === "en" ? "Moderated" : "Moderiert"}</strong><span className="text-muted">{verified ? (locale === "en" ? "Within stated scope" : "Im angegebenen Umfang") : locale === "en" ? "Community rules" : "Community-Regeln"}</span></span></li>

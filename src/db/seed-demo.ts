@@ -563,10 +563,14 @@ const FIRST = ["Anna", "Ben", "Clara", "David", "Eva", "Finn", "Greta", "Hannes"
 
 export async function removeDemo(db: DB) {
   await db.transaction(async (tx) => {
-    const demoOffers = await tx.select({ id: offers.id }).from(offers).where(eq(offers.isDemo, true));
+    // Auch Angebote, die (z. B. beim Ausprobieren) mit Demo-Konten angelegt wurden
+    const demoOffers = await tx
+      .select({ id: offers.id })
+      .from(offers)
+      .where(sql`${offers.isDemo} = true or ${offers.ownerUserId} in (select id from users where is_demo = true)`);
     if (demoOffers.length) await tx.delete(offers).where(inArray(offers.id, demoOffers.map((o) => o.id)));
     await tx.delete(partners).where(eq(partners.isDemo, true));
-    await tx.delete(hostProfiles).where(eq(hostProfiles.isDemo, true));
+    await tx.delete(hostProfiles).where(sql`${hostProfiles.isDemo} = true or ${hostProfiles.userId} in (select id from users where is_demo = true)`);
     // Benutzer zuletzt: zuvor alle Verweise auf Demo-Benutzer lösen
     const demoUsers = await tx.select({ id: users.id }).from(users).where(eq(users.isDemo, true));
     if (demoUsers.length) {

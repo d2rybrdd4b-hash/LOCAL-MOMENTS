@@ -38,7 +38,8 @@ export type BookingError =
   | "already_reserved"
   | "invalid_seats"
   | "phone_required"
-  | "terms_required";
+  | "terms_required"
+  | "account_required";
 
 export type CreateReservationInput = {
   occurrenceId: string;
@@ -196,6 +197,9 @@ export async function createReservation(input: CreateReservationInput, now = new
       const invalid = validateBookable(ctx, now);
       if (invalid) return { ok: false, error: invalid } as const;
       if (ctx.offer.requiresPhone && !input.phone?.trim()) return { ok: false, error: "phone_required" } as const;
+      // Kostenlose Gemeinschaftstreffen: nur mit bestätigtem Konto (Schutz der Teilnehmenden)
+      if (ctx.offer.type === "meetup" && !(input.user?.emailVerifiedAt && input.user.email.toLowerCase() === input.email.trim().toLowerCase()))
+        return { ok: false, error: "account_required" } as const;
 
       await expireHolds(tx, now, ctx.occ.id);
 

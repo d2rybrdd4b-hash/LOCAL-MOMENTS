@@ -70,3 +70,12 @@ export function initials(name: string) {
     .map((p) => p[0]!.toUpperCase())
     .join("");
 }
+
+export const HOST_STATUS: Record<string, [string, string]> = {
+  draft: ["Entwurf", "bg-sand-light text-ink/70"],
+  submitted: ["Eingereicht", "bg-amber-bg text-amber"],
+  approved: ["Freigegeben", "bg-good-bg text-good"],
+  changes_requested: ["Änderungen erbeten", "bg-amber-bg text-amber"],
+  rejected: ["Abgelehnt", "bg-danger-bg text-danger"],
+  suspended: ["Gesperrt", "bg-danger-bg text-danger"],
+};

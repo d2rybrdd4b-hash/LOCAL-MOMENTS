@@ -184,6 +184,7 @@ export const en: Dict = {
       cancelled: "This date has been cancelled.",
       past: "This date is in the past.",
       closed: "Booking is closed.",
+      account_required: "Free meetups require a verified account. Please log in – the email must match your account.",
       not_enough_seats: "Sorry, not enough spots left.",
       already_reserved: "There's already a reservation with this email for this date. Please check your inbox.",
       invalid_seats: "Please choose a valid number of people.",

@@ -14,7 +14,8 @@ export function readFavorites(): string[] {
 }
 
 /**
- * Merkliste ohne Konto – nur lokal im Browser gespeichert, keine Übertragung an den Server.
+ * Merkliste ohne Konto – nur lokal im Browser gespeichert. Für die Anzeige der Merkliste werden
+ * die gemerkten Angebots-Kürzel abgefragt, aber nicht gespeichert.
  */
 export function FavoriteButton({ slug, className = "" }: { slug: string; className?: string }) {
   const [on, setOn] = useState(false);
