@@ -871,3 +871,13 @@ html.is-console{--rb:calc(56px + var(--sat))}
 .fab.lazy{opacity:0;pointer-events:none;transition:opacity .25s}
 .fab.lazy.show{opacity:1;pointer-events:auto}
 @media (min-width:900px){html:not(.phone) .hh-shade{background:linear-gradient(90deg,rgba(10,22,18,.82) 0,rgba(10,22,18,.55) 45%,rgba(10,22,18,.1) 80%),linear-gradient(180deg,rgba(10,22,18,.35) 0,rgba(10,22,18,0) 30%,rgba(10,22,18,.5))}}
+
+/* Titelbild „Gastgeber werden / Treffen starten“: Höhe wächst mit der Breite, Gesichter bleiben im Bild (iPad) */
+.bhero{height:clamp(260px,52vw,440px)}
+.bhero img{object-position:center 30%}
+.bhero .bh-t{z-index:1}
+/* Kartenfotos: Bildfläche absolut einpassen – Safari löst Prozenthöhen in aspect-ratio-Boxen sonst nicht zuverlässig auf */
+.ph{isolation:isolate;-webkit-mask-image:-webkit-radial-gradient(white,black)}
+.ph>.slides{position:absolute;inset:0;height:auto}
+.ph>.badge,.ph>.heart,.ph>.dots{z-index:2}
+@media (min-width:900px){html:not(.phone) .hostband{max-width:none;margin:40px max(20px,calc((100% - 900px)/2)) 0}}
