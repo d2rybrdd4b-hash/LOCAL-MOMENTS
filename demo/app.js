@@ -682,9 +682,9 @@
   };
   const LEGAL = () => ({
     impressum: [L('Impressum', 'Legal notice'), [L('Local Moments', 'Local Moments'), L('Betreiber, Anschrift, Kontakt und ggf. Umsatzsteuer-ID werden vor dem Marktstart ergänzt.', 'Operator, address, contact and VAT ID (if any) will be added before market launch.')]],
-    datenschutz: [L('Datenschutz', 'Privacy'), [L('Kein Tracking ohne deine Einwilligung. Der Newsletter ist eine eigene, freiwillige Einwilligung.', 'No tracking without your consent. The newsletter is a separate, voluntary consent.'), L('In der Beta werden alle Eingaben nur auf deinem Gerät gespeichert. Nichts wird an einen Server gesendet.', 'In the beta, everything you enter is stored on your device only. Nothing is sent to a server.'), L('Gastgeber sehen deine Kontaktdaten nur für Termine, die du bei ihnen gebucht hast.', 'Hosts only see your contact details for dates you booked with them.')]],
+    datenschutz: [L('Datenschutz', 'Privacy'), [L('Kein Tracking ohne deine Einwilligung. Der Newsletter ist eine eigene, freiwillige Einwilligung.', 'No tracking without your consent. The newsletter is a separate, voluntary consent.'), L('In der Beta werden alle Eingaben nur auf deinem Gerät gespeichert. Nichts wird an einen Server gesendet.', 'In the beta, everything you enter is stored on your device only. Nothing is sent to a server.'), L('Gastgeber sehen deine Kontaktdaten nur für Termine, die du bei ihnen gebucht hast.', 'Hosts only see your contact details for dates you booked with them.'), L('Nachweise von Gastgeber*innen (z. B. Ausweisfoto) werden nur zur Prüfung verwendet, verschlüsselt auf Servern in der EU gespeichert und das Ausweisfoto spätestens 30 Tage nach der Prüfung gelöscht. Rechtsgrundlage und Auftragsverarbeiter werden vor dem Start ergänzt.', 'Host documents (e.g. ID photo) are used only for verification, stored encrypted on servers in the EU, and the ID photo is deleted no later than 30 days after the review. Legal basis and processors will be added before launch.')]],
     agb: [L('Teilnahmebedingungen', 'Terms of participation'), [L('Der Vertrag über ein Erlebnis kommt direkt zwischen dir und dem Veranstalter zustande.', 'The contract for an experience is made directly between you and the host.'), PAYTEXT(), L('Stornobedingungen legt der Veranstalter fest; sie stehen bei jedem Angebot.', 'Hosts set their own cancellation terms; they are shown on every listing.'), L('Findet ein Termin mangels Mindestteilnehmerzahl nicht statt, entstehen dir keine Kosten.', 'If a date doesn’t go ahead because the minimum group size isn’t reached, you pay nothing.')]],
-    gastgeber: [L('Gastgeber-Vereinbarung', 'Host agreement'), [L('Gastgeber bieten ihre Erlebnisse in eigener Verantwortung an und sind für Genehmigungen, Versicherung und Steuern zuständig.', 'Hosts offer their experiences under their own responsibility and are responsible for permits, insurance and taxes.'), L('In der Startphase fällt keine Provision an. Gäste zahlen direkt beim Gastgeber.', 'There is no commission during the launch phase. Guests pay the host directly.'), L('Jedes Angebot wird vor der Veröffentlichung geprüft.', 'Every listing is reviewed before it goes live.')]],
+    gastgeber: [L('Gastgeber-Vereinbarung', 'Host agreement'), [L('Gastgeber bieten ihre Erlebnisse in eigener Verantwortung an und sind für Genehmigungen, Versicherung und Steuern zuständig.', 'Hosts offer their experiences under their own responsibility and are responsible for permits, insurance and taxes.'), L('In der Startphase ist die Nutzung kostenlos, es fällt keine Provision an. Später ist eine Vermittlungsprovision geplant (voraussichtlich 5–10 % pro bezahlter Buchung); darüber informieren wir rechtzeitig vorher. Gäste zahlen direkt beim Gastgeber.', 'Use is free during the launch phase, with no commission. A booking commission is planned later (expected 5–10% per paid booking); we will announce it well in advance. Guests pay the host directly.'), L('Jedes Angebot wird vor der Veröffentlichung geprüft.', 'Every listing is reviewed before it goes live.')]],
     richtlinien: [L('Community-Richtlinien', 'Community guidelines'), [L('Respektvoll, sicher und ohne Druck: keine Diskriminierung, keine Werbung in kostenlosen Treffen, ehrliche Angaben.', 'Respectful, safe and pressure-free: no discrimination, no advertising at free meetups, honest information.'), L('Gemeldete Inhalte prüft das Team innerhalb von 48 Stunden.', 'The team reviews reported content within 48 hours.')]],
   });
   V.legal = p => {
@@ -718,7 +718,7 @@
       <div class="pad" style="padding-top:22px">
         <p class="lead">${L('Ob Handwerk, Kurs, Tour oder Genuss: Auf Local Moments finden Urlauber*innen und Einheimische dein Angebot und reservieren in Sekunden. Du behältst die volle Kontrolle über Termine, Preise und Gruppengröße.', 'Crafts, classes, tours or food: on Local Moments, visitors and locals find your experience and reserve in seconds. You stay in full control of dates, prices and group size.')}</p>
         <div class="benefits">
-          <div>${ic('wallet')}<b>${L('Keine Provision in der Startphase', 'No commission during launch')}</b><span>${L('Gäste zahlen direkt bei dir – bar, per Karte oder Überweisung. Über künftige Konditionen informieren wir dich rechtzeitig vorher.', 'Guests pay you directly – cash, card or transfer. We’ll inform you well in advance about any future terms.')}</span></div>
+          <div>${ic('wallet')}<b>${L('Keine Provision in der Startphase', 'No commission during launch')}</b><span>${L('Gäste zahlen direkt bei dir – bar, per Karte oder Überweisung. Später ist eine kleine Provision geplant (voraussichtlich 5–10 %), die wir rechtzeitig vorher ankündigen.', 'Guests pay you directly – cash, card or transfer. A small commission is planned later (expected 5–10%), announced well in advance.')}</span></div>
           <div>${ic('users')}<b>${L('Neue Gäste aus der Region', 'New guests from the region')}</b><span>${L('Hotels und Gastgeber empfehlen Local Moments ihren Urlaubsgästen.', 'Hotels and hosts recommend Local Moments to their visitors.')}</span></div>
           <div>${ic('calendar-days')}<b>${L('Alles in einer App', 'Everything in one app')}</b><span>${L('Termine, Teilnehmerlisten, Mindestteilnehmerzahl und Nachrichten an einem Ort.', 'Dates, participant lists, minimum group sizes and messages in one place.')}</span></div>
           <div>${ic('shield-check')}<b>${L('Geprüfte Gemeinschaft', 'A verified community')}</b><span>${L('Jede*r Gastgeber*in und jedes Angebot wird vor der Veröffentlichung geprüft.', 'Every host and every listing is reviewed before going live.')}</span></div>
@@ -728,7 +728,7 @@
         <h2 class="sec-t" style="margin-top:26px">${L('Das brauchst du', 'What you need')}</h2>
         <ul class="bul"><li>${ic('check')}${L('Personalausweis oder Reisepass', 'ID card or passport')}</li><li>${ic('check')}${L('Für bezahlte Angebote: Gewerbeanmeldung oder Nachweis der Freiberuflichkeit', 'For paid experiences: business registration or proof of freelance status')}</li><li>${ic('check')}${L('Empfohlen: Haftpflichtversicherung und ggf. Qualifikationsnachweise', 'Recommended: liability insurance and relevant qualifications')}</li><li>${ic('check')}${L('Ein paar gute Fotos – zur Not helfen unsere Beispielbilder', 'A few good photos – our example images help if needed')}</li></ul>
         <h2 class="sec-t" style="margin-top:26px">${L('Häufige Fragen', 'FAQ')}</h2>
-        ${[[L('Was kostet mich das?', 'What does it cost?'), L('In der Startphase nichts – keine Grundgebühr, keine Provision. Über künftige Konditionen informieren wir dich rechtzeitig vorher, und du entscheidest dann, ob du bleibst.', 'Nothing during launch – no fees, no commission. We’ll tell you about future terms well in advance, and you decide whether to stay.')],
+        ${[[L('Was kostet mich das?', 'What does it cost?'), L('In der Startphase nichts – keine Grundgebühr, keine Provision. Später ist eine Vermittlungsprovision von voraussichtlich 5–10 % pro bezahlter Buchung geplant. Wir kündigen sie rechtzeitig vorher an, und du entscheidest dann, ob du bleibst. Kostenlose Treffen bleiben provisionsfrei.', 'Nothing during launch – no fees, no commission. A booking commission of roughly 5–10% per paid booking is planned for later. We’ll announce it well in advance and you decide whether to stay. Free meetups stay commission-free.')],
           [L('Wie bekomme ich mein Geld?', 'How do I get paid?'), L('Direkt von deinen Gästen vor Ort. Über die Plattform wird keine Zahlung abgewickelt.', 'Directly from your guests on site. No payments are processed through the platform.')],
           [L('Wer legt Preise und Stornobedingungen fest?', 'Who sets prices and cancellation terms?'), L('Du. Du bestimmst Preis, Gruppengröße, Mindestteilnehmerzahl und bis wann Gäste kostenlos stornieren können.', 'You do. You set the price, group size, minimum participants and free-cancellation window.')],
           [L('Brauche ich ein Gewerbe?', 'Do I need a registered business?'), L('Für bezahlte Angebote ja – oder eine freiberufliche Tätigkeit. Privatpersonen können kostenlose, nicht kommerzielle Treffen anbieten.', 'For paid experiences, yes – or freelance status. Private persons can offer free, non-commercial meetups.')],
@@ -756,13 +756,19 @@
       <div class="sp16"></div>
       ${b.type !== 'privat' ? `${field(b.type === 'verein' ? L('Name des Vereins', 'Name of the association') : L('Firmenname (falls vorhanden)', 'Business name (if any)'), 'bh.company', b.company, { err: e.company })}
       ${field(L('Geschäftsanschrift', 'Business address'), 'bh.addr', b.addr, { ph: L('Straße, PLZ Ort', 'Street, postcode, town'), err: e.addr })}
-      ${b.type !== 'verein' ? field(L('Umsatzsteuer', 'VAT status'), 'bh.vat', b.vat, { opts: VAT(), err: e.vat, hint: L('Wichtig für spätere Rechnungen. Im Zweifel hilft deine Steuerberatung.', 'Relevant for future invoices. Ask your tax adviser if unsure.') }) : ''}` : `<div class="info">${ic('info')}<div>${L('Als Privatperson kannst du kostenlose, nicht kommerzielle Treffen anbieten – z. B. Spaziergänge, Spieleabende oder Musikrunden.', 'As a private person you can offer free, non-commercial meetups – e.g. walks, game nights or music sessions.')}</div></div>`}
+      ${b.type !== 'verein' ? field(L('Umsatzsteuer', 'VAT status'), 'bh.vat', b.vat, { opts: VAT(), err: e.vat, hint: L('Wichtig für spätere Rechnungen. Im Zweifel hilft deine Steuerberatung.', 'Relevant for future invoices. Ask your tax adviser if unsure.') }) : ''}
+      ${field(L('Steuernummer oder USt-IdNr. (optional)', 'Tax number or VAT ID (optional)'), 'bh.taxid', b.taxid, { ph: L('z. B. 125/123/12345 oder DE123456789', 'e.g. 125/123/12345 or DE123456789'), hint: L('Kannst du auch später nachreichen. Wir brauchen sie erst, wenn Provision oder gesetzliche Meldepflichten für Plattformen greifen.', 'You can add it later. We only need it once commission or legal platform reporting duties apply.') })}` : `<div class="info">${ic('info')}<div>${L('Als Privatperson kannst du kostenlose, nicht kommerzielle Treffen anbieten – z. B. Spaziergänge, Spieleabende oder Musikrunden.', 'As a private person you can offer free, non-commercial meetups – e.g. walks, game nights or music sessions.')}</div></div>`}
       <div class="info brand" style="margin-top:12px">${ic('shield-check')}<div>${L('Du bietest deine Erlebnisse in eigener Verantwortung an – inklusive Genehmigungen, Versicherung und Steuern. Der Vertrag kommt direkt zwischen dir und deinen Gästen zustande.', 'You offer your experiences under your own responsibility – including permits, insurance and taxes. The contract is made directly between you and your guests.')}</div></div>`;
     if (b.step === 4) body = `<h1 class="h2">${L('Nachweise', 'Documents')}</h1><p class="muted" style="margin:6px 0 16px">${L('Damit Gäste sicher sein können, prüfen wir jede Bewerbung. Fotos mit dem Handy genügen.', 'To keep guests safe, we review every application. Phone photos are fine.')}</p>
       ${DOCS(b).map(([k, l, hint, req]) => `<div class="doc">${ic('file-text')}<div class="grow"><b>${l}</b> ${req ? `<span class="tiny" style="color:var(--bad)">${L('Pflicht', 'Required')}</span>` : `<span class="tiny muted">${L('optional', 'optional')}</span>`}<div class="small muted">${b.docs[k] ? esc(b.docs[k]) : hint}</div></div>${b.docs[k] ? `<span class="pill ok">${ic('check')} ${L('Gewählt', 'Added')}</span>` : ''}</div>
         <div class="row" style="padding:8px 0 6px"><label class="btn sm out filebtn">${ic('upload')} ${L('Datei wählen', 'Choose file')}<input type="file" data-doc="${k}" accept=".pdf,image/*"></label><label class="btn sm ghost filebtn">${ic('image')} ${L('Foto aufnehmen', 'Take photo')}<input type="file" data-doc="${k}" accept="image/*" capture="environment"></label></div>`).join('')}
       ${e.docs ? `<p class="small" style="color:var(--bad);margin-top:8px">${e.docs}</p>` : ''}
-      <p class="tiny muted" style="margin-top:12px">${L('Nachweise sieht nur das Prüfteam. Sie werden nach der Prüfung nicht an Gäste weitergegeben.', 'Only the review team sees your documents. They are never shared with guests.')}</p>`;
+      <div class="info brand" style="margin-top:14px">${ic('shield-check')}<div><b>${L('So schützen wir deine Nachweise', 'How we protect your documents')}</b><ul class="small" style="margin:6px 0 0 16px;padding:0">
+        <li>${L('Nur für die Prüfung deiner Identität und Tätigkeit – nie für Werbung, nie für Gäste sichtbar.', 'Used only to verify your identity and business – never for marketing, never visible to guests.')}</li>
+        <li>${L('Verschlüsselte Übertragung, Speicherung ausschließlich auf Servern in der EU (DSGVO).', 'Encrypted transfer, stored only on servers in the EU (GDPR).')}</li>
+        <li>${L('Zugriff nur durch das Prüfteam. Das Ausweisfoto löschen wir spätestens 30 Tage nach der Prüfung – gespeichert bleibt nur der Vermerk „geprüft“.', 'Only the review team has access. We delete the ID photo no later than 30 days after the review – only the note “verified” is kept.')}</li>
+        <li>${L('Beim Ausweis darfst du Angaben schwärzen, die wir nicht brauchen (z. B. Zugangs- und Seriennummer).', 'On your ID you may black out details we don’t need (e.g. access and serial number).')}</li></ul></div></div>
+      <p class="tiny muted" style="margin-top:10px">${L('Beta-Vorschau: Dateien werden noch nicht hochgeladen, sie bleiben auf diesem Gerät.', 'Beta preview: files are not uploaded yet; they stay on this device.')}</p>`;
     if (b.step === 5) {
       const tp = TYPES().find(t => t[0] === b.type), ed = st => `<button class="u small" data-a="bhGo" data-s="${st}">${L('Ändern', 'Edit')}</button>`;
       body = `<h1 class="h2">${L('Prüfen & absenden', 'Review & submit')}</h1><div class="sp16"></div>
@@ -1027,7 +1033,7 @@
       ${me && h.exp ? `<p class="small" style="margin-top:8px"><b>${L('Erfahrung', 'Experience')}:</b> ${esc(h.exp)}</p>` : ''}
       <div class="sp8"></div>${kv(L('Sprachen', 'Languages'), HT(h, 'langs'))}${kv(L('Häufigkeit', 'Frequency'), me ? (FREQ().find(f => f[0] === h.freq) || ['', ''])[1] : '')}
       <div class="hr"></div><h2 class="sec-t">${L('Tätigkeit', 'Business')}</h2>
-      ${kv(L('Art', 'Type'), tp ? tp[1] : '')}${kv(L('Name', 'Name'), h.company)}${kv(L('Anschrift', 'Address'), h.addr)}${kv(L('Umsatzsteuer', 'VAT'), me ? (VAT().find(f => f[0] === h.vat) || ['', ''])[1] : '')}
+      ${kv(L('Art', 'Type'), tp ? tp[1] : '')}${kv(L('Name', 'Name'), h.company)}${kv(L('Anschrift', 'Address'), h.addr)}${kv(L('Umsatzsteuer', 'VAT'), me ? (VAT().find(f => f[0] === h.vat) || ['', ''])[1] : '')}${kv(L('Steuernr. / USt-IdNr.', 'Tax no. / VAT ID'), me ? h.taxid : '')}
       <div class="hr"></div><h2 class="sec-t">${L('Nachweise', 'Documents')}</h2>
       ${docs.length ? docs.map(d => `<div class="doc">${ic('file-text')}<div class="grow"><b>${esc(d.t)}</b><div class="small muted">${esc(d.f)}</div></div><span class="pill">${L('Eingereicht', 'Submitted')}</span></div>`).join('') : `<p class="muted small">${L('Geprüft am Tag der Freigabe.', 'Verified on approval.')}</p>`}
       ${h.status === 'submitted' ? `<div class="sp24"></div><button class="btn block" data-a="approveHost" data-id="${h.id}">${ic('badge-check')} ${L('Freigeben', 'Approve')}</button><div class="sp8"></div><button class="btn block danger" data-a="sheet" data-k="reject" data-what="host" data-id="${h.id}">${L('Ablehnen', 'Decline')}</button>` : ''}
@@ -1170,12 +1176,12 @@
      INTRO (kurzes Hero-Bild beim Öffnen)
      ========================================================= */
   let splashOn = !/[?&]nosplash/.test(location.search), splashTimer = null;
-  const splash = () => `<div class="splash" data-a="skipSplash" aria-hidden="true"><div class="sp-img"></div><div class="sp-shade"></div>
-    <div class="sp-brand"><div class="sp-mark">${MARK}</div><div class="sp-name">Local Moments</div><div class="sp-claim">${esc(claim())}</div></div>
-    <div class="sp-bottom"><span class="sp-region">${ic('map-pin')} ${esc(RG().name)}</span><span class="sp-bar"><i></i></span></div></div>`;
+  const splash = () => `<div class="splash" data-a="skipSplash" aria-hidden="true"><div class="sp-img"></div><div class="sp-shade"></div><div class="sp-glow"></div>
+    <div class="sp-brand"><div class="sp-mark">${MARK.replace(/<path /g, '<path pathLength="1" ')}</div><div class="sp-name">Local Moments</div><div class="sp-claim">${esc(claim())}</div></div></div>`;
+  const SPLASH_MS = 3300; // Intro-Dauer bis zum Ausblenden
   function endSplash() {
     if (!splashOn) return; splashOn = false; clearTimeout(splashTimer);
-    const el = $app.querySelector('.splash'); if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 650); }
+    const el = $app.querySelector('.splash'); if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 900); }
   }
 
   /* =========================================================
@@ -1362,7 +1368,7 @@
       S.pe = null; back(); toast(L('Profil gespeichert', 'Profile saved'));
     },
     skipSplash: () => { endSplash(); return Promise.resolve(); },
-    resetDo: () => { splashOn = true; clearTimeout(splashTimer); splashTimer = setTimeout(endSplash, 2200); const lang = S.lang; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } S = fresh(); S.lang = lang; try { if (idb) idb.transaction('photos', 'readwrite').objectStore('photos').clear(); } catch (e) { /* egal */ } },
+    resetDo: () => { splashOn = true; clearTimeout(splashTimer); splashTimer = setTimeout(endSplash, SPLASH_MS); const lang = S.lang; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } S = fresh(); S.lang = lang; try { if (idb) idb.transaction('photos', 'readwrite').objectStore('photos').clear(); } catch (e) { /* egal */ } },
     mode: d => {
       saveScroll(); S.sheet = null;
       if (d.m === 'host') {
@@ -1377,7 +1383,7 @@
     /* Gastgeber werden */
     startBecome: () => {
       const n = String(S.me.name || '').trim().split(' ');
-      S.bh = { step: 0, first: n[0] || '', last: n.slice(1).join(' '), email: S.me.email || '', phone: S.me.phone || '', place: S.me.home, web: '', photo: null, tags: [], role: '', exp: '', bio: '', langs: [S.lang], freq: '', type: 'gewerblich', company: '', addr: '', vat: '', docs: {}, rules: false, true: false, privacy: false, err: {} };
+      S.bh = { step: 0, first: n[0] || '', last: n.slice(1).join(' '), email: S.me.email || '', phone: S.me.phone || '', place: S.me.home, web: '', photo: null, tags: [], role: '', exp: '', bio: '', langs: [S.lang], freq: '', type: 'gewerblich', company: '', addr: '', vat: '', taxid: '', docs: {}, rules: false, true: false, privacy: false, err: {} };
       go('become');
     },
     bhType: d => { S.bh.type = d.v; S.bh.err = {}; },
@@ -1408,7 +1414,7 @@
       if (b.step === 5 && !(b.rules && b.true && b.privacy)) err.rules = 1;
       b.err = err; if (Object.keys(err).length) { toast(L('Bitte ergänze die markierten Angaben.', 'Please complete the highlighted fields.')); return; }
       if (b.step < 5) { b.step++; cur().sc = 0; return; }
-      const keep = ['first', 'last', 'email', 'phone', 'place', 'web', 'photo', 'tags', 'role', 'exp', 'bio', 'langs', 'freq', 'type', 'company', 'addr', 'vat', 'docs'];
+      const keep = ['first', 'last', 'email', 'phone', 'place', 'web', 'photo', 'tags', 'role', 'exp', 'bio', 'langs', 'freq', 'type', 'company', 'addr', 'vat', 'taxid', 'docs'];
       S.me.host = { status: 'submitted', at: Date.now() }; keep.forEach(k => { S.me.host[k] = typeof b[k] === 'string' ? b[k].trim() : b[k]; });
       S.me.name = S.me.name || `${b.first} ${b.last}`.trim(); S.me.email = S.me.email || b.email; S.me.phone = S.me.phone || b.phone;
       sys(teamThread(), both(`Danke für deine Bewerbung, ${b.first}! Wir prüfen deine Angaben und Nachweise normalerweise innerhalb von 3 Werktagen und melden uns hier.`, `Thanks for applying, ${b.first}! We usually review your details and documents within 3 working days and will reply here.`), 'team');
@@ -1545,6 +1551,6 @@
 
   window.__lm = { get S() { return S; }, render, MAPS };
   try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ohne Offline-Modus */ }
-  const start = () => { render(); if (splashOn) splashTimer = setTimeout(endSplash, 2200); };
+  const start = () => { render(); if (splashOn) splashTimer = setTimeout(endSplash, SPLASH_MS); };
   idbOpen().then(idbLoadAll).then(start, start);
 })();
