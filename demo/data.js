@@ -1,7 +1,9 @@
 // Beispielinhalte (Beta). Jedes Foto passt zum Angebot; Termine passen zur Jahreszeit. Englisch: data-en.js
 // Termin-Regeln: {w: Wochentag 0=So…6=Sa, k: Woche 0/1/2…} = relativ zu heute, {abs: 'JJJJ-MM-TT'} = festes Datum.
 window.CATALOG = {
-  brand: { name: 'Local Moments' },
+  brand: { name: 'Local Moments', claim: 'Gemeinsam erleben. Regional entdecken.' },
+  // Kartenmaterial: OpenStreetMap-Daten, Kartenstil von CARTO. Für den Marktstart durch einen Anbieter mit Lizenz ersetzen (siehe README).
+  map: { tiles: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', sub: '', attr: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-Mitwirkende' },
   region: { id: 'allgaeu', name: 'Allgäu', in: 'im Allgäu', country: 'Deutschland' },
   regions: [
     { name: 'Allgäu', country: 'Deutschland', active: true },
@@ -13,7 +15,7 @@ window.CATALOG = {
   // Beispiel-Gäste für bereits belegte Plätze (Teilnehmerlisten der Gastgeber)
   guests: ['Anna Kellner', 'Markus Bauer', 'Julia Weiß', 'Tobias Hartl', 'Lisa Moser', 'Daniel Fischer', 'Claire Martin', 'Sebastian Huber', 'Katharina Vogt', 'Michael Brandt', 'Sarah Lechner', 'Florian Schmid', 'Emma Wilson', 'Jonas Keller', 'Laura Berger', 'Felix Wagner'],
   // Grundwerte für die Betreiber-Statistik (Beispielwerte der Beta, letzte 8 Wochen)
-  stats: { weeks: [7, 9, 8, 12, 11, 15, 14, 18], avgGuests: 1.9, revenueBase: 412300, byTag: { genuss: 38, kreativ: 19, wandern: 17, natur: 12, gemeinschaft: 21, huette: 7 }, newsletter: 46, hostsWaitlist: 9 },
+  stats: { weeks: [7, 9, 8, 12, 11, 15, 14, 18], avgGuests: 1.9, revenueBase: 412300, byTag: { genuss: 38, kreativ: 19, wandern: 17, natur: 12, gemeinschaft: 21, huette: 7, kochen: 9, rad: 6, yoga: 5, familie: 8 }, newsletter: 46, hostsWaitlist: 9 },
   featured: [
     { id: 'weinabend-fuessen', kick: 'Moment der Woche' },
     { id: 'keramik-marktoberdorf', kick: 'Mit den Händen' },
@@ -27,6 +29,10 @@ window.CATALOG = {
     { id: 'natur', label: 'Natur & Kräuter', icon: 'sprout', img: 'img/kraeuter-wiese.jpg' },
     { id: 'gemeinschaft', label: 'Leute kennenlernen', icon: 'users', img: 'img/spieleabend.jpg' },
     { id: 'huette', label: 'Hütte & Brotzeit', icon: 'utensils', img: 'img/brotzeit-alpe.jpg' },
+    { id: 'kochen', label: 'Kochen & Kaffee', icon: 'coffee', img: 'img/kochkurs-2.jpg' },
+    { id: 'rad', label: 'Rad & Bike', icon: 'route', img: 'img/mtb-trail.jpg' },
+    { id: 'yoga', label: 'Yoga & Ruhe', icon: 'sunrise', img: 'img/yoga-wiese.jpg' },
+    { id: 'familie', label: 'Mit Kindern', icon: 'baby', img: 'img/familie-kraeuter.jpg' },
   ],
   places: { 'Füssen': [47.5696, 10.7004], 'Schwangau': [47.577, 10.733], 'Pfronten': [47.5833, 10.55], 'Nesselwang': [47.623, 10.5], 'Wertach': [47.603, 10.411], 'Marktoberdorf': [47.779, 10.617], 'Kempten': [47.7267, 10.3139], 'Kaufbeuren': [47.88, 10.622], 'Sonthofen': [47.5148, 10.2826], 'Oberstdorf': [47.4097, 10.2797], 'Immenstadt': [47.56, 10.219], 'Bad Hindelang': [47.505, 10.372] },
   hosts: [
@@ -39,13 +45,15 @@ window.CATALOG = {
     { id: 'luca', name: 'Luca Rinaldi', first: 'Luca', role: 'Kaffeeröster', place: 'Kempten', since: '2025', status: 'approved', scope: 'Identität, Gewerbe und Lebensmittelhygiene geprüft', langs: 'Deutsch, Englisch, Italienisch', bio: 'In meiner kleinen Rösterei in der Kemptener Altstadt röste ich Bohnen von Farmen, die ich persönlich kenne. Am liebsten zeige ich Gästen, wie einfach guter Kaffee zu Hause gelingt.' },
     { id: 'franz', name: 'Franz Wiedemann', first: 'Franz', role: 'Koch & Gastgeber auf der Berghütte', place: 'Oberstdorf', since: '2026', status: 'approved', scope: 'Identität, Gewerbe und Lebensmittelhygiene geprüft', langs: 'Deutsch, Englisch', bio: 'Nach Jahren in Sterneküchen in Südtirol und München koche ich heute in unserer Hütte oberhalb von Oberstdorf – mit Bergkäse, Kräutern und Mehl aus der Region.' },
     { id: 'tobias', name: 'Tobias Rauch', first: 'Tobias', role: 'Landschaftsfotograf', place: 'Füssen', since: '2026', status: 'approved', scope: 'Identität und Gewerbe geprüft', langs: 'Deutsch, Englisch', bio: 'Ich fotografiere seit zwölf Jahren die Allgäuer Berge im ersten und letzten Licht. In kleinen Gruppen zeige ich, wie aus einem schönen Moment ein gutes Bild wird.' },
+    { id: 'kathi', name: 'Katharina Moser', first: 'Katharina', role: 'Mountainbike-Guide', place: 'Sonthofen', since: '2026', status: 'approved', scope: 'Identität, Gewerbe und Guide-Ausbildung (DIMB) geprüft', langs: 'Deutsch, Englisch', bio: 'Ich bin im Oberallgäu aufgewachsen und kenne jeden Trail rund um den Grünten. Als Guide achte ich darauf, dass alle mit einem Grinsen unten ankommen – egal ob Einsteiger oder Fortgeschrittene.' },
+    { id: 'jonas', name: 'Jonas R.', first: 'Jonas', role: 'Organisiert Treffen in Immenstadt', place: 'Immenstadt', since: '2026', status: 'community', langs: 'Deutsch, Englisch', bio: 'Ich spiele seit 20 Jahren Gitarre und finde: Musik macht man am besten zusammen. Jeden Dienstag gibt es eine offene Runde für alle.' },
     { id: 'paula', name: 'Paula M.', first: 'Paula', role: 'Organisiert Treffen in Füssen', place: 'Füssen', since: '2026', status: 'community', langs: 'Deutsch', bio: 'Ich bin vor einem Jahr nach Füssen gezogen und gehe gern spazieren – am liebsten in netter Gesellschaft.' },
     { id: 'mia', name: 'Mia K.', first: 'Mia', role: 'Organisiert Treffen in Kempten', place: 'Kempten', since: '2026', status: 'community', langs: 'Deutsch, Englisch', bio: 'Ich liebe Brettspiele und neue Leute. Jeden Donnerstag gibt es einen Tisch für alle, die mitspielen wollen.' },
     { id: 'verena', name: 'Verena Schmid', first: 'Verena', role: 'Yogalehrerin', place: 'Oberstdorf', since: '2026', status: 'submitted', type: 'freiberuflich', langs: 'Deutsch', bio: 'Ich unterrichte seit acht Jahren Yoga und möchte im Sommer Yoga-Wanderungen mit Bergblick anbieten. Ausbildung: 500 Stunden Yoga Alliance.', docs: [{ t: 'Identitätsnachweis', f: 'personalausweis.pdf', st: 'pending' }, { t: 'Gewerbeanmeldung', f: 'gewerbe-2026.pdf', st: 'pending' }, { t: 'Qualifikation', f: 'yoga-zertifikat.pdf', st: 'pending' }] },
   ],
   offers: [
     {
-      id: 'weinabend-fuessen', type: 'exp', host: 'stefanie', title: 'Weinabend mit Allgäuer Käse', tags: ['genuss'], place: 'Füssen', price: 4900, dur: 150, min: 6, max: 12,
+      id: 'weinabend-fuessen', geo: [47.5697, 10.6998], type: 'exp', host: 'stefanie', title: 'Weinabend mit Allgäuer Käse', tags: ['genuss'], place: 'Füssen', price: 4900, dur: 150, min: 6, max: 12,
       sub: 'Fünf Weine, fünf Käse aus der Region – und was sie zusammen besonders macht.',
       desc: ['An diesem Abend probierst du fünf ausgewählte Weine – von frisch bis kräftig – und dazu fünf Käse von Sennereien aus dem Ostallgäu. Ich erkläre, warum manche Paare harmonieren und andere nicht.', 'Wir sitzen an einer langen Tafel in der Vinothek in der Füssener Altstadt. Vorkenntnisse brauchst du keine, nur Neugier. Alkoholfreie Begleitung ist auf Wunsch möglich.'],
       inc: ['5 Weine (je 0,05 l)', '5 Allgäuer Käse, Brot und Wasser', 'Kleine Weinkarte zum Mitnehmen'], bring: ['Gute Laune – sonst nichts'],
@@ -54,16 +62,16 @@ window.CATALOG = {
       dates: [{ w: 5, k: 0, t: '19:00', te: '21:30', taken: 8 }, { w: 5, k: 1, t: '19:00', te: '21:30', taken: 3 }, { w: 5, k: 2, t: '19:00', te: '21:30', taken: 0 }],
     },
     {
-      id: 'keramik-marktoberdorf', type: 'exp', host: 'lena', title: 'Töpfern an der Drehscheibe', tags: ['kreativ'], place: 'Marktoberdorf', price: 5900, dur: 240, min: 3, max: 6,
+      id: 'keramik-marktoberdorf', geo: [47.7745, 10.611], type: 'exp', host: 'lena', title: 'Töpfern an der Drehscheibe', tags: ['kreativ'], place: 'Marktoberdorf', price: 5900, dur: 240, min: 3, max: 6,
       sub: 'Einen Vormittag lang drehen, formen – und zwei eigene Schalen mit nach Hause nehmen.',
       desc: ['Nach einer kurzen Einführung sitzt du selbst an der Drehscheibe. Wir zentrieren den Ton, ziehen die Wände hoch und formen kleine Schalen oder Becher. Fehler gehören dazu – es wird gelacht.', 'Deine zwei schönsten Stücke glasiere und brenne ich für dich. Nach etwa drei Wochen kannst du sie in der Werkstatt abholen oder zuschicken lassen (Versand 8 €).'],
       inc: ['Ton, Werkzeug und Schürze', 'Glasur und Brand von 2 Stücken', 'Tee und Kaffee'], bring: ['Kleidung, die schmutzig werden darf', 'Kurze Fingernägel sind von Vorteil'],
       mp: 'Werkstatt Hartmann', addr: 'Kemnater Straße 12, 87616 Marktoberdorf', setting: 'Drinnen', age: 'ab 12 Jahren',
-      pay: 'Bar oder per Überweisung nach dem Kurs', cancel: 'Kostenlos stornieren bis 72 Stunden vor Beginn.', imgs: ['img/toepfern.jpg'],
+      pay: 'Bar oder per Überweisung nach dem Kurs', cancel: 'Kostenlos stornieren bis 72 Stunden vor Beginn.', imgs: ['img/toepfern.jpg', 'img/toepfern-2.jpg'],
       dates: [{ w: 6, k: 0, t: '10:00', te: '14:00', taken: 5 }, { w: 6, k: 1, t: '10:00', te: '14:00', taken: 2 }, { w: 6, k: 2, t: '10:00', te: '14:00', taken: 0 }],
     },
     {
-      id: 'brotzeit-alpe-wertach', type: 'exp', host: 'resi', title: 'Brotzeit auf der Alpe', tags: ['huette', 'genuss'], place: 'Wertach', price: 3900, dur: 180, min: 6, max: 14, season: 'Alpsommer Juni bis September',
+      id: 'brotzeit-alpe-wertach', geo: [47.5885, 10.4205], type: 'exp', host: 'resi', title: 'Brotzeit auf der Alpe', tags: ['huette', 'genuss', 'familie'], place: 'Wertach', price: 3900, dur: 180, min: 6, max: 14, season: 'Alpsommer Juni bis September',
       sub: 'Kurze Wanderung zur Alpe, dann Brotzeit mit Käse aus eigener Sennerei – mitten unter den Kühen.',
       desc: ['Vom Parkplatz wandern wir gemeinsam rund 40 Minuten auf einem breiten Weg hinauf zu unserer Alpe auf 1.300 Metern. Oben zeige ich dir die Sennerei und erzähle, wie ein Sommer mit 40 Kühen abläuft.', 'Danach gibt es auf der Terrasse eine Brotzeit: Bergkäse in drei Reifestufen, Butter, Speck und Brot aus dem Holzofen. Bei Regen sitzen wir in der Hütte.'],
       inc: ['Brotzeit-Platte mit eigenem Käse', 'Wasser, Buttermilch und ein Getränk nach Wahl', 'Blick in die Sennerei'], bring: ['Feste Schuhe', 'Regenjacke'],
@@ -72,7 +80,7 @@ window.CATALOG = {
       dates: [{ abs: '2027-06-13', t: '15:00', te: '18:00', taken: 5 }, { abs: '2027-06-27', t: '15:00', te: '18:00', taken: 0 }, { abs: '2027-07-11', t: '15:00', te: '18:00', taken: 0 }],
     },
     {
-      id: 'kraeuterwerkstatt-nesselwang', type: 'exp', host: 'annalena', title: 'Kräuterwerkstatt: Naturseife & Blütenkerzen', tags: ['natur', 'kreativ'], place: 'Nesselwang', price: 3500, dur: 150, min: 4, max: 8,
+      id: 'kraeuterwerkstatt-nesselwang', geo: [47.6236, 10.502], type: 'exp', host: 'annalena', title: 'Kräuterwerkstatt: Naturseife & Blütenkerzen', tags: ['natur', 'kreativ'], place: 'Nesselwang', price: 3500, dur: 150, min: 4, max: 8,
       sub: 'Mit getrockneten Allgäuer Kräutern und Blüten eigene Seifen und Kerzen gießen.',
       desc: ['Im Sommer gesammelt, jetzt verarbeitet: Wir lernen Lavendel, Ringelblume, Kamille und Rosenblüten kennen und wählen Düfte und Farben nach eigenem Geschmack.', 'Dann gießen wir zwei Naturseifen und eine Duftkerze im Glas und verzieren sie mit Blüten. Seifen und Kerze nimmst du nach dem Aushärten mit nach Hause.'],
       inc: ['Alle Kräuter, Blüten und Zutaten', '2 Naturseifen und 1 Duftkerze', 'Rezeptkarten'], bring: ['Nichts – alles ist vorbereitet'],
@@ -81,7 +89,7 @@ window.CATALOG = {
       dates: [{ w: 0, k: 0, t: '14:00', te: '16:30', taken: 4 }, { w: 0, k: 1, t: '14:00', te: '16:30', taken: 0 }],
     },
     {
-      id: 'sonnenaufgang-pfronten', type: 'exp', host: 'johannes', title: 'Sonnenaufgang am Breitenberg', tags: ['wandern'], place: 'Pfronten', price: 6900, dur: 270, min: 4, max: 12, season: 'Sommersaison Mai bis September',
+      id: 'sonnenaufgang-pfronten', geo: [47.5848, 10.5583], type: 'exp', host: 'johannes', title: 'Sonnenaufgang am Breitenberg', tags: ['wandern'], place: 'Pfronten', price: 6900, dur: 270, min: 4, max: 12, season: 'Sommersaison Mai bis September',
       sub: 'Im Dunkeln los, am Gipfel die Sonne begrüßen – mit Bergführer und Frühstück am Gipfel.',
       desc: ['Wir starten mit Stirnlampen am Wanderparkplatz und steigen in ruhigem Tempo rund 600 Höhenmeter zum Breitenberg auf. Pünktlich zum Sonnenaufgang sind wir oben.', 'Am Gipfel gibt es ein Frühstück mit Brot, Bergkäse und heißem Tee aus der Thermoskanne. Der Abstieg führt über die Hochalpe zurück. Trittsicherheit und Grundkondition sind nötig.'],
       inc: ['Geführte Tour mit staatlich geprüftem Bergwanderführer', 'Gipfelfrühstück', 'Leih-Stirnlampe bei Bedarf'], bring: ['Knöchelhohe Wanderschuhe', 'Warme Jacke (oben ist es kalt)', 'Mindestens 1 l Wasser'],
@@ -90,7 +98,7 @@ window.CATALOG = {
       dates: [{ abs: '2027-05-15', t: '04:30', te: '09:00', taken: 6 }, { abs: '2027-05-29', t: '04:15', te: '08:45', taken: 2 }, { abs: '2027-06-12', t: '04:00', te: '08:30', taken: 0 }],
     },
     {
-      id: 'genusswanderung-schwangau', type: 'exp', host: 'stefanie', title: 'E-Bike-Genusstour am Forggensee', tags: ['genuss', 'wandern'], place: 'Schwangau', price: 5900, dur: 210, min: 6, max: 12, season: 'Sommersaison Mai bis September',
+      id: 'genusswanderung-schwangau', geo: [47.5627, 10.7643], type: 'exp', host: 'stefanie', title: 'E-Bike-Genusstour am Forggensee', tags: ['rad', 'genuss'], place: 'Schwangau', price: 5900, dur: 210, min: 6, max: 12, season: 'Sommersaison Mai bis September',
       sub: 'Gemütlich mit dem E-Bike über Almwege, drei Genuss-Stopps und Blick auf See und Königsschlösser.',
       desc: ['Wir radeln entspannt rund 25 Kilometer auf ruhigen Wegen oberhalb von Schwangau und am Forggensee entlang. An drei schönen Aussichtspunkten halten wir an, und ich schenke jeweils einen passenden Wein aus.', 'Zum Abschluss gibt es in der Abendsonne eine kleine Brotzeit mit Allgäuer Käse. Die Strecke ist leicht – der Motor hilft bei jeder Steigung.'],
       inc: ['Leih-E-Bike und Helm', '3 Weine (je 0,1 l) und Brotzeit zum Abschluss', 'Wasser unterwegs'], bring: ['Bequeme Schuhe', 'Sonnenschutz'],
@@ -99,7 +107,7 @@ window.CATALOG = {
       dates: [{ abs: '2027-05-22', t: '16:00', te: '19:30', taken: 4 }, { abs: '2027-06-19', t: '16:30', te: '20:00', taken: 0 }],
     },
     {
-      id: 'lechfall-spaziergang', type: 'meet', host: 'paula', title: 'Sonntagsspaziergang zum Lechfall', tags: ['gemeinschaft', 'wandern'], place: 'Füssen', price: 0, dur: 90, min: 2, max: 15,
+      id: 'lechfall-spaziergang', geo: [47.5713, 10.697], type: 'meet', host: 'paula', title: 'Sonntagsspaziergang zum Lechfall', tags: ['gemeinschaft', 'wandern', 'familie'], place: 'Füssen', price: 0, dur: 90, min: 2, max: 15,
       sub: 'Gemütliche Runde vom Füssener Bahnhof zum Lechfall und zurück – offen für alle, die Anschluss suchen.',
       desc: ['Jeden Sonntag gehen wir eine entspannte Runde von etwa 5 Kilometern. Wer neu in der Gegend ist oder einfach gern in Gesellschaft spazieren geht, ist herzlich willkommen.', 'Danach gehen manche noch auf einen Kaffee – jede*r zahlt selbst. Das Treffen ist kostenlos und nicht kommerziell.'],
       inc: [], bring: ['Wetterfeste Schuhe'], own: 'Eventuell Kaffee danach (jede*r zahlt selbst)',
@@ -108,7 +116,7 @@ window.CATALOG = {
       dates: [{ w: 0, k: 0, t: '14:00', te: '15:30', taken: 5 }, { w: 0, k: 1, t: '14:00', te: '15:30', taken: 2 }],
     },
     {
-      id: 'spieleabend-kempten', type: 'meet', host: 'mia', title: 'Offener Spieleabend', tags: ['gemeinschaft'], place: 'Kempten', price: 0, dur: 180, min: 2, max: 12,
+      id: 'spieleabend-kempten', geo: [47.727, 10.315], type: 'meet', host: 'mia', title: 'Offener Spieleabend', tags: ['gemeinschaft'], place: 'Kempten', price: 0, dur: 180, min: 2, max: 12,
       sub: 'Brettspiele für Einsteiger und Vielspieler – einfach vorbeikommen, Spiele sind da.',
       desc: ['Im Nebenraum des Café Lebensart stehen jeden Donnerstag drei Tische mit Spielen bereit: von Kartenspielen bis zu Strategiespielen. Erklärt wird alles – niemand muss Regeln kennen.', 'Du kannst gern eigene Spiele mitbringen. Getränke bestellst du direkt im Café.'],
       inc: [], bring: ['Gern ein Lieblingsspiel'], own: 'Getränke im Café zahlt jede*r selbst',
@@ -118,7 +126,7 @@ window.CATALOG = {
       dates: [{ w: 4, k: 0, t: '19:00', te: '22:00', taken: 7 }, { w: 4, k: 1, t: '19:00', te: '22:00', taken: 3 }],
     },
     {
-      id: 'stammtisch-neu-fuessen', type: 'meet', host: 'paula', title: 'Neu im Allgäu – Stammtisch', tags: ['gemeinschaft'], place: 'Füssen', price: 0, dur: 120, min: 2, max: 20,
+      id: 'stammtisch-neu-fuessen', geo: [47.569, 10.7016], type: 'meet', host: 'paula', title: 'Neu im Allgäu – Stammtisch', tags: ['gemeinschaft'], place: 'Füssen', price: 0, dur: 120, min: 2, max: 20,
       sub: 'Für alle, die neu in der Region sind: Leute kennenlernen, Tipps austauschen.',
       desc: ['Einmal im Monat treffen wir uns in einem Wirtshaus in der Altstadt. Es gibt keine Tagesordnung – nur einen reservierten Tisch und viele Tipps von Leuten, die auch mal neu waren.', 'Englisch sprechende Neuzugezogene sind genauso willkommen.'],
       inc: [], bring: [], own: 'Essen und Getränke zahlt jede*r selbst',
@@ -128,16 +136,16 @@ window.CATALOG = {
       dates: [{ w: 3, k: 1, t: '19:30', te: '21:30', taken: 6 }],
     },
     {
-      id: 'gipfeltour-einsteiger', type: 'exp', host: 'johannes', status: 'pending', title: 'Gipfeltour für Einsteiger', tags: ['wandern'], place: 'Bad Hindelang', price: 5500, dur: 300, min: 4, max: 10, season: 'Sommersaison Juni bis September',
+      id: 'gipfeltour-einsteiger', geo: [47.518, 10.412], type: 'exp', host: 'johannes', status: 'pending', title: 'Gipfeltour für Einsteiger', tags: ['wandern'], place: 'Bad Hindelang', price: 5500, dur: 300, min: 4, max: 10, season: 'Sommersaison Juni bis September',
       sub: 'Dein erster Allgäuer Gipfel – mit Tipps zu Ausrüstung, Tempo und Orientierung.',
       desc: ['Gemeinsam besteigen wir den Iseler (1.876 m). Unterwegs zeige ich, wie man das Tempo richtig wählt, Wetter einschätzt und sich mit Karte und App orientiert.', 'Die Tour ist für Einsteiger mit Grundkondition geeignet. Für den Rückweg nehmen wir die Iselerbahn (Ticket nicht inklusive).'],
       inc: ['Geführte Tour', 'Ausrüstungs-Check vorab'], bring: ['Wanderschuhe', 'Regenjacke', 'Proviant und 1,5 l Wasser'],
       mp: 'Talstation Iselerbahn', addr: 'Oberjoch, 87541 Bad Hindelang', setting: 'Draußen', age: 'ab 14 Jahren', level: 'Mittel · 750 Höhenmeter',
-      pay: 'Bar oder EC-Karte vor Ort', cancel: 'Kostenlos stornieren bis 48 Stunden vor Beginn.', imgs: ['img/gruppe-draussen.jpg'],
+      pay: 'Bar oder EC-Karte vor Ort', cancel: 'Kostenlos stornieren bis 48 Stunden vor Beginn.', imgs: ['img/bergtour-gruppe.jpg'],
       dates: [{ abs: '2027-06-05', t: '08:30', te: '14:30', taken: 0 }],
     },
     {
-      id: 'drechseln-kaufbeuren', type: 'exp', host: 'georg', title: 'Holzschale drechseln', tags: ['kreativ'], place: 'Kaufbeuren', price: 8900, dur: 300, min: 2, max: 4,
+      id: 'drechseln-kaufbeuren', geo: [47.879, 10.624], type: 'exp', host: 'georg', title: 'Holzschale drechseln', tags: ['kreativ'], place: 'Kaufbeuren', price: 8900, dur: 300, min: 2, max: 4,
       sub: 'An der Drechselbank eine eigene Schale aus heimischem Holz fertigen – vom Rohling bis zum Öl.',
       desc: ['Du suchst dir einen Rohling aus Kirsche, Nuss oder Ahorn aus. Nach einer Sicherheitseinweisung drehst du selbst – ich stehe direkt neben dir und zeige jeden Handgriff.', 'Zum Schluss schleifen und ölen wir die Schale. Sie ist danach sofort fertig und begleitet dich nach Hause. Maximal vier Teilnehmende, damit jede*r eine eigene Drechselbank hat.'],
       inc: ['Holzrohling, Werkzeug und Schutzbrille', 'Eigene Drechselbank für jede*n', 'Brotzeit und Getränke in der Mittagspause'], bring: ['Feste Schuhe', 'Lange Haare zusammenbinden'],
@@ -146,7 +154,7 @@ window.CATALOG = {
       dates: [{ w: 6, k: 0, t: '10:00', te: '15:00', taken: 3 }, { w: 6, k: 1, t: '10:00', te: '15:00', taken: 1 }, { w: 6, k: 3, t: '10:00', te: '15:00', taken: 0 }],
     },
     {
-      id: 'barista-kempten', type: 'exp', host: 'luca', title: 'Barista-Kurs in der Rösterei', tags: ['genuss'], place: 'Kempten', price: 4500, dur: 150, min: 3, max: 8,
+      id: 'barista-kempten', geo: [47.7262, 10.3128], type: 'exp', host: 'luca', title: 'Barista-Kurs in der Rösterei', tags: ['kochen', 'genuss'], place: 'Kempten', price: 4500, dur: 150, min: 3, max: 8,
       sub: 'Vom Röstprofil bis zum Milchschaum: Espresso, Filterkaffee und Latte Art selbst zubereiten.',
       desc: ['Wir starten am Röster: Du erfährst, wie aus grünen Bohnen Kaffee wird und warum der Röstgrad den Geschmack prägt. Danach probieren wir drei Kaffees im Vergleich.', 'An der Siebträgermaschine bereitest du selbst Espresso zu, schäumst Milch und versuchst dich an deinem ersten Herz. Dazu gibt es Tipps für die Zubereitung zu Hause – auch ohne teure Maschine.'],
       inc: ['Verkostung von 3 Kaffees', 'Praxis an der Siebträgermaschine', '250 g Kaffee nach Wahl zum Mitnehmen'], bring: ['Nichts – nur Lust auf Kaffee'],
@@ -155,16 +163,16 @@ window.CATALOG = {
       dates: [{ w: 3, k: 0, t: '18:00', te: '20:30', taken: 5 }, { w: 3, k: 1, t: '18:00', te: '20:30', taken: 2 }, { w: 6, k: 1, t: '14:00', te: '16:30', taken: 0 }],
     },
     {
-      id: 'kochkurs-oberstdorf', type: 'exp', host: 'franz', title: 'Kochkurs auf der Berghütte', tags: ['genuss', 'huette'], place: 'Oberstdorf', price: 7900, dur: 210, min: 4, max: 10,
+      id: 'kochkurs-oberstdorf', geo: [47.402, 10.293], type: 'exp', host: 'franz', title: 'Kochkurs auf der Berghütte', tags: ['kochen', 'genuss', 'huette'], place: 'Oberstdorf', price: 7900, dur: 210, min: 4, max: 10,
       sub: 'Gefüllte Teigtaschen mit Bergkäse und Kräutern – gemeinsam kochen und am Kamin genießen.',
       desc: ['In der Hüttenküche mit Blick auf die Berge machen wir den Teig selbst, füllen ihn mit Allgäuer Bergkäse, Topfen und frischen Kräutern und formen Teigtaschen – italienisch inspiriert, mit Zutaten aus dem Allgäu.', 'Während alles kocht, gibt es einen Aperitif. Danach sitzen wir gemeinsam am großen Tisch und essen, was wir gekocht haben. Rezepte bekommst du mit.'],
       inc: ['Alle Zutaten und Schürze', 'Aperitif und Abendessen', 'Rezeptheft'], bring: ['Warme Kleidung für den kurzen Fußweg zur Hütte'],
       mp: 'Berghütte am Oytal', addr: 'Oytalstraße 20, 87561 Oberstdorf', setting: 'Drinnen', age: 'ab 12 Jahren',
-      pay: 'Bar oder EC-Karte vor Ort', cancel: 'Kostenlos stornieren bis 48 Stunden vor Beginn.', imgs: ['img/kochkurs.jpg'],
+      pay: 'Bar oder EC-Karte vor Ort', cancel: 'Kostenlos stornieren bis 48 Stunden vor Beginn.', imgs: ['img/kochkurs.jpg', 'img/kochkurs-2.jpg'],
       dates: [{ w: 5, k: 1, t: '17:00', te: '20:30', taken: 6 }, { w: 5, k: 2, t: '17:00', te: '20:30', taken: 2 }],
     },
     {
-      id: 'fotokurs-sonnenaufgang', type: 'exp', host: 'tobias', title: 'Fotokurs im ersten Licht', tags: ['wandern', 'kreativ'], place: 'Füssen', price: 7900, dur: 240, min: 3, max: 8, season: 'Sommersaison Mai bis September',
+      id: 'fotokurs-sonnenaufgang', geo: [47.585, 10.718], type: 'exp', host: 'tobias', title: 'Fotokurs im ersten Licht', tags: ['wandern', 'kreativ'], place: 'Füssen', price: 7900, dur: 240, min: 3, max: 8, season: 'Sommersaison Mai bis September',
       sub: 'Bergpanorama bei Sonnenaufgang fotografieren – mit Profi-Tipps zu Licht, Bildaufbau und Kamera.',
       desc: ['Wir steigen in der Dämmerung zu einem Aussichtspunkt über dem Forggensee auf (ca. 45 Minuten). Dort bauen wir Stative auf und warten gemeinsam auf das erste Licht.', 'Ich zeige dir Belichtung, Bildaufbau und den richtigen Moment – egal ob mit Spiegelreflex, Systemkamera oder Smartphone. Danach besprechen wir eure besten Bilder bei einem Kaffee.'],
       inc: ['Fotokurs mit Profi-Fotograf', 'Leih-Stativ bei Bedarf', 'Bildbesprechung mit Kaffee'], bring: ['Kamera oder Smartphone', 'Warme Jacke', 'Stirnlampe'],
@@ -173,7 +181,7 @@ window.CATALOG = {
       dates: [{ abs: '2027-05-23', t: '04:45', te: '08:45', taken: 3 }, { abs: '2027-06-20', t: '04:15', te: '08:15', taken: 0 }],
     },
     {
-      id: 'kraeuterwanderung-alpwiese', type: 'exp', host: 'annalena', title: 'Kräuterwanderung auf der Alpwiese', tags: ['natur', 'wandern'], place: 'Nesselwang', price: 2900, dur: 150, min: 4, max: 12, season: 'Sommersaison Juni bis August',
+      id: 'kraeuterwanderung-alpwiese', geo: [47.609, 10.489], type: 'exp', host: 'annalena', title: 'Kräuterwanderung auf der Alpwiese', tags: ['natur', 'familie', 'wandern'], place: 'Nesselwang', price: 2900, dur: 150, min: 4, max: 12, season: 'Sommersaison Juni bis August',
       sub: 'Wildkräuter auf der Bergwiese entdecken, bestimmen und probieren – auch für Familien.',
       desc: ['Auf einer blühenden Alpwiese oberhalb von Nesselwang lernen wir zehn Wildkräuter kennen: Wo wachsen sie, wie erkennt man sie sicher, und was kann man daraus machen?', 'Zum Abschluss machen wir auf der Decke Picknick mit Kräuterbrot, Kräuterquark und Tee. Kinder ab 6 Jahren sind herzlich willkommen und bekommen eine eigene Forscher-Karte.'],
       inc: ['Geführte Kräuterwanderung', 'Kräuter-Picknick', 'Bestimmungskarte zum Mitnehmen'], bring: ['Feste Schuhe', 'Sonnenhut'],
@@ -182,13 +190,31 @@ window.CATALOG = {
       dates: [{ abs: '2027-06-12', t: '10:00', te: '12:30', taken: 4 }, { abs: '2027-07-03', t: '10:00', te: '12:30', taken: 0 }],
     },
     {
-      id: 'yoga-sonnenaufgang', type: 'exp', host: 'verena', status: 'pending', title: 'Yoga bei Sonnenaufgang an der Hütte', tags: ['natur'], place: 'Oberstdorf', price: 3200, dur: 90, min: 4, max: 12, season: 'Sommersaison Juni bis September',
+      id: 'yoga-sonnenaufgang', geo: [47.417, 10.266], type: 'exp', host: 'verena', status: 'pending', title: 'Yoga bei Sonnenaufgang an der Hütte', tags: ['yoga', 'natur'], place: 'Oberstdorf', price: 3200, dur: 90, min: 4, max: 12, season: 'Sommersaison Juni bis September',
       sub: 'Sanftes Yoga auf der Holzterrasse einer Berghütte – während die Sonne über den Gipfeln aufgeht.',
       desc: ['Wir treffen uns im Morgengrauen auf der Terrasse einer Berghütte über Oberstdorf. Mit ruhigen Übungen, Atem und Dehnung wecken wir den Körper, während die Sonne über den Allgäuer Alpen aufgeht.', 'Geeignet für alle Level – Anfänger*innen sind herzlich willkommen. Danach gibt es Kräutertee und ein kleines Frühstück.'],
       inc: ['Yogastunde (75 Min.)', 'Matte und Decke', 'Kräutertee und kleines Frühstück'], bring: ['Bequeme, warme Kleidung'],
       mp: 'Terrasse der Schrattenwang-Hütte', addr: 'Schrattenwang, 87561 Oberstdorf', setting: 'Draußen', age: 'ab 14 Jahren',
-      pay: 'Bar vor Ort', cancel: 'Kostenlos stornieren bis 24 Stunden vor Beginn.', imgs: ['img/yoga-huette.jpg'],
+      pay: 'Bar vor Ort', cancel: 'Kostenlos stornieren bis 24 Stunden vor Beginn.', imgs: ['img/yoga-huette.jpg', 'img/yoga-wiese.jpg'],
       dates: [{ abs: '2027-06-06', t: '05:30', te: '07:00', taken: 0 }],
+    },
+    {
+      id: 'mtb-gruenten', geo: [47.5420, 10.2980], type: 'exp', host: 'kathi', title: 'Trail-Tour mit dem Mountainbike', tags: ['rad', 'wandern'], place: 'Sonthofen', price: 6500, dur: 210, min: 3, max: 8, season: 'Bikesaison Mai bis Oktober',
+      sub: 'Flowige Waldtrails rund um den Grünten – mit Fahrtechnik-Tipps für mehr Sicherheit und Spaß.',
+      desc: ['Wir starten mit einem kurzen Fahrtechnik-Check: Bremsen, Kurven, Position auf dem Rad. Danach geht es auf abwechslungsreiche Trails durch Bergwald mit Blick auf die Allgäuer Alpen.', 'Ich passe die Strecke an die Gruppe an – Einsteiger mit etwas Raderfahrung sind willkommen. E-MTBs sind ausdrücklich erlaubt, Leihräder vermittle ich auf Wunsch.'],
+      inc: ['Geführte Tour mit zertifizierter Guide', 'Fahrtechnik-Training', 'Erste-Hilfe-Set und Werkzeug'], bring: ['Eigenes MTB oder Leihrad', 'Helm (Pflicht) und Handschuhe', 'Getränk und Snack'],
+      mp: 'Parkplatz an der Grüntenlift-Talstation', addr: 'Grüntenstraße, 87544 Blaichach', setting: 'Draußen', age: 'ab 14 Jahren', level: 'Mittel · 25 km, 600 Höhenmeter',
+      pay: 'Bar oder EC-Karte vor Ort', cancel: 'Kostenlos stornieren bis 48 Stunden vor Beginn. Bei Gewitter sage ich ab – dann entstehen keine Kosten.', imgs: ['img/mtb-trail.jpg', 'img/mountainbike.jpg'],
+      dates: [{ abs: '2027-05-16', t: '09:30', te: '13:00', taken: 3 }, { abs: '2027-06-06', t: '09:30', te: '13:00', taken: 0 }],
+    },
+    {
+      id: 'musikrunde-immenstadt', geo: [47.5598, 10.2195], type: 'meet', host: 'jonas', title: 'Offene Musikrunde: Gitarre & Gesang', tags: ['gemeinschaft', 'kreativ'], place: 'Immenstadt', price: 0, dur: 120, min: 2, max: 12,
+      sub: 'Gemeinsam spielen und singen – ob Anfänger*in oder alter Hase, mit oder ohne Instrument.',
+      desc: ['Jeden Dienstag treffen wir uns im Gemeinschaftsraum des Kulturhauses. Wir spielen einfache Lieder mit vier, fünf Akkorden – Liedblätter mit Griffen liegen bereit.', 'Wer keine Gitarre hat, kann eine der Leihgitarren nehmen oder einfach mitsingen. Kein Kurs, keine Bühne – nur gemeinsam Musik machen.'],
+      inc: [], bring: ['Gern die eigene Gitarre'], own: 'Getränke zahlt jede*r selbst',
+      mp: 'Kulturhaus, Gemeinschaftsraum', addr: 'Marienplatz 3, 87509 Immenstadt', setting: 'Drinnen', age: 'ab 14 Jahren', imgs: ['img/gitarre.jpg'],
+      cancel: 'Bitte melde dich ab, wenn du nicht kommen kannst.',
+      dates: [{ w: 2, k: 0, t: '19:30', te: '21:30', taken: 5 }, { w: 2, k: 1, t: '19:30', te: '21:30', taken: 2 }],
     },
   ],
 };

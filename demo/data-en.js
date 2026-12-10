@@ -4,7 +4,8 @@ window.CATALOG_EN = {
   regions: { 'Allgäu': 'Germany', 'Bodensee': 'Germany · Austria · Switzerland', 'Tirol': 'Austria', 'Südtirol': 'Italy', 'Berner Oberland': 'Switzerland' },
   regionNames: { 'Bodensee': 'Lake Constance', 'Tirol': 'Tyrol', 'Südtirol': 'South Tyrol', 'Berner Oberland': 'Bernese Oberland' },
   featured: { 'weinabend-fuessen': 'Moment of the week', 'keramik-marktoberdorf': 'Made by hand', 'drechseln-kaufbeuren': 'True craftsmanship', 'sonnenaufgang-pfronten': 'Plan your summer' },
-  interests: { wandern: 'Hiking & mountains', genuss: 'Wine & food', kreativ: 'Arts & crafts', natur: 'Nature & herbs', gemeinschaft: 'Meet new people', huette: 'Alpine huts & snacks' },
+  interests: { wandern: 'Hiking & mountains', genuss: 'Wine & food', kreativ: 'Arts & crafts', natur: 'Nature & herbs', gemeinschaft: 'Meet new people', huette: 'Alpine huts & snacks', kochen: 'Cooking & coffee', rad: 'Cycling & biking', yoga: 'Yoga & calm', familie: 'With kids' },
+  claim: 'Experience together. Discover locally.',
   hosts: {
     stefanie: { role: 'Sommelier', scope: 'Identity, business registration and sommelier qualification (IHK) verified', langs: 'German, English', bio: 'I grew up in Füssen and worked in wine bars for ten years after my sommelier training. Today I show how well wine and Allgäu cheese go together – no jargon.' },
     johannes: { role: 'State-certified mountain guide', scope: 'Identity, business registration and mountain guide qualification verified', langs: 'German, English', bio: 'I have been exploring the Allgäu Alps for more than 15 years. Small groups matter to me – and that everyone makes it to the top.' },
@@ -15,6 +16,8 @@ window.CATALOG_EN = {
     luca: { role: 'Coffee roaster', scope: 'Identity, business registration and food hygiene verified', langs: 'German, English, Italian', bio: 'In my small roastery in Kempten’s old town I roast beans from farms I know personally. I love showing guests how easy great coffee at home can be.' },
     franz: { role: 'Chef & mountain hut host', scope: 'Identity, business registration and food hygiene verified', langs: 'German, English', bio: 'After years in Michelin-starred kitchens in South Tyrol and Munich, I now cook at our hut above Oberstdorf – with mountain cheese, herbs and flour from the region.' },
     tobias: { role: 'Landscape photographer', scope: 'Identity and business registration verified', langs: 'German, English', bio: 'For twelve years I have photographed the Allgäu mountains in the first and last light. In small groups I show how a beautiful moment becomes a great picture.' },
+    kathi: { role: 'Mountain bike guide', scope: 'Identity, business registration and guide qualification (DIMB) verified', langs: 'German, English', bio: 'I grew up in the Oberallgäu and know every trail around the Grünten. As a guide I make sure everyone gets to the bottom with a grin – beginners and experienced riders alike.' },
+    jonas: { role: 'Organises meetups in Immenstadt', langs: 'German, English', bio: 'I have played guitar for 20 years and believe music is best made together. Every Tuesday there is an open session for everyone.' },
     paula: { role: 'Organises meetups in Füssen', langs: 'German', bio: 'I moved to Füssen a year ago and love going for walks – ideally in good company.' },
     mia: { role: 'Organises meetups in Kempten', langs: 'German, English', bio: 'I love board games and meeting new people. Every Thursday there is a table for anyone who wants to join in.' },
     verena: { role: 'Yoga teacher', langs: 'German', bio: 'I have taught yoga for eight years and want to offer yoga hikes with mountain views in summer. Training: 500 hours Yoga Alliance.' },
@@ -112,6 +115,17 @@ window.CATALOG_EN = {
       desc: ['We meet at dawn on the terrace of a mountain hut above Oberstdorf. With calm movement, breath and stretching we wake up the body as the sun rises over the Allgäu Alps.', 'Suitable for all levels – beginners are very welcome. Afterwards there’s herbal tea and a light breakfast.'],
       inc: ['Yoga class (75 min)', 'Mat and blanket', 'Herbal tea and light breakfast'], bring: ['Comfortable, warm clothes'],
       mp: 'Terrace of the Schrattenwang hut', setting: 'Outdoors', age: '14+', pay: 'Cash on site', cancel: 'Free cancellation up to 24 hours before the start.', season: 'Summer season, June to September',
+    },
+    'mtb-gruenten': {
+      title: 'Mountain bike trail tour', sub: 'Flowing forest trails around the Grünten – with riding-technique tips for more safety and fun.',
+      desc: ['We start with a short technique check: braking, cornering, position on the bike. Then we ride varied trails through mountain forest with views of the Allgäu Alps.', 'I adapt the route to the group – beginners with some riding experience are welcome. E-MTBs are explicitly allowed; I can arrange rental bikes on request.'],
+      inc: ['Guided tour with a certified guide', 'Riding-technique training', 'First-aid kit and tools'], bring: ['Your own MTB or a rental bike', 'Helmet (required) and gloves', 'Drink and snack'],
+      mp: 'Car park at the Grüntenlift valley station', setting: 'Outdoors', age: '14+', level: 'Moderate · 25 km, 600 m ascent', pay: 'Cash or debit card on site', cancel: 'Free cancellation up to 48 hours before the start. In thunderstorms I cancel – at no cost to you.', season: 'Bike season, May to October',
+    },
+    'musikrunde-immenstadt': {
+      title: 'Open music session: guitar & singing', sub: 'Play and sing together – beginner or old hand, with or without an instrument.',
+      desc: ['Every Tuesday we meet in the community room of the cultural centre. We play simple songs with four or five chords – song sheets with chord charts are provided.', 'No guitar? Borrow one of ours or just sing along. No class, no stage – just making music together.'],
+      bring: ['Your own guitar, if you have one'], own: 'Everyone pays for their own drinks', mp: 'Cultural centre, community room', setting: 'Indoors', age: '14+', cancel: 'Please cancel if you can’t make it.',
     },
   },
 };

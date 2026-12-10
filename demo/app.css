@@ -1,7 +1,7 @@
 :root{
   --ink:#222222; --ink2:#6a6a6a; --ink3:#929292; --line:#e6e6e6; --soft:#f6f6f4; --bg:#ffffff;
   --brand:#17332d; --brandSoft:#e9f0ed; --sun:#f2a33a; --sunSoft:#fdf1df; --heart:#e5395a; --warn:#a15c07; --warnSoft:#fdf3e3; --ok:#1c7a4b; --okSoft:#e7f5ed; --bad:#b42318; --badSoft:#fdecea;
-  --r:14px; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --r:14px; --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif; --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --tab:calc(64px + env(safe-area-inset-bottom));
   --sat:0px; --rb:calc(48px + var(--sat));
 }
@@ -367,7 +367,9 @@ h1,h2,h3,p{margin:0}
 .toast svg.i{width:18px;height:18px;color:#7fd3a6}
 
 /* ===== Local Moments – Marke & Wow-Elemente ===== */
-.logo{display:inline-flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.7px;font-size:20px;color:var(--ink);line-height:1}
+.logo{display:inline-flex;align-items:center;gap:7px;color:var(--brand);line-height:1}
+.logo .mark{width:34px;height:17px;flex:none}
+.logo b{font-family:var(--serif);font-weight:700;font-size:21px;letter-spacing:-.3px}
 .logo i{width:11px;height:11px;border-radius:50%;background:var(--sun);box-shadow:0 0 0 4px rgba(242,163,58,.22)}
 .logo.light{color:#fff}
 .tophead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px 4px}
@@ -492,3 +494,68 @@ svg.chart{width:100%;height:auto;display:block;margin-bottom:6px}
 .cbx.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .cbx svg.i{width:14px;height:14px}
 .linkrow .r .pill{margin-right:4px}
+
+/* Intro beim Öffnen */
+.splash{position:absolute;inset:0;z-index:60;background:#0f2420;overflow:hidden;color:#fff;cursor:pointer;transition:opacity .6s ease,transform .6s ease}
+.splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.sp-img{position:absolute;inset:-2%;background:url(img/splash.jpg) 36% center/cover no-repeat;animation:spzoom 2.6s cubic-bezier(.2,.7,.2,1) both}
+@keyframes spzoom{from{transform:scale(1.18)}to{transform:scale(1.02)}}
+.sp-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.62) 0,rgba(255,255,255,.28) 30%,rgba(0,0,0,0) 48%,rgba(0,0,0,0) 70%,rgba(0,0,0,.45) 100%)}
+.sp-brand{position:absolute;left:0;right:0;top:calc(13% + var(--sat));text-align:center;color:var(--brand);animation:spin .9s .25s cubic-bezier(.2,.8,.2,1) both}
+@keyframes spin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.sp-mark .mark{width:92px;height:44px}
+.sp-name{font-family:var(--serif);font-weight:700;font-size:44px;letter-spacing:-.6px;line-height:1;margin-top:4px}
+.sp-claim{font-size:11.5px;font-weight:600;letter-spacing:2.2px;text-transform:uppercase;margin-top:12px;color:#1d3a33;animation:spin .9s .55s cubic-bezier(.2,.8,.2,1) both}
+.sp-bottom{position:absolute;left:28px;right:28px;bottom:calc(34px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:12px;animation:spin .9s .7s both}
+.sp-region{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;background:rgba(0,0,0,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:7px 13px;border-radius:20px}
+.sp-region svg.i{width:15px;height:15px}
+.sp-bar{width:84px;height:3px;border-radius:2px;background:rgba(255,255,255,.35);overflow:hidden}
+.sp-bar i{display:block;height:100%;width:100%;background:#fff;transform-origin:left;animation:spbar 2.1s linear both}
+@keyframes spbar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+/* Kategorien mit Illustrationen */
+.cats{gap:18px}
+.cat img{width:40px;height:40px;object-fit:contain;opacity:.88;transition:transform .2s,opacity .2s}
+.cat.on img{opacity:1;transform:scale(1.08)}
+.empty .eimg{width:120px;height:120px;margin:0 auto 10px}
+.avatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+/* Echte Karte */
+.maphost{position:absolute;inset:0;z-index:0}
+.lmap{position:absolute;inset:0;background:#e8ece6}
+.mapview .maptop,.mapview .mapcards,.mapview .fab{z-index:5}
+.mapcards.one .mapcard{flex-basis:100%}
+.leaflet-container{font-family:var(--font)}
+.leaflet-control-attribution{font-size:9.5px!important;background:rgba(255,255,255,.75)!important}
+.mapview .leaflet-bottom.leaflet-right{bottom:96px}
+.mapview .leaflet-control-zoom a{width:36px;height:36px;line-height:34px;font-size:20px}
+.pinwrap{background:none;border:0}
+.pinwrap .pin{position:absolute;left:0;top:0;transform:translate(-50%,-50%);cursor:pointer;transition:transform .15s}
+.pinwrap .pin:hover{transform:translate(-50%,-50%) scale(1.08)}
+.mpin{position:absolute;left:0;top:0;transform:translate(-50%,-100%);color:var(--brand);filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.mpin svg.i{width:38px;height:38px;fill:var(--sun);stroke:var(--brand);stroke-width:1.6}
+.pickmap{position:relative;height:230px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-top:6px}
+#pickhint{display:flex;align-items:center;gap:6px;margin-top:6px}
+#pickhint svg.i{width:16px;height:16px;color:var(--ok)}
+/* Gastgeber werden */
+.bhero{position:relative;height:260px;margin:-56px 0 0;overflow:hidden}
+.bhero img{width:100%;height:100%;object-fit:cover}
+.bhero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.65))}
+.bh-t{position:absolute;left:20px;right:20px;bottom:18px;color:#fff;z-index:1}
+.bh-t h1{font-size:25px;line-height:1.12;letter-spacing:-.4px;margin-top:8px}
+.lead{font-size:15.5px;line-height:1.5}
+.benefits{display:grid;gap:14px;margin-top:18px}
+.benefits>div{display:grid;grid-template-columns:28px 1fr;column-gap:12px;row-gap:2px}
+.benefits svg.i{grid-row:span 2;width:24px;height:24px;color:var(--brand);margin-top:2px}
+.benefits span{color:var(--ink2);font-size:14px}
+.howto{counter-reset:h;list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.howto li{counter-increment:h;display:grid;grid-template-columns:34px 1fr;column-gap:12px}
+.howto li::before{content:counter(h);grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center}
+.howto span{color:var(--ink2);font-size:14px}
+.faq{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;font-weight:600;cursor:pointer}
+.faq summary::-webkit-details-marker{display:none}
+.faq[open] summary svg.i{transform:rotate(180deg)}
+.faq p{color:var(--ink2);padding:0 0 14px;font-size:14px}
+.pphoto{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:14px;padding:14px;margin-bottom:16px}
+.pphoto>img,.pphoto>span{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none;background:#e3e6e2;display:flex;align-items:center;justify-content:center;color:var(--ink3)}
+.pphoto>span svg.i{width:32px;height:32px}
+.kv span:last-child{text-align:right}

@@ -8,7 +8,7 @@
   /* ---------- Zustand ---------- */
   function fresh() {
     return {
-      v: 3, lang: (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en', onb: 0, ob: 0,
+      v: 3, lang: (navigator.language || 'de').toLowerCase().startsWith('de') ? 'de' : 'en',
       me: { name: '', email: '', phone: '', home: 'Füssen', interests: [], news: false, host: null },
       mode: 'guest', hostAs: 'stefanie', tab: { guest: 'explore', host: 'today', admin: 'aover' }, stacks: {},
       favs: [], bookings: [], threads: [], occSt: {}, offerSt: {}, offerNote: {}, hostSt: {}, extraDates: {}, myOffers: [], reports: [],
@@ -122,9 +122,11 @@
   const allOffers = () => C.offers.concat(S.myOffers);
   const offer = id => allOffers().find(o => o.id === id);
   const oStatus = o => S.offerSt[o.id] || o.status || 'published';
+  const LANGS = () => [['de', L('Deutsch', 'German')], ['en', L('Englisch', 'English')], ['it', L('Italienisch', 'Italian')], ['fr', L('Französisch', 'French')], ['es', L('Spanisch', 'Spanish')]];
+  const langNames = a => (a || []).map(k => (LANGS().find(x => x[0] === k) || [k, k])[1]).join(', ');
   function meHost() {
-    const m = S.me, h = m.host || {};
-    return { id: 'me', name: m.name || L('Du', 'You'), first: (m.name || L('Du', 'You')).split(' ')[0], role: h.role || L('Gastgeber*in', 'Host'), place: h.place || m.home, since: '2026', status: h.status || 'none', bio: h.bio || '', langs: L('Deutsch', 'German'), type: h.type, docs: h.docs || [], scope: L('Identität und Nachweise geprüft', 'Identity and documents verified') };
+    const m = S.me, h = m.host || {}, full = [h.first, h.last].filter(Boolean).join(' ') || m.name || L('Du', 'You');
+    return Object.assign({}, h, { id: 'me', name: full, first: h.first || full.split(' ')[0], role: h.role || L('Gastgeber*in', 'Host'), place: h.place || m.home, since: '2026', status: h.status || 'none', bio: h.bio || '', langs: langNames(h.langs) || L('Deutsch', 'German'), docs: h.docs || {}, scope: L('Identität und Nachweise geprüft', 'Identity and documents verified') });
   }
   function host(id) {
     if (id === 'me') return meHost();
@@ -198,10 +200,11 @@
 
   /* ---------- Suche & Kategorien ---------- */
   const CATS = () => [
-    { id: 'foryou', l: L('Für dich', 'For you'), i: 'sparkles' }, { id: 'week', l: L('Diese Woche', 'This week'), i: 'calendar-days' },
-    { id: 'genuss', l: L('Genuss', 'Food & wine'), i: 'wine' }, { id: 'wandern', l: L('Wandern', 'Hiking'), i: 'mountain' },
-    { id: 'kreativ', l: L('Kreativ', 'Crafts'), i: 'palette' }, { id: 'natur', l: L('Kräuter', 'Herbs'), i: 'sprout' },
-    { id: 'huette', l: L('Alpe', 'Alpine'), i: 'utensils' }, { id: 'free', l: L('Kostenlos', 'Free'), i: 'hand-heart' },
+    { id: 'foryou', l: L('Für dich', 'For you'), p: 'search' }, { id: 'week', l: L('Diese Woche', 'This week'), p: 'calendar' },
+    { id: 'genuss', l: L('Genuss', 'Food & wine'), p: 'wine' }, { id: 'wandern', l: L('Wandern', 'Hiking'), p: 'hiking' },
+    { id: 'rad', l: L('Rad', 'Biking'), p: 'biking' }, { id: 'kreativ', l: L('Kreativ', 'Crafts'), p: 'creative' },
+    { id: 'kochen', l: L('Kochen', 'Cooking'), p: 'cooking' }, { id: 'yoga', l: L('Yoga', 'Yoga'), p: 'yoga' },
+    { id: 'familie', l: L('Familie', 'Family'), p: 'family' }, { id: 'free', l: L('Gemeinsam', 'Together'), p: 'community' },
   ];
   const interest = id => C.interests.find(i => i.id === id);
   const intLabel = i => (en() && EN.interests && EN.interests[i.id]) || i.label;
@@ -258,12 +261,94 @@
     return Object.keys(C.places).map(n => { const [x, y] = proj(n); const nx = n === 'Schwangau' ? 34 : 0; return `<span class="town ${n === hi ? 'hi' : ''}" style="left:calc(${x}% + ${nx}px);top:${y}%">${n}</span>`; }).join('');
   }
 
+  /* ---------- Echte Karte (Leaflet, OpenStreetMap-Daten) ---------- */
+  const LF = () => window.L;
+  const hasL = () => typeof window.L !== 'undefined' && !!C.map;
+  const geoOf = o => o.geo || C.places[o.place] || [47.6, 10.5];
+  const MAPS = {}, DRAW = {};
+  function getMap(kind) {
+    if (MAPS[kind]) return MAPS[kind];
+    const el = document.createElement('div'); el.className = 'lmap'; el.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0';
+    const still = kind === 'detail';
+    const map = LF().map(el, { zoomControl: false, attributionControl: true, dragging: !still, scrollWheelZoom: !still, touchZoom: !still, doubleClickZoom: !still, boxZoom: !still, keyboard: !still, tap: false });
+    LF().tileLayer(C.map.tiles, { attribution: C.map.attr.replace('-Mitwirkende', L('-Mitwirkende', ' contributors')), maxZoom: 19 }).addTo(map);
+    map.attributionControl.setPrefix(false);
+    if (!still) LF().control.zoom({ position: 'bottomright' }).addTo(map);
+    return (MAPS[kind] = { el, map, layer: LF().layerGroup().addTo(map), sig: null });
+  }
+  function mountMaps() {
+    if (!hasL()) return;
+    $app.querySelectorAll('[data-map]').forEach(hostEl => {
+      const kind = hostEl.dataset.map, m = getMap(kind);
+      hostEl.appendChild(m.el); m.map.invalidateSize(false);
+      try { DRAW[kind](m, hostEl.dataset); } catch (e) { /* Karte bleibt leer */ }
+    });
+  }
+  const pinIcon = (html, cls) => LF().divIcon({ className: 'pinwrap', html: `<span class="pin ${cls || ''}">${html}</span>`, iconSize: null });
+  const dotIcon = () => LF().divIcon({ className: 'pinwrap', html: `<span class="mpin">${ic('map-pin')}</span>`, iconSize: null });
+  const mapList = () => (S.q ? visibleOffers().filter(o => matchQ(o, S.q)) : results());
+  const priceTag = o => (o.price ? eur(o.price) : L('Kostenlos', 'Free'));
+  DRAW.explore = m => {
+    const list = mapList(), sig = list.map(o => o.id).join();
+    if (!m.init) {
+      m.init = true;
+      m.map.on('zoomend', () => DRAW.pins(m));
+      m.map.on('click', () => { if (S.mapSel) { S.mapSel = null; render(); } });
+    }
+    if (m.sig !== sig) { m.sig = sig; if (list.length) m.map.fitBounds(LF().latLngBounds(list.map(geoOf)), { padding: [50, 50], maxZoom: 12 }); else m.map.setView([47.62, 10.5], 9); }
+    DRAW.pins(m);
+  };
+  DRAW.pins = m => {
+    m.layer.clearLayers();
+    const map = m.map, list = mapList(), z = map.getZoom(), R = 70;
+    // Pins, die sich auf dem Bildschirm überlappen würden, werden zusammengefasst (Abstand in Pixeln).
+    const groups = [];
+    list.forEach(o => {
+      const pt = map.latLngToLayerPoint(geoOf(o));
+      const g = groups.find(g => Math.abs(g.pt.x - pt.x) < R && Math.abs(g.pt.y - pt.y) < R * 0.5);
+      if (g) { g.l.push(o); g.pts.push(pt); } else groups.push({ pt, pts: [pt], l: [o] });
+    });
+    groups.forEach(g => {
+      const l = g.l, one = l.length === 1, on = l.some(o => o.id === S.mapSel);
+      const ll = one ? geoOf(l[0]) : LF().latLngBounds(l.map(geoOf)).getCenter();
+      const mk = LF().marker(ll, { icon: pinIcon(one ? priceTag(l[0]) : offersN(l.length), on ? 'on' : ''), riseOnHover: true, zIndexOffset: on ? 500 : 0 }).addTo(m.layer);
+      mk.on('click', e => {
+        LF().DomEvent.stopPropagation(e);
+        if (one) { S.mapSel = l[0].id; render(); return; }
+        const bb = LF().latLngBounds(l.map(geoOf));
+        if (z >= 15 || bb.getNorthEast().distanceTo(bb.getSouthWest()) < 30) { S.mapSel = l[0].id; render(); }
+        else { const fz = Math.min(map.getBoundsZoom(bb.pad(0.6)), 17); map.setView(bb.getCenter(), Math.max(fz, z + 2)); }
+      });
+    });
+  };
+  DRAW.detail = (m, d) => {
+    const o = offer(d.id); if (!o) return;
+    m.layer.clearLayers(); m.map.setView(geoOf(o), 13, { animate: false });
+    LF().marker(geoOf(o), { icon: dotIcon(), interactive: false }).addTo(m.layer);
+  };
+  DRAW.pick = m => {
+    const w = S.wiz; if (!w) return;
+    const center = w.geo || C.places[w.place];
+    if (!m.init) {
+      m.init = true;
+      m.map.on('click', e => { if (!S.wiz) return; S.wiz.geo = [+e.latlng.lat.toFixed(5), +e.latlng.lng.toFixed(5)]; save(); DRAW.pick(m); });
+    }
+    if (m.place !== w.place || !w.geo) { m.map.setView(center, w.geo ? 15 : 13, { animate: false }); m.place = w.place; }
+    m.layer.clearLayers();
+    const mk = LF().marker(center, { icon: dotIcon(), draggable: true }).addTo(m.layer);
+    mk.on('dragend', () => { const ll = mk.getLatLng(); S.wiz.geo = [+ll.lat.toFixed(5), +ll.lng.toFixed(5)]; save(); DRAW.pick(m); });
+    const hint = $app.querySelector('#pickhint');
+    if (hint) hint.innerHTML = w.geo ? `${ic('circle-check')} ${L('Treffpunkt gesetzt – du kannst die Markierung noch verschieben.', 'Meeting point set – you can still move the marker.')}` : L('Tippe auf die Karte oder ziehe die Markierung an den genauen Treffpunkt.', 'Tap the map or drag the marker to the exact meeting point.');
+  };
+
   /* ---------- Bausteine ---------- */
-  const logo = cls => `<span class="logo ${cls || ''}"><i></i>local moments<em>Beta</em></span>`;
+  const MARK = '<svg class="mark" viewBox="0 0 64 30" aria-hidden="true"><path d="M3 23 L21 5 L29 13 L37 4 L61 23" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 9.5 L21 12 L24.5 9 M33.5 8 L37 10.5 L40.5 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 27 Q32 19 51 27" fill="none" stroke="#7cae4f" stroke-width="3.2" stroke-linecap="round"/></svg>';
+  const logo = cls => `<span class="logo ${cls || ''}">${MARK}<b>Local Moments</b><em>Beta</em></span>`;
+  const claim = () => (en() && EN.claim) || C.brand.claim;
   const greeting = () => { const h = new Date().getHours(); return h < 11 ? L('Guten Morgen', 'Good morning') : h < 18 ? L('Hallo', 'Hello') : L('Guten Abend', 'Good evening'); };
   const topbar = (title, right, line) => `<div class="topbar ${line ? 'line' : ''}"><button class="iconbtn" data-a="back" aria-label="${L('Zurück', 'Back')}">${ic('chevron-left')}</button><div class="t">${esc(title || '')}</div>${right || '<span class="spacer"></span>'}</div>`;
-  const empty = (icon, t, p, btn) => `<div class="empty"><div class="ei">${ic(icon)}</div><h2>${t}</h2><p>${p}</p>${btn || ''}</div>`;
-  const avatar = (h, cls) => `<div class="avatar ${cls || ''} ${h.id === 'me' ? 'c2' : h.status === 'community' ? 'c1' : ''}">${initial(h.first || h.name)}${h.status === 'approved' ? `<span class="chk">${ic('check')}</span>` : ''}</div>`;
+  const empty = (icon, t, p, btn) => `<div class="empty">${icon[0] === '@' ? `<img class="eimg" src="img/ic/${icon.slice(1)}.png" alt="">` : `<div class="ei">${ic(icon)}</div>`}<h2>${t}</h2><p>${p}</p>${btn || ''}</div>`;
+  const avatar = (h, cls) => `<div class="avatar ${cls || ''} ${h.id === 'me' ? 'c2' : h.status === 'community' ? 'c1' : ''}">${h.photo && src(h.photo) ? `<img src="${src(h.photo)}" alt="">` : initial(h.first || h.name)}${h.status === 'approved' ? `<span class="chk">${ic('check')}</span>` : ''}</div>`;
   function field(label, bind, val, o) {
     o = o || {};
     const err = o.err ? `<span class="e">${o.err}</span>` : '';
@@ -306,14 +391,14 @@
       <div class="searchwrap"><button class="searchpill" data-a="search">${ic('search')}
       <div class="grow"><div class="s1">${q ? L('Deine Suche', 'Your search') : L('Was möchtest du erleben?', 'What would you like to do?')}</div><div class="s2">${q ? esc(qSummary(q)) : L('Überall · Jederzeit · Personen', 'Anywhere · Any time · Guests')}</div></div>
       <span class="filt" ${q ? `data-a="clearQ" aria-label="${L('Suche löschen', 'Clear search')}"` : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>
-      ${q ? '<div style="height:12px"></div>' : `<div class="cats">${CATS().map(c => `<button class="cat ${S.cat === c.id ? 'on' : ''}" data-a="cat" data-id="${c.id}">${ic(c.i)}${c.l}</button>`).join('')}</div>`}</div>`;
+      ${q ? '<div style="height:12px"></div>' : `<div class="cats">${CATS().map(c => `<button class="cat ${S.cat === c.id ? 'on' : ''}" data-a="cat" data-id="${c.id}"><img src="img/ic/${c.p}.png" alt="">${c.l}</button>`).join('')}</div>`}</div>`;
     if (!q && S.cat === 'foryou') h += forYou();
     else {
       const list = results();
       const label = q ? L('Ergebnisse', 'Results') : CATS().find(c => c.id === S.cat).l;
       h += `<div class="pad" style="padding-top:18px"><div class="muted small">${offersN(list.length)} · ${esc(label)}</div></div>`;
       h += list.length ? `<div class="list">${list.map(o => card(o)).join('')}</div>`
-        : empty('search', L('Nichts gefunden', 'Nothing found'), L('Probiere einen anderen Zeitraum oder Ort.', 'Try a different date or place.'), `<button class="btn out" data-a="clearQ">${L('Suche zurücksetzen', 'Reset search')}</button>`);
+        : empty('@search', L('Nichts gefunden', 'Nothing found'), L('Probiere einen anderen Zeitraum oder Ort.', 'Try a different date or place.'), `<button class="btn out" data-a="clearQ">${L('Suche zurücksetzen', 'Reset search')}</button>`);
     }
     h += '<div style="height:80px"></div>';
     return { h, after: `<button class="fab" data-a="go" data-v="map">${ic('map')} ${L('Karte', 'Map')}</button>` };
@@ -354,26 +439,16 @@
   }
 
   V.map = () => {
-    const list = S.q ? visibleOffers().filter(o => matchQ(o, S.q)) : results();
-    const byPlace = {};
-    list.forEach(o => (byPlace[o.place] = byPlace[o.place] || []).push(o));
-    const NUDGE = { Schwangau: [10, 52] };
-    const selP = byPlace[S.mapSel] ? S.mapSel : null;
-    let pins = '';
-    Object.keys(byPlace).forEach(p => {
-      const [x, y] = proj(p), [dx, dy] = NUDGE[p] || [0, 0], l = byPlace[p];
-      const lab = l.length === 1 ? (l[0].price ? eur(l[0].price) : L('Kostenlos', 'Free')) : offersN(l.length);
-      pins += `<button class="pin ${selP === p ? 'on' : ''}" style="left:calc(${x}% + ${dx}px);top:calc(${y}% - ${20 - dy}px)" data-a="mapSel" data-id="${esc(p)}">${lab}</button>`;
-    });
-    const sel = selP ? byPlace[selP] : [];
+    const list = mapList(), sel = S.mapSel && list.find(o => o.id === S.mapSel);
     const mc = o => { const n = nextOcc(o); return `<div class="mapcard" data-a="open" data-id="${o.id}" role="button">${thumb(o)}<div class="grow"><b>${esc(T(o, 'title'))}</b><div class="muted small">${esc(o.place)} · ${n ? when(n) : L('keine Termine', 'no dates')}</div><div class="small" style="margin-top:6px">${priceLine(o)}</div></div></div>`; };
-    const h = `<div class="mapview">${mapSvg()}${townLabels()}${pins}
+    const base = hasL() ? '<div class="maphost" data-map="explore"></div>'
+      : `${mapSvg()}${townLabels()}<div class="mapcards">${list.map(mc).join('')}</div>`;
+    const h = `<div class="mapview">${base}
       <div class="maptop"><button class="iconbtn float" data-a="back" aria-label="${L('Zurück', 'Back')}">${ic('arrow-left')}</button>
-        <button class="searchpill" data-a="search"><div class="grow"><div class="s1">${offersN(list.length)}</div><div class="s2">${S.q ? esc(qSummary(S.q)) : `${esc(RG().name)} · ${L('Ort antippen', 'tap a town')}`}</div></div></button></div>
-      ${sel.length ? `<div class="mapcards">${sel.map(mc).join('')}</div>` : `<button class="fab" data-a="back">${ic('list')} ${L('Liste', 'List')}</button>`}</div>`;
+        <button class="searchpill" data-a="search"><div class="grow"><div class="s1">${offersN(list.length)}</div><div class="s2">${S.q ? esc(qSummary(S.q)) : `${esc(RG().name)} · ${L('Preis antippen', 'tap a price')}`}</div></div></button></div>
+      ${sel ? `<div class="mapcards one">${mc(sel)}</div>` : hasL() ? `<button class="fab" data-a="back">${ic('list')} ${L('Liste', 'List')}</button>` : ''}</div>`;
     return { h, root: true };
   };
-
   V.offer = p => {
     const o = offer(p.id); if (!o) return topbar('') + empty('circle-alert', L('Angebot nicht gefunden', 'Experience not found'), '');
     const h = host(o.host), fav = S.favs.includes(o.id), vis = visible(o), list = occs(o);
@@ -413,7 +488,7 @@
       return `<button class="dc ${x.key === selKey ? 'on' : ''} ${x.cancelled || (x.free === 0 && !x.mine.length) ? 'off' : ''}" data-a="selOcc" data-id="${o.id}" data-key="${esc(x.key)}"><div class="d">${rel(x.d)}</div><div class="tm">${timeRange(x)}</div><div class="s">${st}</div></button>`;
     }).join('')}</div>` : `<p class="muted">${L('Zurzeit sind keine Termine geplant.', 'No dates are planned right now.')}</p>`;
     html += `<div class="hr"></div><h2 class="sec-t">${L('Treffpunkt', 'Meeting point')}</h2>
-      <div class="mapbox">${mapSvg(o.place)}${townLabels(o.place)}</div>
+      <div class="mapbox">${hasL() ? `<div class="maphost" data-map="detail" data-id="${o.id}"></div>` : mapSvg(o.place) + townLabels(o.place)}</div>
       <p style="margin-top:12px"><b>${esc(T(o, 'mp'))}</b><br><span class="muted">${esc(o.addr)}</span></p>
       <p style="margin-top:8px"><a class="u" href="${mapsUrl(o.addr)}" target="_blank" rel="noopener">${L('In Google Maps öffnen', 'Open in Google Maps')}</a></p>
       <div class="hr"></div><h2 class="sec-t">${L('Gut zu wissen', 'Good to know')}</h2>`;
@@ -497,7 +572,7 @@
     const list = S.favs.map(offer).filter(Boolean);
     return `<div class="pagehead"><h1 class="h1">${L('Merkliste', 'Saved')}</h1></div>` + (list.length
       ? `<div class="favgrid">${list.map(o => card(o)).join('')}</div>`
-      : empty('heart', L('Noch nichts gemerkt', 'Nothing saved yet'), L('Tippe beim Stöbern auf das Herz – so findest du Erlebnisse hier wieder.', 'Tap the heart while browsing to save experiences here.'), `<button class="btn" data-a="home">${L('Erlebnisse entdecken', 'Explore experiences')}</button>`));
+      : empty('@heart', L('Noch nichts gemerkt', 'Nothing saved yet'), L('Tippe beim Stöbern auf das Herz – so findest du Erlebnisse hier wieder.', 'Tap the heart while browsing to save experiences here.'), `<button class="btn" data-a="home">${L('Erlebnisse entdecken', 'Explore experiences')}</button>`));
   };
 
   V.trips = () => {
@@ -505,7 +580,7 @@
     const list = S.tripSeg === 'up' ? up : other;
     const h = `<div class="pagehead"><h1 class="h1">${L('Buchungen', 'Bookings')}</h1></div>
       <div class="seg"><button class="${S.tripSeg === 'up' ? 'on' : ''}" data-a="tripSeg" data-s="up">${L('Bevorstehend', 'Upcoming')}${up.length ? ` (${up.length})` : ''}</button><button class="${S.tripSeg === 'past' ? 'on' : ''}" data-a="tripSeg" data-s="past">${L('Vergangen & storniert', 'Past & cancelled')}</button></div>`;
-    if (!list.length) return h + (S.tripSeg === 'up' ? empty('calendar-check', L('Noch nichts geplant', 'Nothing planned yet'), L('Wenn du ein Erlebnis reservierst oder dich zu einem Treffen anmeldest, siehst du es sofort hier.', 'When you reserve an experience or join a meetup, it shows up here right away.'), `<button class="btn" data-a="home">${L('Jetzt entdecken', 'Explore now')}</button>`) : empty('calendar', L('Keine Einträge', 'Nothing here'), L('Hier erscheinen vergangene und stornierte Buchungen.', 'Past and cancelled bookings appear here.')));
+    if (!list.length) return h + (S.tripSeg === 'up' ? empty('@ticket', L('Noch nichts geplant', 'Nothing planned yet'), L('Wenn du ein Erlebnis reservierst oder dich zu einem Treffen anmeldest, siehst du es sofort hier.', 'When you reserve an experience or join a meetup, it shows up here right away.'), `<button class="btn" data-a="home">${L('Jetzt entdecken', 'Explore now')}</button>`) : empty('calendar', L('Keine Einträge', 'Nothing here'), L('Hier erscheinen vergangene und stornierte Buchungen.', 'Past and cancelled bookings appear here.')));
     return h + `<div class="pad">${list.map(b => {
       const x = occByKey(b.occ); if (!x) return '';
       const st = bStatus(b);
@@ -556,7 +631,7 @@
   V.inbox = () => {
     const list = guestThreads();
     return `<div class="pagehead"><h1 class="h1">${L('Nachrichten', 'Messages')}</h1></div>` + (list.length ? threadList(list, 'guest')
-      : empty('message-square', L('Noch keine Nachrichten', 'No messages yet'), L('Nach einer Buchung kannst du hier direkt mit der Gastgeberin oder dem Gastgeber schreiben.', 'After booking you can message your host directly here.')));
+      : empty('@chat', L('Noch keine Nachrichten', 'No messages yet'), L('Nach einer Buchung kannst du hier direkt mit der Gastgeberin oder dem Gastgeber schreiben.', 'After booking you can message your host directly here.')));
   };
   V.thread = p => {
     const t = S.threads.find(x => x.id === p.id); if (!t) return topbar('') + empty('message-square', L('Unterhaltung nicht gefunden', 'Conversation not found'), '');
@@ -624,36 +699,87 @@
     <div class="info" style="margin-top:8px">${ic('info')}<div>${L('Beta-Version: Angebote, Gastgeber und Fotos sind Beispiele. Zahlungen und E-Mail-Versand sind noch nicht angebunden; Daten bleiben auf diesem Gerät.', 'Beta version: listings, hosts and photos are examples. Payments and emails are not connected yet; data stays on this device.')}</div></div></div>`;
 
   /* ----- Gastgeber werden ----- */
+  const TYPES = () => [['gewerblich', L('Gewerblich', 'Registered business'), L('Mit Gewerbeanmeldung, z. B. Handwerksbetrieb, Hotel, Gastronomie', 'With business registration, e.g. craft business, hotel, restaurant')], ['freiberuflich', L('Freiberuflich', 'Freelance'), L('z. B. Kursleitung, Bergführung, Fotografie', 'e.g. instructor, mountain guide, photographer')], ['verein', L('Verein', 'Association'), L('Gemeinnützige oder ehrenamtliche Angebote', 'Non-profit or volunteer activities')], ['privat', L('Privatperson', 'Private person'), L('Nur kostenlose, nicht kommerzielle Treffen', 'Free, non-commercial meetups only')]];
+  const FREQ = () => [['', L('Bitte wählen', 'Please choose')], ['once', L('Einmalig oder selten', 'Once or rarely')], ['month', L('Etwa einmal im Monat', 'About once a month')], ['week', L('Wöchentlich', 'Weekly')], ['more', L('Mehrmals pro Woche', 'Several times a week')], ['season', L('Saisonal (z. B. nur im Sommer)', 'Seasonal (e.g. summer only)')]];
+  const VAT = () => [['', L('Bitte wählen', 'Please choose')], ['klein', L('Kleinunternehmer*in (§ 19 UStG)', 'Small business (VAT-exempt)')], ['regel', L('Umsatzsteuerpflichtig', 'VAT-registered')], ['offen', L('Weiß ich noch nicht', 'Not sure yet')]];
+  const DOCS = b => {
+    const food = (b.tags || []).some(t => ['genuss', 'kochen', 'huette'].includes(t));
+    const l = [['id', L('Identitätsnachweis', 'Proof of identity'), L('Personalausweis oder Reisepass', 'ID card or passport'), true]];
+    if (b.type !== 'privat') l.push(['biz', b.type === 'verein' ? L('Vereinsregisterauszug', 'Register of associations extract') : b.type === 'freiberuflich' ? L('Nachweis der Freiberuflichkeit', 'Proof of freelance status') : L('Gewerbeanmeldung', 'Business registration'), b.type === 'freiberuflich' ? L('z. B. Steuernummer-Mitteilung des Finanzamts', 'e.g. tax office registration letter') : L('Kopie oder Foto genügt', 'A copy or photo is enough'), true]);
+    l.push(['ins', L('Haftpflichtversicherung', 'Liability insurance'), L('Empfohlen – schützt dich und deine Gäste', 'Recommended – protects you and your guests'), false]);
+    l.push(['qual', L('Qualifikation / Zertifikat', 'Qualification / certificate'), L('z. B. Meisterbrief, Trainerlizenz, Bergführer-Ausweis', 'e.g. master craftsman, trainer licence, guide card'), false]);
+    if (food) l.push(['hyg', L('Belehrung Lebensmittelhygiene', 'Food hygiene certificate'), L('Für Angebote mit Essen und Getränken (§ 43 IfSG)', 'For experiences with food and drinks'), false]);
+    return l;
+  };
   V.become = () => {
-    const b = S.bh, e = b.err || {}, steps = 4;
-    const types = [['gewerblich', L('Gewerblich', 'Registered business'), L('Mit Gewerbeanmeldung', 'With business registration')], ['freiberuflich', L('Freiberuflich', 'Freelance'), L('z. B. Kursleitung, Bergführung', 'e.g. instructor, mountain guide')], ['verein', L('Verein', 'Association'), L('Gemeinnützige Angebote', 'Non-profit activities')], ['privat', L('Privat', 'Private'), L('Nur kostenlose Treffen', 'Free meetups only')]];
+    const b = S.bh, e = b.err || {}, steps = 5;
+    if (b.step === 0) return `${topbar('', `<button class="iconbtn" data-a="back" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button>`)}
+      <div class="bhero"><img src="img/drechseln.jpg" alt=""><div class="bh-t"><span class="kick"><i></i>${L('Für Gastgeber*innen', 'For hosts')}</span><h1>${L('Teile, was du kannst – mit Gästen aus aller Welt.', 'Share what you love – with guests from around the world.')}</h1></div></div>
+      <div class="pad" style="padding-top:22px">
+        <p class="lead">${L('Ob Handwerk, Kurs, Tour oder Genuss: Auf Local Moments finden Urlauber*innen und Einheimische dein Angebot und reservieren in Sekunden. Du behältst die volle Kontrolle über Termine, Preise und Gruppengröße.', 'Crafts, classes, tours or food: on Local Moments, visitors and locals find your experience and reserve in seconds. You stay in full control of dates, prices and group size.')}</p>
+        <div class="benefits">
+          <div>${ic('wallet')}<b>${L('Keine Provision in der Startphase', 'No commission during launch')}</b><span>${L('Gäste zahlen direkt bei dir – bar, per Karte oder Überweisung. Über künftige Konditionen informieren wir dich rechtzeitig vorher.', 'Guests pay you directly – cash, card or transfer. We’ll inform you well in advance about any future terms.')}</span></div>
+          <div>${ic('users')}<b>${L('Neue Gäste aus der Region', 'New guests from the region')}</b><span>${L('Hotels und Gastgeber empfehlen Local Moments ihren Urlaubsgästen.', 'Hotels and hosts recommend Local Moments to their visitors.')}</span></div>
+          <div>${ic('calendar-days')}<b>${L('Alles in einer App', 'Everything in one app')}</b><span>${L('Termine, Teilnehmerlisten, Mindestteilnehmerzahl und Nachrichten an einem Ort.', 'Dates, participant lists, minimum group sizes and messages in one place.')}</span></div>
+          <div>${ic('shield-check')}<b>${L('Geprüfte Gemeinschaft', 'A verified community')}</b><span>${L('Jede*r Gastgeber*in und jedes Angebot wird vor der Veröffentlichung geprüft.', 'Every host and every listing is reviewed before going live.')}</span></div>
+        </div>
+        <h2 class="sec-t" style="margin-top:26px">${L('So funktioniert’s', 'How it works')}</h2>
+        <ol class="howto"><li><b>${L('Bewerben', 'Apply')}</b><span>${L('Angaben zu dir, deinem Angebot und deiner Tätigkeit – dauert etwa 10 Minuten.', 'Details about you, your experience and your business – takes about 10 minutes.')}</span></li><li><b>${L('Prüfung', 'Review')}</b><span>${L('Wir prüfen deine Nachweise, meist innerhalb von 3 Werktagen, und melden uns per Nachricht.', 'We check your documents, usually within 3 working days, and reply by message.')}</span></li><li><b>${L('Angebot anlegen', 'Create listings')}</b><span>${L('Fotos, Beschreibung, Preis und Termine eintragen – nach kurzer Prüfung bist du online.', 'Add photos, description, price and dates – after a short review you’re live.')}</span></li></ol>
+        <h2 class="sec-t" style="margin-top:26px">${L('Das brauchst du', 'What you need')}</h2>
+        <ul class="bul"><li>${ic('check')}${L('Personalausweis oder Reisepass', 'ID card or passport')}</li><li>${ic('check')}${L('Für bezahlte Angebote: Gewerbeanmeldung oder Nachweis der Freiberuflichkeit', 'For paid experiences: business registration or proof of freelance status')}</li><li>${ic('check')}${L('Empfohlen: Haftpflichtversicherung und ggf. Qualifikationsnachweise', 'Recommended: liability insurance and relevant qualifications')}</li><li>${ic('check')}${L('Ein paar gute Fotos – zur Not helfen unsere Beispielbilder', 'A few good photos – our example images help if needed')}</li></ul>
+        <h2 class="sec-t" style="margin-top:26px">${L('Häufige Fragen', 'FAQ')}</h2>
+        ${[[L('Was kostet mich das?', 'What does it cost?'), L('In der Startphase nichts – keine Grundgebühr, keine Provision. Über künftige Konditionen informieren wir dich rechtzeitig vorher, und du entscheidest dann, ob du bleibst.', 'Nothing during launch – no fees, no commission. We’ll tell you about future terms well in advance, and you decide whether to stay.')],
+          [L('Wie bekomme ich mein Geld?', 'How do I get paid?'), L('Direkt von deinen Gästen vor Ort. Über die Plattform wird keine Zahlung abgewickelt.', 'Directly from your guests on site. No payments are processed through the platform.')],
+          [L('Wer legt Preise und Stornobedingungen fest?', 'Who sets prices and cancellation terms?'), L('Du. Du bestimmst Preis, Gruppengröße, Mindestteilnehmerzahl und bis wann Gäste kostenlos stornieren können.', 'You do. You set the price, group size, minimum participants and free-cancellation window.')],
+          [L('Brauche ich ein Gewerbe?', 'Do I need a registered business?'), L('Für bezahlte Angebote ja – oder eine freiberufliche Tätigkeit. Privatpersonen können kostenlose, nicht kommerzielle Treffen anbieten.', 'For paid experiences, yes – or freelance status. Private persons can offer free, non-commercial meetups.')],
+          [L('Wer ist für Versicherung und Steuern zuständig?', 'Who handles insurance and taxes?'), L('Du als Veranstalter*in. Wir empfehlen eine Haftpflichtversicherung und bei Fragen zur Umsatzsteuer eine Steuerberatung.', 'You, as the organiser. We recommend liability insurance and tax advice for VAT questions.')],
+          [L('Kann ich jederzeit pausieren?', 'Can I pause any time?'), L('Ja. Angebote lassen sich mit einem Tipp pausieren oder wieder online stellen.', 'Yes. Listings can be paused or put back online with one tap.')]].map(([q, a]) => `<details class="faq"><summary>${q}${ic('chevron-down')}</summary><p>${a}</p></details>`).join('')}
+        <div class="sp24"></div></div>
+      <div class="footbar"><span class="small muted grow">${L('ca. 10 Minuten · kostenlos', 'approx. 10 minutes · free')}</span><button class="btn" data-a="bhStep" data-d="1">${L('Bewerbung starten', 'Start application')}</button></div>`;
     let body = '';
-    if (b.step === 1) body = `<h1 class="h2">${L('Erzähl uns von dir', 'Tell us about yourself')}</h1><p class="muted" style="margin:6px 0 20px">${L('Das sehen Gäste später auf deinem Profil.', 'Guests will see this on your profile.')}</p>
-      ${field(L('Dein Name', 'Your name'), 'bh.name', b.name, { err: e.name })}
-      ${field(L('Was bietest du an?', 'What do you offer?'), 'bh.role', b.role, { ph: L('z. B. Imkerin, Bergführer, Töpferin', 'e.g. beekeeper, mountain guide, potter'), err: e.role })}
-      ${field(L('Ort', 'Town'), 'bh.place', b.place, { opts: Object.keys(C.places) })}
-      ${field(L('Kurz über dich', 'About you'), 'bh.bio', b.bio, { area: true, ph: L('Was machst du, und was erwarten Gäste bei dir?', 'What do you do, and what can guests expect?'), max: 600, err: e.bio })}`;
-    if (b.step === 2) body = `<h1 class="h2">${L('Wie bietest du an?', 'How do you operate?')}</h1><p class="muted" style="margin:6px 0 16px">${L('Davon hängt ab, welche Nachweise wir brauchen.', 'This determines which documents we need.')}</p>
-      ${types.map(([v, l, s]) => `<button class="radio ${b.type === v ? 'on' : ''}" data-a="bhType" data-v="${v}"><span><b>${l}</b><br><span class="small muted">${s}</span></span><span class="o"></span></button>`).join('')}
-      <div class="sp16"></div><div class="info">${ic('info')}<div>${L('Für bezahlte Erlebnisse brauchen wir einen Gewerbe- oder Freiberufsnachweis. Private Treffen müssen kostenlos sein.', 'For paid experiences we need proof of business or freelance status. Private meetups must be free.')}</div></div>`;
-    if (b.step === 3) {
-      const docs = b.type === 'privat' ? [['id', L('Identitätsnachweis', 'Proof of identity')]] : [['id', L('Identitätsnachweis', 'Proof of identity')], ['biz', b.type === 'verein' ? L('Vereinsregisterauszug', 'Register of associations extract') : b.type === 'freiberuflich' ? L('Nachweis der Freiberuflichkeit', 'Proof of freelance status') : L('Gewerbeanmeldung', 'Business registration')]];
-      body = `<h1 class="h2">${L('Nachweise', 'Documents')}</h1><p class="muted" style="margin:6px 0 16px">${L('Damit Gäste sicher sein können, prüfen wir jede Bewerbung.', 'To keep guests safe, we review every application.')}</p>
-        ${docs.map(([k, l]) => `<div class="doc">${ic('file-text')}<div class="grow"><b>${l}</b><div class="small muted">${b.docs[k] ? esc(b.docs[k]) : L('Noch keine Datei', 'No file yet')}</div></div>${b.docs[k] ? `<span class="pill ok">${ic('check')} ${L('Gewählt', 'Added')}</span>` : ''}</div>
-          <div class="row" style="padding:10px 0 4px"><label class="btn sm out filebtn">${ic('upload')} ${L('Datei wählen', 'Choose file')}<input type="file" data-doc="${k}" accept=".pdf,image/*"></label><label class="btn sm ghost filebtn">${ic('image')} ${L('Foto aufnehmen', 'Take photo')}<input type="file" data-doc="${k}" accept="image/*" capture="environment"></label></div>`).join('')}
-        ${e.docs ? `<p class="small" style="color:var(--bad);margin-top:8px">${e.docs}</p>` : ''}`;
-    }
-    if (b.step === 4) body = `<h1 class="h2">${L('Prüfen & absenden', 'Review & submit')}</h1><div class="sp16"></div>
-      <div class="box"><div class="row">${avatar({ first: b.name, id: 'me' })}<div><b>${esc(b.name)}</b><div class="muted small">${esc(b.role)} · ${esc(b.place)}</div></div></div><p class="small" style="margin-top:12px">${esc(b.bio)}</p>
-      <p class="small muted" style="margin-top:8px">${types.find(t => t[0] === b.type)[1]} · ${Object.values(b.docs).filter(Boolean).length} ${L('Nachweis(e)', 'document(s)')}</p></div>
+    if (b.step === 1) body = `<h1 class="h2">${L('Über dich', 'About you')}</h1><p class="muted" style="margin:6px 0 18px">${L('Name, Foto und Kurzprofil sehen Gäste später auf deinem Profil. Kontaktdaten bleiben privat.', 'Guests see your name, photo and profile. Contact details stay private.')}</p>
+      <div class="pphoto">${b.photo && src(b.photo) ? `<img src="${src(b.photo)}" alt="">` : `<span>${ic('user-round')}</span>`}<div><b>${L('Profilfoto', 'Profile photo')}</b><div class="small muted">${L('Ein freundliches Foto von dir schafft Vertrauen.', 'A friendly photo of you builds trust.')}</div><div class="row" style="margin-top:8px"><label class="btn sm out filebtn">${ic('image')} ${L('Kamera', 'Camera')}<input type="file" accept="image/*" capture="user" data-up="bh"></label><label class="btn sm ghost filebtn">${ic('upload')} ${L('Galerie', 'Gallery')}<input type="file" accept="image/*" data-up="bh"></label></div></div></div>
+      <div class="two">${field(L('Vorname', 'First name'), 'bh.first', b.first, { ac: 'given-name', err: e.first })}${field(L('Nachname', 'Last name'), 'bh.last', b.last, { ac: 'family-name', err: e.last })}</div>
+      ${field(L('E-Mail', 'Email'), 'bh.email', b.email, { type: 'email', mode: 'email', ac: 'email', err: e.email })}
+      ${field(L('Handynummer', 'Mobile number'), 'bh.phone', b.phone, { type: 'tel', mode: 'tel', ac: 'tel', err: e.phone, hint: L('Nur für Rückfragen des Teams und kurzfristige Änderungen.', 'Only for questions from the team and last-minute changes.') })}
+      ${field(L('Ort', 'Town'), 'bh.place', b.place, { opts: Object.keys(C.places).sort() })}
+      ${field(L('Website oder Instagram (optional)', 'Website or Instagram (optional)'), 'bh.web', b.web, { ph: L('z. B. www.meine-werkstatt.de', 'e.g. www.my-workshop.com') })}`;
+    if (b.step === 2) body = `<h1 class="h2">${L('Dein Angebot', 'Your experiences')}</h1><p class="muted" style="margin:6px 0 18px">${L('Erzähl uns, was du Gästen zeigen möchtest. Konkrete Angebote legst du nach der Freigabe an.', 'Tell us what you’d like to share. You’ll create specific listings after approval.')}</p>
+      <div class="field ${e.tags ? 'err' : ''}"><span>${L('Bereiche (mehrere möglich)', 'Categories (choose any)')}</span><div class="chips">${C.interests.map(i => `<button class="chip ${b.tags.includes(i.id) ? 'on' : ''}" data-a="bhToggle" data-k="tags" data-v="${i.id}">${ic(i.icon)}${intLabel(i)}</button>`).join('')}</div>${e.tags ? `<span class="e">${e.tags}</span>` : ''}</div>
+      ${field(L('Was bietest du an? (kurz)', 'What do you offer? (short)'), 'bh.role', b.role, { ph: L('z. B. Drechselkurse, Kräuterwanderungen, Weinproben', 'e.g. wood-turning classes, herb walks, wine tastings'), err: e.role })}
+      ${field(L('Erfahrung & Qualifikationen', 'Experience & qualifications'), 'bh.exp', b.exp, { area: true, ph: L('z. B. Meisterbrief seit 2005, 10 Jahre Kurserfahrung', 'e.g. master craftsman since 2005, 10 years of teaching'), err: e.exp })}
+      ${field(L('Über dich – für Gäste', 'About you – for guests'), 'bh.bio', b.bio, { area: true, ph: L('Was machst du, und was erwartet Gäste bei dir?', 'What do you do, and what can guests expect?'), max: 600, err: e.bio })}
+      <div class="field ${e.langs ? 'err' : ''}"><span>${L('Sprachen', 'Languages')}</span><div class="chips">${LANGS().map(([k, l]) => `<button class="chip ${b.langs.includes(k) ? 'on' : ''}" data-a="bhToggle" data-k="langs" data-v="${k}">${l}</button>`).join('')}</div>${e.langs ? `<span class="e">${e.langs}</span>` : ''}</div>
+      ${field(L('Wie oft möchtest du anbieten?', 'How often would you like to host?'), 'bh.freq', b.freq, { opts: FREQ(), err: e.freq })}`;
+    if (b.step === 3) body = `<h1 class="h2">${L('Deine Tätigkeit', 'Your business')}</h1><p class="muted" style="margin:6px 0 16px">${L('Davon hängt ab, welche Nachweise wir brauchen und ob du bezahlte Angebote einstellen kannst.', 'This determines which documents we need and whether you can offer paid experiences.')}</p>
+      ${TYPES().map(([v, l, t]) => `<button class="radio ${b.type === v ? 'on' : ''}" data-a="bhType" data-v="${v}"><span><b>${l}</b><br><span class="small muted">${t}</span></span><span class="o"></span></button>`).join('')}
       <div class="sp16"></div>
-      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.rules" ${b.rules ? 'checked' : ''}><span>${L('Ich akzeptiere die Gastgeber-Vereinbarung und die Community-Richtlinien.', 'I accept the host agreement and community guidelines.')}</span></label>
+      ${b.type !== 'privat' ? `${field(b.type === 'verein' ? L('Name des Vereins', 'Name of the association') : L('Firmenname (falls vorhanden)', 'Business name (if any)'), 'bh.company', b.company, { err: e.company })}
+      ${field(L('Geschäftsanschrift', 'Business address'), 'bh.addr', b.addr, { ph: L('Straße, PLZ Ort', 'Street, postcode, town'), err: e.addr })}
+      ${b.type !== 'verein' ? field(L('Umsatzsteuer', 'VAT status'), 'bh.vat', b.vat, { opts: VAT(), err: e.vat, hint: L('Wichtig für spätere Rechnungen. Im Zweifel hilft deine Steuerberatung.', 'Relevant for future invoices. Ask your tax adviser if unsure.') }) : ''}` : `<div class="info">${ic('info')}<div>${L('Als Privatperson kannst du kostenlose, nicht kommerzielle Treffen anbieten – z. B. Spaziergänge, Spieleabende oder Musikrunden.', 'As a private person you can offer free, non-commercial meetups – e.g. walks, game nights or music sessions.')}</div></div>`}
+      <div class="info brand" style="margin-top:12px">${ic('shield-check')}<div>${L('Du bietest deine Erlebnisse in eigener Verantwortung an – inklusive Genehmigungen, Versicherung und Steuern. Der Vertrag kommt direkt zwischen dir und deinen Gästen zustande.', 'You offer your experiences under your own responsibility – including permits, insurance and taxes. The contract is made directly between you and your guests.')}</div></div>`;
+    if (b.step === 4) body = `<h1 class="h2">${L('Nachweise', 'Documents')}</h1><p class="muted" style="margin:6px 0 16px">${L('Damit Gäste sicher sein können, prüfen wir jede Bewerbung. Fotos mit dem Handy genügen.', 'To keep guests safe, we review every application. Phone photos are fine.')}</p>
+      ${DOCS(b).map(([k, l, hint, req]) => `<div class="doc">${ic('file-text')}<div class="grow"><b>${l}</b> ${req ? `<span class="tiny" style="color:var(--bad)">${L('Pflicht', 'Required')}</span>` : `<span class="tiny muted">${L('optional', 'optional')}</span>`}<div class="small muted">${b.docs[k] ? esc(b.docs[k]) : hint}</div></div>${b.docs[k] ? `<span class="pill ok">${ic('check')} ${L('Gewählt', 'Added')}</span>` : ''}</div>
+        <div class="row" style="padding:8px 0 6px"><label class="btn sm out filebtn">${ic('upload')} ${L('Datei wählen', 'Choose file')}<input type="file" data-doc="${k}" accept=".pdf,image/*"></label><label class="btn sm ghost filebtn">${ic('image')} ${L('Foto aufnehmen', 'Take photo')}<input type="file" data-doc="${k}" accept="image/*" capture="environment"></label></div>`).join('')}
+      ${e.docs ? `<p class="small" style="color:var(--bad);margin-top:8px">${e.docs}</p>` : ''}
+      <p class="tiny muted" style="margin-top:12px">${L('Nachweise sieht nur das Prüfteam. Sie werden nach der Prüfung nicht an Gäste weitergegeben.', 'Only the review team sees your documents. They are never shared with guests.')}</p>`;
+    if (b.step === 5) {
+      const tp = TYPES().find(t => t[0] === b.type), ed = st => `<button class="u small" data-a="bhGo" data-s="${st}">${L('Ändern', 'Edit')}</button>`;
+      body = `<h1 class="h2">${L('Prüfen & absenden', 'Review & submit')}</h1><div class="sp16"></div>
+      <div class="box"><div class="between"><div class="row">${avatar({ first: b.first, id: 'me', photo: b.photo })}<div><b>${esc(b.first)} ${esc(b.last)}</b><div class="muted small">${esc(b.role)} · ${esc(b.place)}</div></div></div>${ed(1)}</div>
+        <p class="small muted" style="margin-top:10px">${esc(b.email)} · ${esc(b.phone)}${b.web ? ' · ' + esc(b.web) : ''}</p></div>
+      <div class="box" style="margin-top:10px"><div class="between"><b>${L('Angebot', 'Experiences')}</b>${ed(2)}</div><p class="small" style="margin-top:6px">${b.tags.map(t => esc(intLabel(interest(t)))).join(' · ')}</p><p class="small" style="margin-top:6px">${esc(b.bio)}</p><p class="small muted" style="margin-top:6px">${L('Sprachen', 'Languages')}: ${esc(langNames(b.langs))} · ${esc((FREQ().find(f => f[0] === b.freq) || ['', ''])[1])}</p></div>
+      <div class="box" style="margin-top:10px"><div class="between"><b>${L('Tätigkeit & Nachweise', 'Business & documents')}</b>${ed(3)}</div><p class="small" style="margin-top:6px">${tp[1]}${b.company ? ' · ' + esc(b.company) : ''}</p><p class="small muted">${DOCS(b).filter(([k]) => b.docs[k]).map(d => d[1]).join(', ') || '–'}</p></div>
+      <div class="sp16"></div>
+      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.rules" ${b.rules ? 'checked' : ''}><span>${L('Ich akzeptiere die', 'I accept the')} <button class="u" data-a="go" data-v="legal" data-k="gastgeber">${L('Gastgeber-Vereinbarung', 'host agreement')}</button> ${L('und die', 'and the')} <button class="u" data-a="go" data-v="legal" data-k="richtlinien">${L('Community-Richtlinien', 'community guidelines')}</button>.</span></label>
       <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.true" ${b.true ? 'checked' : ''}><span>${L('Meine Angaben sind korrekt, und ich darf die Angebote rechtlich durchführen.', 'My details are correct and I am legally allowed to offer these experiences.')}</span></label>
-      <div class="info" style="margin-top:10px">${ic('clock')}<div>${L('Wir prüfen Bewerbungen normalerweise innerhalb von 3 Werktagen.', 'We usually review applications within 3 working days.')}</div></div>`;
+      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.privacy" ${b.privacy ? 'checked' : ''}><span>${L('Ich bin einverstanden, dass meine Angaben und Nachweise zur Prüfung verarbeitet werden (siehe', 'I agree that my details and documents are processed for the review (see')} <button class="u" data-a="go" data-v="legal" data-k="datenschutz">${L('Datenschutz', 'privacy')}</button>).</span></label>
+      <div class="info" style="margin-top:10px">${ic('clock')}<div>${L('Wir prüfen Bewerbungen normalerweise innerhalb von 3 Werktagen und melden uns unter „Nachrichten“.', 'We usually review applications within 3 working days and reply under “Messages”.')}</div></div>`;
+    }
     return `${topbar(L(`Schritt ${b.step} von ${steps}`, `Step ${b.step} of ${steps}`), `<button class="iconbtn" data-a="back" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button>`)}
       <div class="progress" style="padding-top:0">${Array.from({ length: steps }, (_, i) => `<i class="${i < b.step ? 'on' : ''}"></i>`).join('')}</div>
       <div class="pad" style="padding-top:22px">${body}<div class="sp24"></div></div>
-      <div class="footbar">${b.step > 1 ? `<button class="u" data-a="bhStep" data-d="-1">${L('Zurück', 'Back')}</button>` : ''}<span class="grow"></span><button class="btn" data-a="bhStep" data-d="1">${b.step === steps ? L('Bewerbung absenden', 'Submit application') : L('Weiter', 'Next')}</button></div>`;
+      <div class="footbar"><button class="u" data-a="bhStep" data-d="-1">${L('Zurück', 'Back')}</button><span class="grow"></span><button class="btn" data-a="bhStep" data-d="1">${b.step === steps ? L('Bewerbung absenden', 'Submit application') : L('Weiter', 'Next')}</button></div>`;
   };
   V.hostStatus = () => {
     const hs = meHost().status;
@@ -687,7 +813,7 @@
       html += bks.length ? bks.slice(0, 5).map(b => { const x = occByKey(b.occ); return `<button class="person" style="width:100%;text-align:left" data-a="hocc" data-key="${esc(b.occ)}"><div class="avatar sm c2">${initial(b.name)}</div><div class="grow"><b>${esc(b.name)}</b> · ${persons(b.persons)}<div class="small muted">${esc(T(x.o, 'title'))} · ${fD(x.d)}</div></div>${b.status === 'active' ? `<span class="pill ok">${L('Neu', 'New')}</span>` : `<span class="pill bad">${L('Storniert', 'Cancelled')}</span>`}</button>`; }).join('')
         : `<p class="muted small">${L('Noch keine neuen Reservierungen. Sobald jemand bucht, erscheint die Reservierung sofort hier.', 'No new reservations yet. As soon as someone books, it appears here instantly.')}</p>`;
       html += `<h2 class="sec-t" style="margin-top:28px">${L('Nächste Termine', 'Upcoming dates')}</h2>${os.slice(0, 4).map(occRow).join('') || `<p class="muted small">${L('Keine Termine geplant.', 'No dates planned.')}</p>`}`;
-    } else html += `<div class="sp16"></div>` + empty('store', L('Noch keine Angebote', 'No experiences yet'), L('Lege dein erstes Erlebnis an. Das Team prüft es, bevor es online geht.', 'Create your first experience. The team reviews it before it goes live.'));
+    } else html += `<div class="sp16"></div>` + empty('@host', L('Noch keine Angebote', 'No experiences yet'), L('Lege dein erstes Erlebnis an. Das Team prüft es, bevor es online geht.', 'Create your first experience. The team reviews it before it goes live.'));
     return html + '<div class="sp40"></div></div>';
   };
   V.hcal = () => {
@@ -724,7 +850,7 @@
     const list = myOffersH();
     return `<div class="pagehead between"><h1 class="h1">${L('Angebote', 'Experiences')}</h1><button class="btn sm" data-a="startWiz">${ic('plus')} ${L('Neu', 'New')}</button></div><div class="pad">` +
       (list.length ? list.map(o => { const n = nextOcc(o); return `<button class="trip" data-a="hoffer" data-id="${o.id}">${thumb(o)}<div class="grow"><div class="t">${esc(T(o, 'title'))}</div><div class="muted small">${o.price ? eur(o.price) : L('Kostenlos', 'Free')} · ${esc(o.place)}</div><div class="small muted">${n ? L('Nächster Termin: ', 'Next date: ') + fD(n.d) : L('Kein freier Termin', 'No available date')}</div><div style="margin-top:6px">${statusPill(oStatus(o))}</div></div>${ic('chevron-right')}</button>`; }).join('')
-        : empty('store', L('Noch keine Angebote', 'No experiences yet'), L('Erstelle dein erstes Erlebnis oder Treffen.', 'Create your first experience or meetup.'), `<button class="btn" data-a="startWiz">${L('Angebot erstellen', 'Create experience')}</button>`)) + '<div class="sp40"></div></div>';
+        : empty('@host', L('Noch keine Angebote', 'No experiences yet'), L('Erstelle dein erstes Erlebnis oder Treffen.', 'Create your first experience or meetup.'), `<button class="btn" data-a="startWiz">${L('Angebot erstellen', 'Create experience')}</button>`)) + '<div class="sp40"></div></div>';
   };
   V.hoffer = p => {
     const o = offer(p.id); if (!o) return topbar('') + empty('circle-alert', L('Nicht gefunden', 'Not found'), '');
@@ -754,7 +880,7 @@
   V.hmsgs = () => {
     const list = hostThreads();
     return `<div class="pagehead"><h1 class="h1">${L('Nachrichten', 'Messages')}</h1></div>` + (list.length ? threadList(list, 'host')
-      : empty('message-square', L('Keine Nachrichten', 'No messages'), L('Wenn Gäste reservieren oder dir schreiben, siehst du es hier.', 'When guests reserve or message you, you’ll see it here.')));
+      : empty('@chat', L('Keine Nachrichten', 'No messages'), L('Wenn Gäste reservieren oder dir schreiben, siehst du es hier.', 'When guests reserve or message you, you’ll see it here.')));
   };
   V.hmenu = () => {
     const h = host(S.hostAs), meOk = meHost().status === 'approved';
@@ -782,8 +908,8 @@
       <div class="field ${e.tag ? 'err' : ''}"><span>${L('Kategorie', 'Category')}</span><div class="chips">${C.interests.map(i => `<button class="chip ${w.tag === i.id ? 'on' : ''}" data-a="wizSet" data-k="tag" data-v="${i.id}">${ic(i.icon)}${intLabel(i)}</button>`).join('')}</div>${e.tag ? `<span class="e">${L('Bitte eine Kategorie wählen.', 'Please pick a category.')}</span>` : ''}</div>`;
     if (w.step === 2) b = `<h1 class="h2">${L('Fotos', 'Photos')}</h1><p class="muted small" style="margin:6px 0 14px">${L('Gute Fotos verkaufen dein Erlebnis. Das erste Foto ist das Titelbild.', 'Great photos sell your experience. The first photo is the cover.')}</p>
       <div class="upl">
-        <label class="uplbtn">${ic('image')}<b>${L('Foto aufnehmen', 'Take photo')}</b><span>${L('Kamera öffnen', 'Open camera')}</span><input type="file" accept="image/*" capture="environment" data-up="1"></label>
-        <label class="uplbtn">${ic('upload')}<b>${L('Aus Galerie', 'From gallery')}</b><span>${L('Bis zu 5 Fotos', 'Up to 5 photos')}</span><input type="file" accept="image/*" multiple data-up="1"></label>
+        <label class="uplbtn">${ic('image')}<b>${L('Foto aufnehmen', 'Take photo')}</b><span>${L('Kamera öffnen', 'Open camera')}</span><input type="file" accept="image/*" capture="environment" data-up="wiz"></label>
+        <label class="uplbtn">${ic('upload')}<b>${L('Aus Galerie', 'From gallery')}</b><span>${L('Bis zu 5 Fotos', 'Up to 5 photos')}</span><input type="file" accept="image/*" multiple data-up="wiz"></label>
       </div>
       ${w.imgs.length ? `<div class="chosen">${w.imgs.map((s, i) => `<div class="ch"><img src="${src(s)}" alt="">${i === 0 ? `<span class="cv">${L('Titelbild', 'Cover')}</span>` : `<button class="mk1" data-a="wizCover" data-i="${i}">${L('Als Titel', 'Make cover')}</button>`}<button class="rm" data-a="wizRm" data-i="${i}" aria-label="${L('Entfernen', 'Remove')}">${ic('x')}</button></div>`).join('')}</div>` : ''}
       ${e.imgs ? `<p class="small" style="color:var(--bad);margin-top:8px">${L('Bitte mindestens ein Foto wählen.', 'Please add at least one photo.')}</p>` : ''}
@@ -796,6 +922,7 @@
       ${field(L('Mitbringen (optional)', 'What to bring (optional)'), 'wiz.bring', w.bring, { ph: L('z. B. Wanderschuhe, Regenjacke', 'e.g. hiking boots, rain jacket') })}`;
     if (w.step === 4) b = `<h1 class="h2">${L('Wo trefft ihr euch?', 'Where do you meet?')}</h1><div class="sp16"></div>
       ${field(L('Ort', 'Town'), 'wiz.place', w.place, { opts: Object.keys(C.places) })}
+      ${hasL() ? `<div class="field"><span>${L('Genauer Treffpunkt auf der Karte', 'Exact meeting point on the map')}</span><div class="pickmap"><div class="maphost" data-map="pick"></div></div><small id="pickhint"></small></div>` : ''}
       ${field(L('Treffpunkt', 'Meeting point'), 'wiz.mp', w.mp, { ph: L('z. B. Parkplatz am Seeufer', 'e.g. car park by the lake'), err: e.mp })}
       ${field(L('Adresse', 'Address'), 'wiz.addr', w.addr, { ph: L('Straße, PLZ Ort', 'Street, postcode, town'), err: e.addr })}
       ${field(L('Drinnen oder draußen?', 'Indoors or outdoors?'), 'wiz.setting', w.setting, { opts: [['Draußen', L('Draußen', 'Outdoors')], ['Drinnen', L('Drinnen', 'Indoors')]] })}`;
@@ -825,7 +952,7 @@
       id: w.id || 'preview', type: w.type, host: S.hostAs, title: w.title || L('Dein Titel', 'Your title'), tags: [w.tag || 'gemeinschaft'], place: w.place,
       price: meet ? 0 : Math.round(Number(String(w.price).replace(',', '.')) * 100) || 0, dur: Number(w.dur), min: Number(w.min) || 1, max: Number(w.max) || 10,
       sub: w.sub, desc: String(w.desc || '').split(/\n+/).filter(Boolean), inc: list(w.inc), bring: list(w.bring), own: meet ? L('Eventuelle Verzehrkosten zahlt jede*r selbst', 'Everyone pays for their own food and drinks') : '',
-      mp: w.mp, addr: w.addr || w.place, setting: w.setting === 'Draußen' ? L('Draußen', 'Outdoors') : L('Drinnen', 'Indoors'), age: L('für alle', 'All ages'), pay: w.pay, cancel: L(`Kostenlos stornieren bis ${w.cancel} Stunden vor Beginn.`, `Free cancellation up to ${w.cancel} hours before the start.`),
+      geo: w.geo || C.places[w.place], mp: w.mp, addr: w.addr || w.place, setting: w.setting === 'Draußen' ? L('Draußen', 'Outdoors') : L('Drinnen', 'Indoors'), age: L('für alle', 'All ages'), pay: w.pay, cancel: L(`Kostenlos stornieren bis ${w.cancel} Stunden vor Beginn.`, `Free cancellation up to ${w.cancel} hours before the start.`),
       imgs: w.imgs.slice(), cover: { icon: (interest(w.tag) || { icon: 'sparkles' }).icon, bg: '#2d4b3f', fg: '#f1e4c8', label: w.title || '' },
       dates: Array.from({ length: rep }, (_, i) => ({ abs: iso(addD(d, 7 * i)), t: w.t, te: w.te, taken: 0 })),
     };
@@ -885,12 +1012,20 @@
     return `<div class="pagehead"><h1 class="h1">${L('Freigaben', 'Approvals')}</h1></div><div class="seg"><button class="${seg === 'hosts' ? 'on' : ''}" data-a="qSeg" data-s="hosts">${L('Gastgeber', 'Hosts')}</button><button class="${seg === 'offers' ? 'on' : ''}" data-a="qSeg" data-s="offers">${L('Angebote', 'Listings')}</button></div><div class="pad">${body}<div class="sp40"></div></div>`;
   };
   V.ahost = p => {
-    const h = host(p.id);
-    const docs = h.id === 'me' ? Object.entries(h.docs || {}).filter(([, v]) => v).map(([k, v]) => ({ t: k === 'id' ? L('Identitätsnachweis', 'Proof of identity') : L('Gewerbe-/Tätigkeitsnachweis', 'Business/activity proof'), f: v })) : (h.docs || []).map(d => ({ t: d.t, f: d.f }));
+    const h = host(p.id), me = h.id === 'me';
+    const docs = me ? DOCS(h).filter(([k]) => h.docs[k]).map(([k, t]) => ({ t, f: h.docs[k] })) : (h.docs || []).map(d => ({ t: d.t, f: d.f }));
+    const tp = TYPES().find(t => t[0] === (h.type || 'gewerblich'));
+    const kv = (k, v) => v ? `<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>` : '';
     return `${topbar(L('Bewerbung', 'Application'), '', true)}<div class="pad" style="padding-top:18px">
       <div class="row">${avatar(h, 'lg')}<div><h1 class="h2">${esc(h.name)}</h1><p class="muted">${esc(HT(h, 'role'))} · ${esc(h.place)}</p></div></div>
-      <div class="hr"></div><h2 class="sec-t">${L('Über', 'About')}</h2><p>${esc(HT(h, 'bio'))}</p>
-      <p class="small muted" style="margin-top:8px">${L('Art', 'Type')}: ${esc(h.type || 'gewerblich')} · ${L('Sprachen', 'Languages')}: ${esc(HT(h, 'langs'))}</p>
+      ${me ? `<div class="hr"></div><h2 class="sec-t">${L('Kontakt', 'Contact')}</h2>${kv(L('E-Mail', 'Email'), h.email)}${kv(L('Telefon', 'Phone'), h.phone)}${kv('Web', h.web)}` : ''}
+      <div class="hr"></div><h2 class="sec-t">${L('Angebot', 'Experiences')}</h2>
+      ${me && h.tags ? `<div class="chips" style="margin-bottom:10px">${h.tags.map(t => `<span class="chip on">${esc(intLabel(interest(t)))}</span>`).join('')}</div>` : ''}
+      <p>${esc(HT(h, 'bio'))}</p>
+      ${me && h.exp ? `<p class="small" style="margin-top:8px"><b>${L('Erfahrung', 'Experience')}:</b> ${esc(h.exp)}</p>` : ''}
+      <div class="sp8"></div>${kv(L('Sprachen', 'Languages'), HT(h, 'langs'))}${kv(L('Häufigkeit', 'Frequency'), me ? (FREQ().find(f => f[0] === h.freq) || ['', ''])[1] : '')}
+      <div class="hr"></div><h2 class="sec-t">${L('Tätigkeit', 'Business')}</h2>
+      ${kv(L('Art', 'Type'), tp ? tp[1] : '')}${kv(L('Name', 'Name'), h.company)}${kv(L('Anschrift', 'Address'), h.addr)}${kv(L('Umsatzsteuer', 'VAT'), me ? (VAT().find(f => f[0] === h.vat) || ['', ''])[1] : '')}
       <div class="hr"></div><h2 class="sec-t">${L('Nachweise', 'Documents')}</h2>
       ${docs.length ? docs.map(d => `<div class="doc">${ic('file-text')}<div class="grow"><b>${esc(d.t)}</b><div class="small muted">${esc(d.f)}</div></div><span class="pill">${L('Eingereicht', 'Submitted')}</span></div>`).join('') : `<p class="muted small">${L('Geprüft am Tag der Freigabe.', 'Verified on approval.')}</p>`}
       ${h.status === 'submitted' ? `<div class="sp24"></div><button class="btn block" data-a="approveHost" data-id="${h.id}">${ic('badge-check')} ${L('Freigeben', 'Approve')}</button><div class="sp8"></div><button class="btn block danger" data-a="sheet" data-k="reject" data-what="host" data-id="${h.id}">${L('Ablehnen', 'Decline')}</button>` : ''}
@@ -1030,21 +1165,15 @@
   });
 
   /* =========================================================
-     BEGRÜSSUNG
+     INTRO (kurzes Hero-Bild beim Öffnen)
      ========================================================= */
-  function onboarding() {
-    const st = S.ob || 0;
-    const langBtn = `<button class="langbtn light" data-a="setLang" data-l="${en() ? 'de' : 'en'}">${en() ? 'DE' : 'EN'}</button>`;
-    if (st === 0) return `<div class="onb"><div class="onb-hero">${['brotzeit-alpe', 'weinabend', 'toepfern', 'gipfel-sonnenaufgang', 'kochkurs'].map(n => `<div class="kb" style="background-image:url(img/${n}.jpg)"></div>`).join('')}<div class="brandname">${logo('light')}${langBtn}</div>
-      <div class="txt"><span class="kick"><i></i>${L('Jetzt', 'Now')} ${esc(RG().in)}</span><h1>${L('Erlebe deine Region neu.', 'See your region in a new light.')}</h1><p>${L('Weinabend mit Käse, Töpfern an der Scheibe, Sonnenaufgang am Gipfel – von Menschen aus der Region. In Sekunden gefunden und reserviert.', 'Wine and cheese evenings, pottery at the wheel, sunrise on the summit – hosted by locals. Found and reserved in seconds.')}</p></div></div>
-      <div class="onb-foot"><button class="btn block" data-a="ob" data-s="1">${L('Los geht’s', 'Get started')}</button></div></div>`;
-    if (st === 1) return `<div class="onb"><div class="progress"><i class="on"></i><i class="on"></i><i></i></div><div class="onb-body"><h1 class="h1">${L('Was macht dir Spaß?', 'What do you enjoy?')}</h1><p class="muted" style="margin-top:6px">${L('Wähle, was dich interessiert – wir zeigen dir Passendes zuerst.', 'Pick what interests you – we’ll show matching experiences first.')}</p>
-      <div class="itiles">${C.interests.map(i => `<button class="itile ${S.me.interests.includes(i.id) ? 'on' : ''}" data-a="toggleInt" data-id="${i.id}"><img src="${i.img}" alt=""><span>${intLabel(i)}</span><i class="ck">${ic('check')}</i></button>`).join('')}</div></div>
-      <div class="onb-foot between"><button class="u" data-a="ob" data-s="2">${L('Überspringen', 'Skip')}</button><button class="btn" data-a="ob" data-s="2" ${S.me.interests.length ? '' : 'disabled'}>${L('Weiter', 'Next')}${S.me.interests.length ? ` (${S.me.interests.length})` : ''}</button></div></div>`;
-    return `<div class="onb"><div class="progress"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="onb-body"><h1 class="h1">${L('Fast geschafft', 'Almost there')}</h1><p class="muted" style="margin:6px 0 22px">${L('Damit wir dich ansprechen und Angebote in deiner Nähe zeigen können.', 'So we can greet you and show experiences near you.')}</p>
-      ${field(L('Dein Vorname', 'Your first name'), 'me.name', S.me.name, { ac: 'given-name', ph: L('z. B. Sophie', 'e.g. Sophie'), err: S.obErr })}
-      ${field(L('Wo wohnst du bzw. wo bist du zu Gast?', 'Where do you live or stay?'), 'me.home', S.me.home, { opts: Object.keys(C.places).sort() })}</div>
-      <div class="onb-foot"><button class="btn block" data-a="obDone">${L('Erlebnisse ansehen', 'Show experiences')}</button></div></div>`;
+  let splashOn = !/[?&]nosplash/.test(location.search), splashTimer = null;
+  const splash = () => `<div class="splash" data-a="skipSplash" aria-hidden="true"><div class="sp-img"></div><div class="sp-shade"></div>
+    <div class="sp-brand"><div class="sp-mark">${MARK}</div><div class="sp-name">Local Moments</div><div class="sp-claim">${esc(claim())}</div></div>
+    <div class="sp-bottom"><span class="sp-region">${ic('map-pin')} ${esc(RG().name)}</span><span class="sp-bar"><i></i></span></div></div>`;
+  function endSplash() {
+    if (!splashOn) return; splashOn = false; clearTimeout(splashTimer);
+    const el = $app.querySelector('.splash'); if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 650); }
   }
 
   /* =========================================================
@@ -1078,9 +1207,10 @@
       const s = SH[S.sheet.k](S.sheet.p || {});
       html += `<div class="sheetbg" data-a="closeSheet"></div><div class="sheet ${s.full ? 'full' : ''}" role="dialog" aria-label="${esc(s.t || L('Suche', 'Search'))}"><div class="sh"><button class="iconbtn" data-a="closeSheet" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button><div class="t">${esc(s.t)}</div><span class="spacer"></span></div><div class="sb">${s.b}</div>${s.f ? `<div class="sf">${s.f}</div>` : ''}</div>`;
     }
-    if (!S.onb) html += onboarding();
+    if (splashOn) html += splash();
     if (toastMsg) html += `<div class="toast" role="status">${ic('circle-check')}<span>${esc(toastMsg)}</span></div>`;
     $app.innerHTML = html;
+    mountMaps();
     const v = document.getElementById('view');
     if (v) { v.scrollTop = out.scrollEnd ? v.scrollHeight : (top.sc || 0); const d = v.querySelector('.dhead'); if (d) d.classList.toggle('show', v.scrollTop > 250); }
     save();
@@ -1096,19 +1226,21 @@
     return t;
   }
   const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e || '');
-  async function addPhotos(files) {
-    const w = S.wiz; if (!w) return;
+  async function addPhotos(files, target) {
+    const bh = target === 'bh', w = bh ? S.bh : S.wiz; if (!w) return;
+    const room = bh ? 1 : 5 - w.imgs.length;
     let n = 0;
-    for (const f of Array.from(files).slice(0, 5 - w.imgs.length)) {
+    for (const f of Array.from(files).slice(0, room)) {
       try {
         const blob = await shrink(f), k = 'idb:' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
         blobUrls[k] = URL.createObjectURL(blob);
         const ok = await idbPut(k, blob);
-        w.imgs.push(k); n++;
+        if (bh) w.photo = k; else w.imgs.push(k);
+        n++;
         if (!ok) toast(L('Foto wird nur bis zum Schließen der App gehalten (Speicher nicht verfügbar).', 'Photo is kept until the app is closed (storage unavailable).'));
       } catch (e) { toast(L('Dieses Foto konnte nicht gelesen werden.', 'This photo could not be read.')); }
     }
-    if (n) { w.err = {}; toast(n === 1 ? L('Foto hinzugefügt', 'Photo added') : L(`${n} Fotos hinzugefügt`, `${n} photos added`)); }
+    if (n) { w.err = {}; toast(bh ? L('Profilfoto gespeichert', 'Profile photo saved') : n === 1 ? L('Foto hinzugefügt', 'Photo added') : L(`${n} Fotos hinzugefügt`, `${n} photos added`)); }
     saveScroll(); render();
   }
 
@@ -1198,12 +1330,8 @@
       Object.assign(S.me, { name: e.name.trim(), email: (e.email || '').trim(), phone: (e.phone || '').trim() });
       S.pe = null; back(); toast(L('Profil gespeichert', 'Profile saved'));
     },
-    ob: d => { S.ob = Number(d.s); },
-    obDone: () => {
-      if (!String(S.me.name || '').trim()) { S.obErr = L('Wie dürfen wir dich nennen?', 'What should we call you?'); return; }
-      S.obErr = null; S.me.name = S.me.name.trim(); S.onb = 1; S.mode = 'guest'; openIn('explore'); S.cat = 'foryou';
-    },
-    resetDo: () => { const lang = S.lang; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } S = fresh(); S.lang = lang; try { if (idb) idb.transaction('photos', 'readwrite').objectStore('photos').clear(); } catch (e) { /* egal */ } },
+    skipSplash: () => { endSplash(); return Promise.resolve(); },
+    resetDo: () => { splashOn = true; clearTimeout(splashTimer); splashTimer = setTimeout(endSplash, 2200); const lang = S.lang; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } S = fresh(); S.lang = lang; try { if (idb) idb.transaction('photos', 'readwrite').objectStore('photos').clear(); } catch (e) { /* egal */ } },
     mode: d => {
       saveScroll(); S.sheet = null;
       if (d.m === 'host') {
@@ -1216,19 +1344,43 @@
     },
     regionSoon: d => { S.sheet = null; toast(L(`${d.v}: in Vorbereitung.`, `${d.v}: coming soon.`)); },
     /* Gastgeber werden */
-    startBecome: () => { S.bh = { step: 1, name: S.me.name, role: '', place: S.me.home, bio: '', type: 'gewerblich', docs: {}, rules: false, true: false, err: {} }; go('become'); },
-    bhType: d => { S.bh.type = d.v; },
+    startBecome: () => {
+      const n = String(S.me.name || '').trim().split(' ');
+      S.bh = { step: 0, first: n[0] || '', last: n.slice(1).join(' '), email: S.me.email || '', phone: S.me.phone || '', place: S.me.home, web: '', photo: null, tags: [], role: '', exp: '', bio: '', langs: [S.lang], freq: '', type: 'gewerblich', company: '', addr: '', vat: '', docs: {}, rules: false, true: false, privacy: false, err: {} };
+      go('become');
+    },
+    bhType: d => { S.bh.type = d.v; S.bh.err = {}; },
+    bhToggle: d => { const a = S.bh[d.k], i = a.indexOf(d.v); if (i >= 0) a.splice(i, 1); else a.push(d.v); S.bh.err = {}; },
+    bhGo: d => { S.bh.step = Number(d.s); S.bh.err = {}; cur().sc = 0; },
     bhStep: d => {
-      const b = S.bh, err = {};
-      if (Number(d.d) < 0) { b.step--; b.err = {}; return; }
-      if (b.step === 1) { if (!String(b.name).trim()) err.name = L('Bitte Namen angeben.', 'Please enter your name.'); if (!String(b.role).trim()) err.role = L('Bitte kurz beschreiben.', 'Please describe briefly.'); if (String(b.bio).trim().length < 20) err.bio = L('Bitte mindestens ein, zwei Sätze.', 'Please write at least a sentence or two.'); }
-      if (b.step === 3) { const need = b.type === 'privat' ? ['id'] : ['id', 'biz']; if (need.some(k => !b.docs[k])) err.docs = L('Bitte alle Nachweise hinzufügen.', 'Please add all documents.'); }
-      if (b.step === 4 && !(b.rules && b.true)) err.rules = 1;
+      const b = S.bh, err = {}, need = (k, m) => { if (!String(b[k] || '').trim()) err[k] = m; };
+      if (Number(d.d) < 0) { if (b.step === 0) { back(); return; } b.step--; b.err = {}; cur().sc = 0; return; }
+      if (b.step === 1) {
+        need('first', L('Bitte Vornamen angeben.', 'Please enter your first name.')); need('last', L('Bitte Nachnamen angeben.', 'Please enter your last name.'));
+        if (!emailOk(b.email)) err.email = L('Bitte gültige E-Mail-Adresse angeben.', 'Please enter a valid email address.');
+        if (String(b.phone || '').replace(/\D/g, '').length < 6) err.phone = L('Bitte Handynummer angeben.', 'Please enter your mobile number.');
+      }
+      if (b.step === 2) {
+        if (!b.tags.length) err.tags = L('Bitte mindestens einen Bereich wählen.', 'Please choose at least one category.');
+        need('role', L('Bitte kurz beschreiben.', 'Please describe briefly.'));
+        if (String(b.exp).trim().length < 10) err.exp = L('Bitte kurz deine Erfahrung beschreiben.', 'Please briefly describe your experience.');
+        if (String(b.bio).trim().length < 30) err.bio = L('Bitte zwei, drei Sätze für deine Gäste.', 'Please write two or three sentences for guests.');
+        if (!b.langs.length) err.langs = L('Bitte mindestens eine Sprache wählen.', 'Please choose at least one language.');
+        need('freq', L('Bitte auswählen.', 'Please choose.'));
+      }
+      if (b.step === 3 && b.type !== 'privat') {
+        if (b.type === 'verein') need('company', L('Bitte Vereinsnamen angeben.', 'Please enter the name of the association.'));
+        need('addr', L('Bitte Anschrift angeben.', 'Please enter the address.'));
+        if (b.type !== 'verein') need('vat', L('Bitte auswählen.', 'Please choose.'));
+      }
+      if (b.step === 4 && DOCS(b).some(([k, , , req]) => req && !b.docs[k])) err.docs = L('Bitte alle Pflicht-Nachweise hinzufügen.', 'Please add all required documents.');
+      if (b.step === 5 && !(b.rules && b.true && b.privacy)) err.rules = 1;
       b.err = err; if (Object.keys(err).length) { toast(L('Bitte ergänze die markierten Angaben.', 'Please complete the highlighted fields.')); return; }
-      if (b.step < 4) { b.step++; cur().sc = 0; return; }
-      S.me.name = S.me.name || b.name.trim();
-      S.me.host = { status: 'submitted', role: b.role.trim(), place: b.place, bio: b.bio.trim(), type: b.type, docs: b.docs };
-      sys(teamThread(), both(`Danke für deine Bewerbung, ${b.name.split(' ')[0]}! Wir prüfen deine Angaben und Nachweise normalerweise innerhalb von 3 Werktagen und melden uns hier.`, `Thanks for applying, ${b.name.split(' ')[0]}! We usually review your details and documents within 3 working days and will reply here.`), 'team');
+      if (b.step < 5) { b.step++; cur().sc = 0; return; }
+      const keep = ['first', 'last', 'email', 'phone', 'place', 'web', 'photo', 'tags', 'role', 'exp', 'bio', 'langs', 'freq', 'type', 'company', 'addr', 'vat', 'docs'];
+      S.me.host = { status: 'submitted', at: Date.now() }; keep.forEach(k => { S.me.host[k] = typeof b[k] === 'string' ? b[k].trim() : b[k]; });
+      S.me.name = S.me.name || `${b.first} ${b.last}`.trim(); S.me.email = S.me.email || b.email; S.me.phone = S.me.phone || b.phone;
+      sys(teamThread(), both(`Danke für deine Bewerbung, ${b.first}! Wir prüfen deine Angaben und Nachweise normalerweise innerhalb von 3 Werktagen und melden uns hier.`, `Thanks for applying, ${b.first}! We usually review your details and documents within 3 working days and will reply here.`), 'team');
       S.bh = null; const s = stk(); s.pop(); s.push({ v: 'hostStatus', p: {} });
       toast(L('Bewerbung eingereicht', 'Application submitted'));
     },
@@ -1341,7 +1493,8 @@
     const el = e.target;
     if (el.dataset.bind) { setPath(el.dataset.bind, el.type === 'checkbox' ? el.checked : el.value); save(); }
     if (el.dataset.doc && el.files && el.files[0]) { S.bh.docs[el.dataset.doc] = el.files[0].name || 'foto.jpg'; S.bh.err = {}; saveScroll(); render(); }
-    if (el.dataset.up && el.files && el.files.length) addPhotos(el.files);
+    if (el.dataset.up && el.files && el.files.length) addPhotos(el.files, el.dataset.up);
+    if (el.dataset.bind === 'wiz.place' && S.wiz) { S.wiz.geo = null; if (MAPS.pick) DRAW.pick(MAPS.pick); }
   };
   $app.addEventListener('input', e => { if (!e.target.dataset.up && !e.target.dataset.doc) onInput(e); });
   $app.addEventListener('change', e => { const t = e.target; if (t.dataset.doc || t.dataset.up || (t.dataset.bind && (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'date' || t.type === 'time'))) onInput(e); });
@@ -1359,7 +1512,8 @@
   $app.addEventListener('pointermove', e => { if (Math.abs(e.clientX - sx) > 8) moved = true; }, true);
   $app.addEventListener('click', e => { if (moved && e.target.closest('.slides, .heroscroll, .hscroll')) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 
-  window.__lm = { get S() { return S; }, render };
+  window.__lm = { get S() { return S; }, render, MAPS };
   try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ohne Offline-Modus */ }
-  idbOpen().then(idbLoadAll).then(render, render);
+  const start = () => { render(); if (splashOn) splashTimer = setTimeout(endSplash, 2200); };
+  idbOpen().then(idbLoadAll).then(start, start);
 })();
