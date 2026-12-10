@@ -381,8 +381,7 @@ h1,h2,h3,p{margin:0}
 .heroscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 20px 6px;scroll-padding:20px;scrollbar-width:none}
 .heroscroll::-webkit-scrollbar{display:none}
 .herocard{position:relative;flex:0 0 calc(100% - 26px);aspect-ratio:4/4.7;border-radius:24px;overflow:hidden;scroll-snap-align:start;color:#fff;cursor:pointer;box-shadow:0 14px 34px rgba(23,51,45,.28);transition:transform .2s}
-.herocard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:slowzoom 14s ease-in-out infinite alternate}
-@keyframes slowzoom{to{transform:scale(1.08)}}
+.herocard img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .herocard::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(8,20,17,.85))}
 .herocard .hc{position:absolute;left:20px;right:20px;bottom:20px;z-index:1}
 .herocard h2{font-size:29px;line-height:1.06;font-weight:800;letter-spacing:-.8px;margin:12px 0 6px}
@@ -559,3 +558,7 @@ svg.chart{width:100%;height:auto;display:block;margin-bottom:6px}
 .pphoto>img,.pphoto>span{width:72px;height:72px;border-radius:50%;object-fit:cover;flex:none;background:#e3e6e2;display:flex;align-items:center;justify-content:center;color:var(--ink3)}
 .pphoto>span svg.i{width:32px;height:32px}
 .kv span:last-child{text-align:right}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+.pinwrap .pin.cl{min-width:34px;height:34px;padding:0 8px;border-radius:17px;display:flex;align-items:center;justify-content:center;background:var(--brand);color:#fff;font-size:14px;border:2.5px solid #fff}
+.pinwrap .pin.cl.on{background:#222}

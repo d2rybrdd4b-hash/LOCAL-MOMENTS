@@ -18,7 +18,7 @@
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); if (S.v !== 3) S = fresh(); } catch (e) { S = fresh(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* Speicher voll oder gesperrt */ } };
-  let toastMsg = null, toastTimer = null, busy = false, navAnim = null;
+  let toastMsg = null, toastTimer = null, busy = false, navAnim = null, navAnimNow = false;
 
   /* ---------- Sprache ---------- */
   const en = () => S.lang === 'en';
@@ -134,7 +134,7 @@
     return Object.assign({}, h, { status: S.hostSt[id] || h.status });
   }
   const hostOk = h => h.status === 'approved' || h.status === 'community';
-  const visible = o => oStatus(o) === 'published' && hostOk(host(o.host));
+  const visible = o => oStatus(o) === 'published' && hostOk(host(o.host)) && !(o.fill && S.hideFill);
   const visibleOffers = () => allOffers().filter(visible);
 
   function ruleDate(r) {
@@ -270,7 +270,7 @@
     if (MAPS[kind]) return MAPS[kind];
     const el = document.createElement('div'); el.className = 'lmap'; el.style.cssText = 'position:absolute;top:0;right:0;bottom:0;left:0';
     const still = kind === 'detail';
-    const map = LF().map(el, { zoomControl: false, attributionControl: true, dragging: !still, scrollWheelZoom: !still, touchZoom: !still, doubleClickZoom: !still, boxZoom: !still, keyboard: !still, tap: false });
+    const map = LF().map(el, { zoomControl: false, attributionControl: true, dragging: !still, scrollWheelZoom: !still, touchZoom: !still, doubleClickZoom: !still, boxZoom: !still, keyboard: !still, tap: false, zoomSnap: 0.25, zoomDelta: 1 });
     LF().tileLayer(C.map.tiles, { attribution: C.map.attr.replace('-Mitwirkende', L('-Mitwirkende', ' contributors')), maxZoom: 19 }).addTo(map);
     map.attributionControl.setPrefix(false);
     if (!still) LF().control.zoom({ position: 'bottomright' }).addTo(map);
@@ -284,7 +284,7 @@
       try { DRAW[kind](m, hostEl.dataset); } catch (e) { /* Karte bleibt leer */ }
     });
   }
-  const pinIcon = (html, cls) => LF().divIcon({ className: 'pinwrap', html: `<span class="pin ${cls || ''}">${html}</span>`, iconSize: null });
+  const pinIcon = (html, cls, title) => LF().divIcon({ className: 'pinwrap', html: `<span class="pin ${cls || ''}"${title ? ` title="${title}" aria-label="${title}"` : ''}>${html}</span>`, iconSize: null });
   const dotIcon = () => LF().divIcon({ className: 'pinwrap', html: `<span class="mpin">${ic('map-pin')}</span>`, iconSize: null });
   const mapList = () => (S.q ? visibleOffers().filter(o => matchQ(o, S.q)) : results());
   const priceTag = o => (o.price ? eur(o.price) : L('Kostenlos', 'Free'));
@@ -295,12 +295,12 @@
       m.map.on('zoomend', () => DRAW.pins(m));
       m.map.on('click', () => { if (S.mapSel) { S.mapSel = null; render(); } });
     }
-    if (m.sig !== sig) { m.sig = sig; if (list.length) m.map.fitBounds(LF().latLngBounds(list.map(geoOf)), { padding: [50, 50], maxZoom: 12 }); else m.map.setView([47.62, 10.5], 9); }
+    if (m.sig !== sig) { m.sig = sig; if (list.length) m.map.fitBounds(LF().latLngBounds(list.map(geoOf)), { paddingTopLeft: [24, 110], paddingBottomRight: [24, 70], maxZoom: 12 }); else m.map.setView([47.62, 10.5], 9); }
     DRAW.pins(m);
   };
   DRAW.pins = m => {
     m.layer.clearLayers();
-    const map = m.map, list = mapList(), z = map.getZoom(), R = 70;
+    const map = m.map, list = mapList(), z = map.getZoom(), R = 58;
     // Pins, die sich auf dem Bildschirm überlappen würden, werden zusammengefasst (Abstand in Pixeln).
     const groups = [];
     list.forEach(o => {
@@ -311,7 +311,7 @@
     groups.forEach(g => {
       const l = g.l, one = l.length === 1, on = l.some(o => o.id === S.mapSel);
       const ll = one ? geoOf(l[0]) : LF().latLngBounds(l.map(geoOf)).getCenter();
-      const mk = LF().marker(ll, { icon: pinIcon(one ? priceTag(l[0]) : offersN(l.length), on ? 'on' : ''), riseOnHover: true, zIndexOffset: on ? 500 : 0 }).addTo(m.layer);
+      const mk = LF().marker(ll, { icon: one ? pinIcon(priceTag(l[0]), on ? 'on' : '') : pinIcon(String(l.length), 'cl' + (on ? ' on' : ''), offersN(l.length)), riseOnHover: true, zIndexOffset: on ? 500 : 0 }).addTo(m.layer);
       mk.on('click', e => {
         LF().DomEvent.stopPropagation(e);
         if (one) { S.mapSel = l[0].id; render(); return; }
@@ -983,6 +983,7 @@
     const bars = vals.map((v, i) => { const x = 4 + i * (bw + 8); const top = y(v), h = H - pb - top; return `<g data-a="barSel" data-i="${i}" style="cursor:pointer"><rect x="${x - 4}" y="0" width="${bw + 8}" height="${H}" fill="transparent"/><path d="M${x},${H - pb} V${top + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${H - pb} Z" fill="${i === show ? '#17332d' : '#9fb7ae'}"/><text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#6a6a6a">${labels[i]}</text>${i === show ? `<text x="${x + bw / 2}" y="${top - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#222">${v}</text>` : ''}<title>${labels[i]}: ${v}</title></g>`; }).join('');
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${L('Buchungen pro Woche', 'Bookings per week')}">${grid}<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="#cfcfcf"/>${bars}</svg>`;
   }
+  const fillN = () => C.offers.filter(o => o.fill).length;
   V.aover = () => {
     const s = statsNow(), sel = S.barSel;
     const hq = hostsAll().filter(h => h.status === 'submitted').length, oq = allOffers().filter(o => oStatus(o) === 'pending').length, rq = S.reports.filter(r => r.st === 'open').length;
@@ -994,6 +995,7 @@
       <div class="chartcard"><h3>${L('Buchungen pro Woche', 'Bookings per week')}</h3>${barChart(s.weeks, s.labels, sel)}<p class="tiny muted">${L('Antippen für Werte.', 'Tap a bar for its value.')} ${sel != null ? `<b>${s.labels[sel]}: ${s.weeks[sel]} ${L('Buchungen', 'bookings')}</b>` : ''}</p></div>
       <div class="chartcard"><h3>${L('Buchungen nach Kategorie', 'Bookings by category')}</h3>${tags.map(([k, v]) => { const i = interest(k); return `<div class="hbar"><span class="hl">${i ? esc(intLabel(i)) : k}</span><span class="ht"><i style="width:${v / tmax * 100}%"></i></span><b>${v}</b></div>`; }).join('')}</div>
       <div class="kpis two">${tile(s.news, L('Newsletter-Einwilligungen', 'Newsletter opt-ins'))}${tile(C.stats.hostsWaitlist, L('Gastgeber auf Warteliste', 'Hosts on waitlist'))}</div>
+      <div class="chartcard"><div class="linkrow" style="padding:0"><span class="row">${ic('store')}<span><b>${L('Zusätzliche Beispielangebote', 'Extra sample listings')}</b><br><span class="tiny muted">${L(`${fillN()} erfundene Angebote im ganzen Allgäu, damit die Demo gefüllt wirkt. Für echte Inhalte ausblenden.`, `${fillN()} invented listings across the Allgäu so the demo feels full. Hide them for real content.`)}</span></span></span><button class="toggle ${S.hideFill ? '' : 'on'}" data-a="toggleFill" role="switch" aria-checked="${!S.hideFill}" aria-label="${L('Beispielangebote anzeigen', 'Show sample listings')}"></button></div></div>
       <p class="tiny muted" style="margin-top:10px">${L('Beta: Grundwerte sind Beispielwerte, ergänzt um die Buchungen auf diesem Gerät.', 'Beta: base figures are sample values, plus the bookings made on this device.')}</p>
       <div class="sp40"></div></div>`;
   };
@@ -1193,6 +1195,32 @@
   }
   const tabbar = () => `<nav class="tabbar">${TABS()[S.mode].map(([id, l, i]) => { const n = badgeFor(id); return `<button class="${S.tab[S.mode] === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}${l}${n ? `<span class="dot">${n}</span>` : ''}</button>`; }).join('')}</nav>`;
   const rolebar = () => `<div class="rolebar"><div class="roles">${[['guest', L('Gast', 'Guest'), 'user-round'], ['host', L('Gastgeber', 'Host'), 'store'], ['admin', L('Betreiber', 'Operator'), 'layout-dashboard']].map(([m, l, i]) => `<button class="${S.mode === m ? 'on' : ''}" data-a="mode" data-m="${m}">${ic(i)}${l}</button>`).join('')}</div><button class="langbtn" data-a="setLang" data-l="${en() ? 'de' : 'en'}" aria-label="${L('Sprache wechseln', 'Switch language')}"><b class="${en() ? '' : 'on'}">DE</b><b class="${en() ? 'on' : ''}">EN</b></button></div>`;
+  // DOM-Abgleich statt komplettem Neuaufbau: unveränderte Elemente (v. a. Bilder) bleiben stehen,
+  // damit nichts flackert, neu lädt oder Animationen neu startet.
+  function morph(from, to) {
+    if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to); return; }
+    if (from.nodeType === 3 || from.nodeType === 8) { if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue; return; }
+    if (from.nodeType !== 1) return;
+    for (const a of Array.from(from.attributes)) if (!to.hasAttribute(a.name)) from.removeAttribute(a.name);
+    for (const a of Array.from(to.attributes)) if (from.getAttribute(a.name) !== a.value) from.setAttribute(a.name, a.value);
+    const tag = from.nodeName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+      if (from.type === 'checkbox' || from.type === 'radio') from.checked = to.hasAttribute('checked');
+      else if (from.type !== 'file' && document.activeElement !== from) {
+        const v = tag === 'TEXTAREA' ? to.textContent : tag === 'SELECT' ? null : (to.getAttribute('value') || '');
+        if (tag === 'SELECT') { morphKids(from, to); const sel = to.querySelector('option[selected]'); from.value = sel ? sel.value : (to.options[0] ? to.options[0].value : ''); return; }
+        if (from.value !== v) from.value = v;
+      }
+      if (tag === 'TEXTAREA') return;
+    }
+    if (from.hasAttribute('data-map')) return; // Karte verwaltet ihren Inhalt selbst
+    morphKids(from, to);
+  }
+  function morphKids(from, to) {
+    const a = Array.from(from.childNodes), b = Array.from(to.childNodes);
+    b.forEach((n, i) => { if (a[i]) morph(a[i], n); else from.appendChild(n); });
+    for (let i = b.length; i < a.length; i++) a[i].remove();
+  }
   function render() {
     document.documentElement.lang = S.lang;
     const top = cur();
@@ -1201,7 +1229,7 @@
     if (typeof out === 'string') out = { h: out };
     const showTabs = stk().length === 1 || out.root;
     let html = rolebar() + `<div class="view ${showTabs ? 'withtabs' : ''} ${navAnim ? 'anim-' + navAnim : ''}" id="view">${out.h}</div>${out.after || ''}`;
-    navAnim = null;
+    navAnimNow = !!navAnim; navAnim = null;
     if (showTabs) html += tabbar();
     if (S.sheet && SH[S.sheet.k]) {
       const s = SH[S.sheet.k](S.sheet.p || {});
@@ -1209,7 +1237,9 @@
     }
     if (splashOn) html += splash();
     if (toastMsg) html += `<div class="toast" role="status">${ic('circle-check')}<span>${esc(toastMsg)}</span></div>`;
-    $app.innerHTML = html;
+    const tpl = document.createElement('div'); tpl.innerHTML = html;
+    if (navAnimNow || !$app.firstChild) $app.innerHTML = html; else morphKids($app, tpl);
+    navAnimNow = false;
     mountMaps();
     const v = document.getElementById('view');
     if (v) { v.scrollTop = out.scrollEnd ? v.scrollHeight : (top.sc || 0); const d = v.querySelector('.dhead'); if (d) d.classList.toggle('show', v.scrollTop > 250); }
@@ -1275,6 +1305,7 @@
     sheet: d => { S.rep = null; S.co = null; S.ad = null; S.rj = null; S.sheet = { k: d.k, p: Object.assign({}, d) }; },
     closeSheet: () => { S.sheet = null; },
     setLang: d => { S.lang = d.l; },
+    toggleFill: () => { S.hideFill = !S.hideFill; toast(S.hideFill ? L('Beispielangebote ausgeblendet', 'Sample listings hidden') : L('Beispielangebote eingeblendet', 'Sample listings shown')); },
     share: async d => {
       const o = offer(d.id), url = location.href.split('#')[0];
       try { if (!navigator.share) throw 0; await navigator.share({ title: T(o, 'title'), text: `${T(o, 'title')} – ${o.place} · Local Moments`, url }); }

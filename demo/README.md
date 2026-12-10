@@ -8,7 +8,7 @@ Läuft ohne Server: reines HTML/CSS/JavaScript, Daten bleiben im Browser des jew
 - **Lokal öffnen:** `index.html` im Browser öffnen.
 - **Vor einer Vorführung:** Profil → „Vorschau zurücksetzen“ – startet wieder mit dem Intro-Bild. Mit `?nosplash` an der Adresse wird das Intro übersprungen.
 
-Inhalte (Angebote, Gastgeber, Termine) stehen in `data.js`; Fotos in `img/` sind als Beispielfotos gekennzeichnet.
+Inhalte (Angebote, Gastgeber, Termine) stehen in `data.js`. Zusätzliche, frei erfundene Beispielangebote im ganzen Allgäu (Demo-Füllung) stehen in `data-demo.js`: als Betreiber unter „Übersicht → Zusätzliche Beispielangebote“ ein- und ausblendbar; ganz entfernen durch Löschen der Datei und ihrer Zeile in `index.html`. Fotos in `img/` sind als Beispielfotos gekennzeichnet.
 Es wird nichts bezahlt, gespeichert oder verschickt außerhalb des Browsers.
 
 ## Karte

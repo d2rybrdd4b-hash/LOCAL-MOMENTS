@@ -1,6 +1,6 @@
 /* Offline-Unterstützung: erst Netz (immer aktuell), sonst gespeicherte Kopie. */
 const CACHE = 'lm-demo-v1';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'data-en.js', 'icons.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'data-en.js', 'data-demo.js', 'icons.js', 'manifest.webmanifest',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'img/splash.jpg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   // Weitere Fotos landen beim ersten Anzeigen im Cache.
   ...['brotzeit-alpe', 'weinabend', 'toepfern', 'gipfel-sonnenaufgang', 'kochkurs'].map(n => `img/${n}.jpg`)];
