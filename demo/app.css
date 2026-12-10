@@ -754,3 +754,42 @@ html.is-console{--rb:calc(56px + var(--sat))}
 .avatar .chk{background:var(--gold)}
 .avatar.sm .chk{width:15px;height:15px;right:-3px;bottom:-3px;border-width:1.5px}
 .avatar.sm .chk svg.i{width:8px;height:8px;stroke-width:4}
+
+/* Kategorie-Motiv für Angebote ohne eigenes Foto */
+.cover.motif{position:relative;isolation:isolate;overflow:hidden;gap:10px;color:var(--cfg);background:radial-gradient(130% 95% at 50% 0%,color-mix(in srgb,var(--cbg) 72%,#fff) 0%,var(--cbg) 72%)}
+.cover.motif>svg.i{position:relative;z-index:1;width:50px;height:50px;stroke-width:1.1;margin-top:-14%}
+.cover.motif *{pointer-events:none}
+.cover.motif .mtn{position:absolute;left:0;right:0;bottom:0;width:100%;height:36%}
+.cover.motif .mtn path{fill:rgba(0,0,0,.2)}
+.cover.motif .mtn path.m2{fill:rgba(255,255,255,.07)}
+.cover.motif .garc{position:absolute;left:50%;top:50%;width:92px;height:23px;transform:translate(-50%,0);fill:var(--gold);opacity:.9}
+.cover.motif .cl{position:absolute;left:0;right:0;bottom:9%;text-align:center;z-index:1;font-size:10.5px;font-weight:600;letter-spacing:1.8px;text-transform:uppercase;opacity:.9}
+.hscroll .card .cover.motif>svg.i{width:42px;height:42px}
+.itile .cover.motif{position:absolute;inset:0;width:100%;height:100%}
+.itile .cover.motif .garc{display:none}
+
+/* Gastgeber-Band auf der Startseite */
+.hostband{position:relative;overflow:hidden;margin:30px 20px 0;padding:24px 22px;border-radius:18px;background:linear-gradient(135deg,#224033,#1a3128);color:#f3ead8;display:flex;gap:18px;align-items:center}
+.hostband .hb-txt{position:relative;z-index:1;flex:1}
+.hostband h3{font-family:var(--serif);font-weight:500;font-size:26px;letter-spacing:-.2px;margin:6px 0 8px;color:#fff}
+.hostband p{font-size:14px;line-height:1.5;color:rgba(243,234,216,.86);margin:0 0 14px;max-width:520px}
+.hostband ul{list-style:none;padding:0;margin:0 0 18px;display:grid;gap:8px;font-size:14px}
+.hostband li{display:flex;gap:9px;align-items:center}
+.hostband li svg.i{width:16px;height:16px;stroke:var(--gold);stroke-width:2.4;flex:none}
+.hostband .btn{background:var(--gold);color:#1f2421;border:0;font-weight:650}
+.hostband .hb-art{position:absolute;right:-18px;bottom:-22px;opacity:.09}
+.hostband .hb-art svg.i{width:150px;height:150px;stroke:#fff;stroke-width:1}
+
+/* Profil: klar markierte Demo-Abkürzung statt Modus-Schalter für Gäste */
+.demobox{margin:14px 20px 0;padding:12px 14px 14px;border:1px dashed #cdbf9f;border-radius:14px;background:#faf6ec}
+.demotag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--espresso);background:var(--goldSoft);border-radius:999px;padding:3px 9px}
+.demorow{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;text-align:left}
+.demorow>svg.i{color:var(--brand);width:22px;height:22px;flex:none}
+.demorow b{display:block;font-size:15px}
+.demorow .grow span{display:block;font-size:12.5px;color:var(--ink2);margin-top:2px;line-height:1.35}
+
+@media (min-width:900px){
+  html:not(.phone) .hostband{max-width:900px;margin:40px auto 0;padding:34px 40px}
+  html:not(.phone) .hostband .hb-art{right:30px;bottom:auto;top:50%;transform:translateY(-50%);opacity:.12}
+  html:not(.phone) .hostband .hb-art svg.i{width:190px;height:190px}
+}

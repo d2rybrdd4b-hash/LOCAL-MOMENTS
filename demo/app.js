@@ -161,9 +161,12 @@
   const areaName = a => (en() && a.id === 'ost' ? 'Füssen & East Allgäu' : a.name);
   const guestOffers = () => { const a = AREA(); return a ? visibleOffers().filter(o => a.places.includes(o.place)) : visibleOffers(); };
 
-  function ruleDate(r) {
+  const areaOf = o => (C.areas || []).find(a => a.places.includes(o.place));
+  const soonOf = o => { const a = areaOf(o); return a && a.from ? a : null; };
+  function ruleDate(r, o) {
     if (r.abs) return parse(r.abs);
-    const start = addD(today(), 1);
+    let start = addD(today(), 1);
+    const sa = o && soonOf(o); if (sa && parse(sa.from) > start) start = parse(sa.from);
     return addD(start, ((r.w - start.getDay() + 7) % 7) + 7 * (r.k || 0));
   }
   function occInfo(x) {
@@ -176,7 +179,7 @@
   function occs(o, all) {
     const t = today();
     return (o.dates || []).concat(S.extraDates[o.id] || []).map(r => {
-      const d = ruleDate(r);
+      const d = ruleDate(r, o);
       return { o, key: o.id + '@' + iso(d) + '@' + r.t, d, t: r.t, te: r.te, base: r.taken || 0 };
     }).filter(x => all || x.d >= t).sort((a, b) => a.d - b.d || a.t.localeCompare(b.t)).map(x => Object.assign(x, occInfo(x)));
   }
@@ -193,12 +196,20 @@
   }
   const upcoming = () => S.bookings.filter(b => { const x = occByKey(b.occ); return b.status === 'active' && x && x.d >= today(); }).sort((a, b) => occByKey(a.occ).d - occByKey(b.occ).d);
 
-  function coverOf(o) { const c = o.cover || { icon: 'sparkles', bg: '#2d4b3f', fg: '#f1e4c8', label: '' }; return Object.assign({}, c, { label: T(o, 'cover') && typeof T(o, 'cover') === 'string' ? T(o, 'cover') : c.label }); }
+  // Kategorie-Motiv für Angebote ohne eigenes Foto: Markenfarbe je Kategorie, feines Linien-Icon, Bergsilhouette und Goldbogen
+  const MOTIF = { genuss: ['#5b2f2b', '#f3dcc8'], kochen: ['#6a4024', '#f6e3c6'], kreativ: ['#36465a', '#eadcc4'], kultur: ['#2e3a55', '#ecd9ae'], wandern: ['#224033', '#f1e4c8'],
+    natur: ['#3e5935', '#efe6c9'], familie: ['#7a5a2a', '#fbeacb'], yoga: ['#4a5a51', '#f0e6d4'], rad: ['#2b494e', '#e9dfc7'], huette: ['#4b3a2e', '#f3ead8'], gemeinschaft: ['#224033', '#f3ead8'] };
+  function coverOf(o) {
+    const c = o.cover || {}, tag = (o.tags || []).find(t => MOTIF[t]), it = tag && interest(tag);
+    const [bg, fg] = c.bg ? [c.bg, c.fg] : MOTIF[tag] || ['#224033', '#f1e4c8'];
+    const label = T(o, 'cover') && typeof T(o, 'cover') === 'string' ? T(o, 'cover') : c.label;
+    return { icon: c.icon || (it && it.icon) || 'sparkles', bg, fg, label, cat: it ? intLabel(it) : '' };
+  }
+  const motif = c => `<div class="cover motif" style="--cbg:${c.bg};--cfg:${c.fg}"><svg class="mtn" viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path class="m2" d="M0 60V38l22-12 16 9 26-22 22 17 18-10 30 22 20-12 46 20v10z"/><path d="M0 60V46l30-16 18 10 28-20 26 19 22-9 34 20 20-8 22 12v6z"/></svg><svg class="garc" viewBox="0 0 64 16" aria-hidden="true"><path d="M4 13Q32-1 60 13Q32 6 4 13Z"/></svg>${ic(c.icon)}<span class="cl">${esc(c.cat || c.label || '')}</span></div>`;
   function photos(o) {
     const imgs = (o.imgs || []).map(src).filter(Boolean);
     if (imgs.length) return imgs.map((s, i) => `<img src="${s}" alt="" draggable="false" ${i ? 'loading="lazy"' : ''} decoding="async">`).join('');
-    const c = coverOf(o);
-    return `<div class="cover" style="background:${c.bg};color:${c.fg}">${ic(c.icon)}<span>${esc(c.label || T(o, 'title'))}</span></div>`;
+    return motif(coverOf(o));
   }
   function thumb(o) {
     const s = o.imgs && o.imgs[0] && src(o.imgs[0]);
@@ -211,7 +222,7 @@
 
   function card(o, noAct) {
     const n = nextOcc(o), fav = S.favs.includes(o.id), h = host(o.host);
-    const badge = o.price === 0 ? L('Kostenlos', 'Free') : o.season ? L('Sommer 2027', 'Summer 2027') : (n && n.free <= 3) ? L(`Noch ${seats(n.free)}`, `${seats(n.free)} left`) : '';
+    const badge = o.price === 0 ? L('Kostenlos', 'Free') : soonOf(o) ? L('Ab Sommer 2027', 'From summer 2027') : o.season ? L('Sommer 2027', 'Summer 2027') : (n && n.free <= 3) ? L(`Noch ${seats(n.free)}`, `${seats(n.free)} left`) : '';
     return `<div class="card" ${noAct ? '' : `data-a="open" data-id="${o.id}" role="button" tabindex="0"`}>
       <div class="ph"><div class="slides">${photos(o)}</div>${dots((o.imgs || []).length)}
         ${badge ? `<span class="badge">${badge}</span>` : ''}
@@ -224,11 +235,12 @@
 
   /* ---------- Suche & Kategorien ---------- */
   const CATS = () => [
-    { id: 'foryou', l: L('Für dich', 'For you'), p: 'explore' }, { id: 'free', l: L('Treffen', 'Meetups'), p: 'community' },
+    { id: 'foryou', l: L('Für dich', 'For you'), p: 'explore' },
     { id: 'week', l: L('Diese Woche', 'This week'), p: 'events' }, { id: 'genuss', l: L('Genuss', 'Food & wine'), p: 'genuss' },
     { id: 'wandern', l: L('Wandern', 'Hiking'), p: 'wandern' }, { id: 'rad', l: L('Rad', 'Biking'), p: 'biken' },
     { id: 'kreativ', l: L('Kreativ', 'Crafts'), p: 'kreativ' }, { id: 'kochen', l: L('Kochen', 'Cooking'), p: 'kochen' },
-    { id: 'yoga', l: L('Yoga', 'Yoga'), p: 'yoga' }, { id: 'familie', l: L('Familie', 'Family'), p: 'familie' },
+    { id: 'kultur', l: L('Kultur', 'Culture'), p: 'musik' }, { id: 'yoga', l: L('Yoga', 'Yoga'), p: 'yoga' }, { id: 'familie', l: L('Familie', 'Family'), p: 'familie' },
+    { id: 'free', l: L('Treffen', 'Meetups'), p: 'community' },
   ];
   const interest = id => C.interests.find(i => i.id === id);
   const intLabel = i => (en() && EN.interests && EN.interests[i.id]) || i.label;
@@ -427,9 +439,10 @@
     h += '<div style="height:80px"></div>';
     return { h, after: `<button class="fab" data-a="go" data-v="map">${ic('map')} ${L('Karte', 'Map')}</button>` };
   };
-  function shelf(title, sub, list, more) {
+  function shelf(title, sub, list, more, area) {
     if (!list.length) return '';
-    return `<section class="shelf"><div class="head"><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${more ? `<button data-a="cat" data-id="${more}">${L('Alle', 'See all')}</button>` : ''}</div>
+    const btn = area ? `<button data-a="setArea" data-v="${area}">${L('Alle', 'See all')}</button>` : more ? `<button data-a="cat" data-id="${more}">${L('Alle', 'See all')}</button>` : '';
+    return `<section class="shelf"><div class="head"><div><h3>${title}</h3>${sub ? `<p>${sub}</p>` : ''}</div>${btn}</div>
       <div class="hscroll">${list.map(o => card(o)).join('')}</div></section>`;
   }
   function forYou() {
@@ -443,7 +456,6 @@
     const feat = (C.featured || []).map(f => Object.assign({}, f, { o: offer(f.id) })).filter(f => f.o && visible(f.o) && f.o.imgs.length);
     if (feat.length) h += `<div class="heroscroll">${feat.map(f => { const n = nextOcc(f.o); return `<div class="herocard" data-a="open" data-id="${f.o.id}" role="button"><img src="${src(f.o.imgs[0])}" alt="">
       <div class="hc"><span class="kick"><i></i>${esc(en() && EN.featured ? EN.featured[f.id] || f.kick : f.kick)}</span><h2>${esc(T(f.o, 'title'))}</h2><p>${esc(f.o.place)}${n ? ' · ' + when(n) : ''}</p><span class="hprice">${f.o.price ? L('ab ', 'from ') + eur(f.o.price) + L(' p. P.', ' pp') : L('Kostenlos', 'Free')} ${ic('arrow-right')}</span></div></div>`; }).join('')}</div>`;
-    h += meetBlock(all);
     const ints = S.me.interests;
     if (!ints.length) h += `<button class="promo" data-a="sheet" data-k="interests"><img src="img/kraeuter-wiese.jpg" alt=""><div class="grow"><b>${L('Was interessiert dich?', 'What are you into?')}</b><div class="muted small">${L('Wähle deine Interessen – wir zeigen dir Passendes zuerst.', 'Pick your interests – we’ll show you matching experiences first.')}</div></div>${ic('chevron-right')}</button>`;
     const used = new Set();
@@ -457,10 +469,14 @@
     const week = all.filter(o => occs(o).some(x => !x.cancelled && x.free > 0 && days(x.d) <= 7));
     const IN = AREA() ? 'in ' + areaName(AREA()) : RG().in;
     h += shelf(L(`Diese Woche ${IN}`, `This week ${IN}`), L('Spontan dabei sein – noch Plätze frei', 'Join spontaneously – spots still available'), week, 'week');
-    h += shelf(L('Schon an den Sommer denken', 'Plan ahead for summer'), L('Jetzt reservieren für Mai bis Juli', 'Reserve now for May to July'), all.filter(o => o.season));
-    const rest = all.filter(o => !used.has(o.id) && !o.season && o.price > 0);
+    if (!AREA()) (C.areas || []).filter(a => a.start).forEach(a => {
+      const list = all.filter(o => a.places.includes(o.place) && o.price > 0 && !o.season && nextOcc(o));
+      h += shelf(L(`In ${areaName(a)}`, `In ${areaName(a)}`), L('Startgebiet – jetzt buchbar', 'Launch area – bookable now'), list, null, a.id);
+    });
+    h += shelf(L('Schon an den Sommer denken', 'Plan ahead for summer'), L('Jetzt reservieren für Mai bis Juli – das Oberallgäu kommt im Sommer 2027 dazu', 'Reserve now for May to July – the Oberallgäu joins in summer 2027'), all.filter(o => (o.season || soonOf(o)) && o.price > 0));
+    const rest = all.filter(o => !used.has(o.id) && !o.season && !soonOf(o) && o.price > 0);
     if (ints.length && rest.length) h += shelf(L('Auch beliebt in der Region', 'Also popular nearby'), null, rest);
-    h += partnerBlock() + footLinks();
+    h += meetBlock(all) + hostBand() + partnerBlock() + footLinks();
     return h;
   }
   function meetBlock(all) {
@@ -468,6 +484,18 @@
     return `<section class="meetblock"><div class="mb-head"><span class="eyebrow">${L('Community', 'Community')}</span><h3>${L('Treffen in deiner Nähe', 'Meetups near you')}</h3><p>${L('Kostenlos, offen für alle – einfach dazukommen und Leute kennenlernen.', 'Free and open to everyone – just come along and meet people.')}</p></div>
       ${list.length ? `<div class="hscroll">${list.map(o => card(o)).join('')}</div>` : ''}
       <button class="startmeet" data-a="startBecome" data-t="privat"><span class="sm-ic">${ic('plus')}</span><span class="grow"><b>${L('Starte dein eigenes Treffen', 'Start your own meetup')}</b><span>${L('Spaziergang, Spieleabend, Musikrunde – ohne Gewerbe, kostenlos, auf Wunsch mit Hutkasse.', 'Walk, game night, music session – no business needed, free, optionally with a tip jar.')}</span></span>${ic('chevron-right')}</button></section>`;
+  }
+  function hostBand() {
+    const hs = meHost().status;
+    const btn = hs === 'approved' ? `<button class="btn" data-a="mode" data-m="host" data-as="me">${L('Zu deinem Gastgeber-Bereich', 'Go to your host area')}</button>`
+      : hs === 'submitted' ? `<button class="btn" data-a="go" data-v="hostStatus">${L('Status deiner Bewerbung', 'Your application status')}</button>`
+        : `<button class="btn" data-a="startBecome">${L('Gastgeber werden', 'Become a host')}</button>`;
+    const pts = [L('Keine Provision in der Startphase', 'No commission during the launch phase'), L('Bezahlung direkt bei dir – vor Ort', 'Guests pay you directly, on site'), L('Persönlich geprüft und betreut', 'Personally verified and supported')];
+    return `<section class="hostband"><div class="hb-txt"><span class="eyebrow">${L('Für Gastgeber', 'For hosts')}</span>
+      <h3>${L('Teile, was du kannst', 'Share what you love')}</h3>
+      <p>${L('Käserei, Werkstatt, Bergtour oder Kochkurs: Zeig Gästen und Menschen aus der Region, was das Allgäu ausmacht.', 'Dairy, workshop, mountain tour or cooking class: show visitors and locals what makes the Allgäu special.')}</p>
+      <ul>${pts.map(t => `<li>${ic('check')}<span>${t}</span></li>`).join('')}</ul>${btn}</div>
+      <div class="hb-art" aria-hidden="true">${ic('store')}</div></section>`;
   }
   function partnerBlock() {
     const ps = (C.partners || []).filter(p => !(p.fill && S.hideFill));
@@ -526,7 +554,7 @@
       if (own) html += `<h2 class="sec-t">${L('Kosten', 'Costs')}</h2><ul class="bul"><li>${ic('wallet')}${L('Das Treffen ist kostenlos.', 'The meetup is free.')} ${esc(own)}.</li></ul>`;
       if (bring.length) html += `<h2 class="sec-t" style="margin-top:18px">${L('Mitbringen', 'What to bring')}</h2><ul class="bul">${bring.map(t => `<li>${ic('circle-check')}${esc(t)}</li>`).join('')}</ul>`;
     }
-    html += `<div class="hr"></div><h2 class="sec-t" id="termine">${L('Termine', 'Dates')}</h2>${o.season ? `<p class="muted small" style="margin:-6px 0 12px">${esc(T(o, 'season'))}</p>` : ''}`;
+    html += `<div class="hr"></div><h2 class="sec-t" id="termine">${L('Termine', 'Dates')}</h2>${o.season || soonOf(o) ? `<p class="muted small" style="margin:-6px 0 12px">${[o.season ? esc(T(o, 'season')) : '', soonOf(o) ? L(`${esc(soonOf(o).name)} startet im ${esc(soonOf(o).soon)} – Termine ab Juni.`, `${esc(soonOf(o).name)} launches in summer 2027 – dates from June.`) : ''].filter(Boolean).join(' · ')}</p>` : ''}`;
     html += list.length ? `<div class="datecards">${list.map(x => {
       const st = x.cancelled ? `<span style="color:var(--bad)">${L('Abgesagt', 'Called off')}</span>` : x.mine.length ? `<span class="free">${L('Du bist dabei', 'You’re going')}</span>` : x.free === 0 ? L('Ausgebucht', 'Fully booked') : x.free <= 3 ? `<b>${L(`Noch ${seats(x.free)}`, `${seats(x.free)} left`)}</b>` : L(`${x.free} Plätze frei`, `${x.free} spots free`);
       return `<button class="dc ${x.key === selKey ? 'on' : ''} ${x.cancelled || (x.free === 0 && !x.mine.length) ? 'off' : ''}" data-a="selOcc" data-id="${o.id}" data-key="${esc(x.key)}"><div class="d">${rel(x.d)}</div><div class="tm">${timeRange(x)}</div><div class="s">${st}</div></button>`;
@@ -701,7 +729,7 @@
     return `<div class="pagehead"><h1 class="h1">${L('Profil', 'Profile')}</h1></div>
       <button class="profilecard" data-a="go" data-v="editProfile"><div class="avatar lg c2">${initial(m.name)}</div><div class="grow"><b style="font-size:20px">${esc(m.name || L('Gast', 'Guest'))}</b><div class="muted small">${esc(m.email || L('E-Mail hinzufügen', 'Add email'))}</div><div class="u small" style="margin-top:4px">${L('Profil bearbeiten', 'Edit profile')}</div></div></button>
       ${hostPromo}
-      ${hs === 'approved' ? '' : `<button class="modeswitch" data-a="mode" data-m="host">${ic('arrow-left-right')}<span class="grow"><b>${L('Zum Gastgeber-Modus wechseln', 'Switch to host mode')}</b><span>${L('Demo: als Beispiel-Gastgeberin ansehen', 'Demo: view as a sample host')}</span></span>${ic('chevron-right')}</button>`}
+      ${hs === 'approved' ? '' : `<div class="demobox"><span class="demotag">${L('Nur in der Demo', 'Demo only')}</span><button class="demorow" data-a="mode" data-m="host" data-as="stefanie">${ic('store')}<span class="grow"><b>${L('Gastgeber-Ansicht zeigen', 'Show the host view')}</b><span>${L('So sieht es für Gastgeber aus – Beispiel: Stefanie, Weinabend in Füssen', 'What hosts see – example: Stefanie, wine evening in Füssen')}</span></span>${ic('chevron-right')}</button></div>`}
       <div class="plist">
         <div class="ph2">${L('Deine Vorlieben', 'Your preferences')}</div>
         <button class="linkrow" data-a="sheet" data-k="interests"><span class="row">${ic('sparkles')} ${L('Interessen', 'Interests')}</span><span class="r">${ints.length ? esc(ints.length > 2 ? ints.slice(0, 2).join(', ') + ' +' + (ints.length - 2) : ints.join(', ')) : L('Auswählen', 'Choose')} ${ic('chevron-right')}</span></button>
@@ -1214,7 +1242,7 @@
   };
   SH.interests = () => ({
     t: L('Deine Interessen', 'Your interests'),
-    b: `<p class="muted small">${L('Wir zeigen dir passende Erlebnisse zuerst.', 'We’ll show you matching experiences first.')}</p><div class="itiles">${C.interests.map(i => `<button class="itile ${S.me.interests.includes(i.id) ? 'on' : ''}" data-a="toggleInt" data-id="${i.id}"><img src="${i.img}" alt=""><span>${intLabel(i)}</span><i class="ck">${ic('check')}</i></button>`).join('')}</div>`,
+    b: `<p class="muted small">${L('Wir zeigen dir passende Erlebnisse zuerst.', 'We’ll show you matching experiences first.')}</p><div class="itiles">${C.interests.map(i => `<button class="itile ${S.me.interests.includes(i.id) ? 'on' : ''}" data-a="toggleInt" data-id="${i.id}">${i.img ? `<img src="${i.img}" alt="">` : motif({ icon: i.icon, bg: MOTIF[i.id] ? MOTIF[i.id][0] : '#224033', fg: MOTIF[i.id] ? MOTIF[i.id][1] : '#f1e4c8', cat: '' })}<span>${intLabel(i)}</span><i class="ck">${ic('check')}</i></button>`).join('')}</div>`,
     f: `<span class="small muted">${pl(S.me.interests.length, 'Interesse', 'Interessen', 'interest', 'interests')}</span><button class="btn" data-a="closeSheet">${L('Fertig', 'Done')}</button>`,
   });
   SH.home = () => ({ t: L('Heimatort', 'Home town'), b: Object.keys(C.places).sort().map(p => `<button class="radio ${S.me.home === p ? 'on' : ''}" data-a="setHome" data-v="${p}"><span>${p}</span><span class="o"></span></button>`).join('') });

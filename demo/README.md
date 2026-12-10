@@ -31,6 +31,7 @@ Der Namensnachweis „© OpenStreetMap-Mitwirkende“ muss sichtbar bleiben.
 - Logo und App-Icon als Vektor: `brand/mark.svg`, `brand/icon.svg`.
 - Feine Linien-Icons: `img/li/`.
 - Schrift Newsreader (SIL Open Font License): `vendor/fonts/`, Lizenz in `LICENSE-Newsreader.txt`.
+- Beispielangebote: 39 Angebote in den Gebieten Füssen & Ostallgäu (16), Kempten (12) und Oberallgäu (11, Vorschau mit Terminen ab Juni 2027), davon 6 kostenlose Treffen. Jedes Foto erscheint nur bei einem Angebot; Angebote ohne eigenes Foto zeigen ein Kategorie-Motiv (Markenfarbe, Linien-Icon, Bergsilhouette, Goldbogen).
 - Die Beispielpartner in `data-demo.js` (`C.partners`) sind frei erfunden. Sie werden mit dem Betreiber-Schalter „Fülldaten ausblenden“ ebenfalls ausgeblendet.
 - Konzeptpapier: `../docs/KONZEPT.md`.
 
@@ -38,7 +39,7 @@ Der Namensnachweis „© OpenStreetMap-Mitwirkende“ muss sichtbar bleiben.
 
 | Adresse | Für wen | Inhalt |
 |---|---|---|
-| `…/LOCAL-MOMENTS/` | Gäste und Gastgeber | Entdecken, buchen; im Profil „Zum Gastgeber-Modus wechseln“ |
+| `…/LOCAL-MOMENTS/` | Gäste und Gastgeber | Gast zuerst: Entdecken und buchen. Gastgeber werden über das Band unten auf der Startseite oder im Profil. Freigegebene Gastgeber wechseln in ihren Gastgeber-Bereich; für Präsentationen gibt es im Profil „Nur in der Demo: Gastgeber-Ansicht zeigen“. |
 | `…/LOCAL-MOMENTS/betreiber/` | nur Betreiber | Übersicht/Statistik, Freigaben, Rechtliches (Versionen), Meldungen, Protokoll |
 
 - Beide Seiten nutzen **denselben Code und dieselben Daten** (in der Demo: Speicher des Browsers). Was im Cockpit geändert wird, erscheint sofort in der App, auch in einem anderen Tab.

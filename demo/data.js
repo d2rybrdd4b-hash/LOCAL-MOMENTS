@@ -16,12 +16,12 @@ window.CATALOG = {
   areas: [
     { id: 'ost', name: 'Füssen & Ostallgäu', start: true, places: ['Füssen', 'Schwangau', 'Pfronten', 'Nesselwang', 'Seeg', 'Hopfen am See', 'Lechbruck', 'Marktoberdorf', 'Kaufbeuren', 'Obergünzburg'] },
     { id: 'kempten', name: 'Kempten', start: true, places: ['Kempten', 'Altusried'] },
-    { id: 'oa', name: 'Oberallgäu', soon: 'Sommer 2027', places: ['Sonthofen', 'Oberstdorf', 'Immenstadt', 'Bad Hindelang', 'Wertach', 'Oy-Mittelberg', 'Oberstaufen', 'Fischen', 'Rettenberg', 'Balderschwang', 'Riezlern (Kleinwalsertal)'] },
+    { id: 'oa', name: 'Oberallgäu', soon: 'Sommer 2027', from: '2027-06-01', places: ['Sonthofen', 'Oberstdorf', 'Immenstadt', 'Bad Hindelang', 'Wertach', 'Oy-Mittelberg', 'Oberstaufen', 'Fischen', 'Rettenberg', 'Balderschwang', 'Riezlern (Kleinwalsertal)'] },
   ],
   // Beispiel-Gäste für bereits belegte Plätze (Teilnehmerlisten der Gastgeber)
   guests: ['Anna Kellner', 'Markus Bauer', 'Julia Weiß', 'Tobias Hartl', 'Lisa Moser', 'Daniel Fischer', 'Claire Martin', 'Sebastian Huber', 'Katharina Vogt', 'Michael Brandt', 'Sarah Lechner', 'Florian Schmid', 'Emma Wilson', 'Jonas Keller', 'Laura Berger', 'Felix Wagner'],
   // Grundwerte für die Betreiber-Statistik (Beispielwerte der Beta, letzte 8 Wochen)
-  stats: { weeks: [7, 9, 8, 12, 11, 15, 14, 18], avgGuests: 1.9, revenueBase: 412300, byTag: { genuss: 38, kreativ: 19, wandern: 17, natur: 12, gemeinschaft: 21, huette: 7, kochen: 9, rad: 6, yoga: 5, familie: 8 }, newsletter: 46, hostsWaitlist: 9 },
+  stats: { weeks: [7, 9, 8, 12, 11, 15, 14, 18], avgGuests: 1.9, revenueBase: 412300, byTag: { genuss: 38, kreativ: 19, wandern: 17, natur: 12, gemeinschaft: 21, huette: 7, kochen: 9, rad: 6, yoga: 5, familie: 8, kultur: 6 }, newsletter: 46, hostsWaitlist: 9 },
   featured: [
     { id: 'weinabend-fuessen', kick: 'Moment der Woche' },
     { id: 'keramik-marktoberdorf', kick: 'Mit den Händen' },
@@ -39,6 +39,7 @@ window.CATALOG = {
     { id: 'rad', label: 'Rad & Bike', icon: 'route', img: 'img/mtb-trail.jpg' },
     { id: 'yoga', label: 'Yoga & Ruhe', icon: 'sunrise', img: 'img/yoga-wiese.jpg' },
     { id: 'familie', label: 'Mit Kindern', icon: 'baby', img: 'img/familie-kraeuter.jpg' },
+    { id: 'kultur', label: 'Kultur & Musik', icon: 'landmark' },
   ],
   places: { 'Füssen': [47.5696, 10.7004], 'Schwangau': [47.577, 10.733], 'Pfronten': [47.5833, 10.55], 'Nesselwang': [47.623, 10.5], 'Wertach': [47.603, 10.411], 'Marktoberdorf': [47.779, 10.617], 'Kempten': [47.7267, 10.3139], 'Kaufbeuren': [47.88, 10.622], 'Sonthofen': [47.5148, 10.2826], 'Oberstdorf': [47.4097, 10.2797], 'Immenstadt': [47.56, 10.219], 'Bad Hindelang': [47.505, 10.372] },
   hosts: [

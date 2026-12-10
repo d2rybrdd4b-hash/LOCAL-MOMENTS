@@ -4,7 +4,7 @@ window.CATALOG_EN = {
   regions: { 'Allgäu': 'Germany', 'Bodensee': 'Germany · Austria · Switzerland', 'Tirol': 'Austria', 'Südtirol': 'Italy', 'Berner Oberland': 'Switzerland' },
   regionNames: { 'Bodensee': 'Lake Constance', 'Tirol': 'Tyrol', 'Südtirol': 'South Tyrol', 'Berner Oberland': 'Bernese Oberland' },
   featured: { 'weinabend-fuessen': 'Moment of the week', 'keramik-marktoberdorf': 'Made by hand', 'drechseln-kaufbeuren': 'True craftsmanship', 'sonnenaufgang-pfronten': 'Plan your summer' },
-  interests: { wandern: 'Hiking & mountains', genuss: 'Wine & food', kreativ: 'Arts & crafts', natur: 'Nature & herbs', gemeinschaft: 'Meet new people', huette: 'Alpine huts & snacks', kochen: 'Cooking & coffee', rad: 'Cycling & biking', yoga: 'Yoga & calm', familie: 'With kids' },
+  interests: { wandern: 'Hiking & mountains', genuss: 'Wine & food', kreativ: 'Arts & crafts', natur: 'Nature & herbs', gemeinschaft: 'Meet new people', huette: 'Alpine huts & snacks', kochen: 'Cooking & coffee', rad: 'Cycling & biking', yoga: 'Yoga & calm', familie: 'With kids', kultur: 'Culture & music' },
   claim: 'Experience together. Discover locally.',
   hosts: {
     stefanie: { role: 'Sommelier', scope: 'Identity, business registration and sommelier qualification (IHK) verified', langs: 'German, English', bio: 'I grew up in Füssen and worked in wine bars for ten years after my sommelier training. Today I show how well wine and Allgäu cheese go together – no jargon.' },
