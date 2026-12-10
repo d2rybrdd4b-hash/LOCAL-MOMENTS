@@ -5,6 +5,10 @@ Regionale Plattform für **echte Erlebnisse im Allgäu**: kostenlose Gemeinschaf
 **Phase 1 (dieser Stand): keine Onlinezahlung, keine Provision, keine Gebühren.**
 Bei bezahlten Angeboten steht überall: *„Die Bezahlung erfolgt direkt beim Veranstalter. Über diese Plattform wird keine Zahlung abgewickelt.“* Eine Reservierung ist keine Zahlungsbestätigung.
 
+## Demo-App zum Vorführen
+
+Im Ordner [`prototyp/`](prototyp/) liegt eine eigenständige Demo-App (ohne Server), die automatisch über **GitHub Pages** online gestellt wird. Ideal, um Hotels, Handwerksbetrieben und Kursanbietern das Konzept am Handy zu zeigen. Details: [prototyp/README.md](prototyp/README.md).
+
 | Dokument | Inhalt |
 | --- | --- |
 | [docs/ARCHITEKTUR.md](docs/ARCHITEKTUR.md) | Architektur, Datenmodell, Buchungslogik, Sicherheit, Rollen |

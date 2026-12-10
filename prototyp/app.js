@@ -1229,5 +1229,7 @@
   $app.addEventListener('click', e => { if (moved && e.target.closest('.slides')) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 
   window.__aoc = { get S() { return S; }, render };
+  /* Offline-Betrieb und „Zum Home-Bildschirm“, nur wenn die App eigenständig unter https läuft */
+  try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { }
   render();
 })();
