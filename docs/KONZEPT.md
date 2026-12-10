@@ -61,7 +61,7 @@ Wir sind **kein Gutschein- oder Erlebnisshop** (wie mydays oder Jochen Schweizer
 
 ## 6. Startplan (machbar im Nebengewerbe)
 
-1. **Ein Gebiet zuerst:** zum Beispiel Füssen und Ostallgäu. Erst wenn dort jede Woche etwas stattfindet, kommt die nächste Region dazu.
+1. **Startgebiete (entschieden):** Füssen & Ostallgäu sowie Kempten. Das Oberallgäu folgt später (in der App als Vorschau „ab Sommer 2027“ markiert), sobald in den Startgebieten jede Woche etwas stattfindet. In der App lässt sich oben über den Ortswähler auf ein Gebiet filtern.
 2. **Eigene Stammtreffen:** 2–3 feste, wiederkehrende Treffen selbst organisieren (Sonntagsspaziergang, Spieleabend, Musikrunde), damit die App vom ersten Tag an lebt.
 3. **3–5 Partner gewinnen,** am besten Hotels, die ihren Gästen Local Moments empfehlen.
 4. **Erfolg messen:** Wie viele Teilnehmende kommen ein zweites Mal (Wiederkehrquote)? Das ist wichtiger als die Zahl der Downloads.
@@ -76,7 +76,7 @@ Wir sind **kein Gutschein- oder Erlebnisshop** (wie mydays oder Jochen Schweizer
 
 ## 8. Markenauftritt
 
-- **Zeichen:** Ortsmarke (Pin) über einem goldenen Horizontbogen. Das steht für Ort und Moment, ohne Klischee-Berg.
+- **Zeichen:** Ortsmarke (Pin) mit ausgestanzter Bergsilhouette über einem goldenen Horizontbogen: Ort, Allgäuer Berge und der Moment am Horizont.
 - **Farben:**
   - Waldgrün #224033 (Haupt)
   - Gold #C6A46A (Akzent)
@@ -86,10 +86,10 @@ Wir sind **kein Gutschein- oder Erlebnisshop** (wie mydays oder Jochen Schweizer
 - **Bildsprache:** echte Menschen, natürliches Licht, keine Hochglanz-Werbung. Nur Bilder mit geklärten Rechten.
 - **Icons:** feine Linien-Icons in Waldgrün, sparsam eingesetzt.
 
-## 9. Offene Fragen an dich
+## 9. Entscheidungen und offene Fragen
 
-1. Gefällt dir das Zeichen (Pin mit Goldbogen) oder wünschst du eine Bergsilhouette?
-2. Elfenbein als Hintergrund oder lieber reines Weiß?
-3. Sind die Kartenbilder jetzt in der richtigen Größe, oder sollen sie noch kleiner werden?
-4. Welches Startgebiet: Füssen/Ostallgäu, Kempten oder Oberallgäu?
-5. Welche 3–5 Betriebe könntest du dir als erste Partner vorstellen?
+**Entschieden (Dezember 2026):** Zeichen mit Bergsilhouette, Elfenbein als Hintergrund, kleinere Kartenbilder, Start in Füssen & Ostallgäu und Kempten.
+
+**Offen:**
+
+1. Welche 3–5 Betriebe könntest du dir als erste Partner vorstellen?

@@ -11,7 +11,7 @@
   <rect width="1024" height="1024" fill="url(#glow)"/>
   <ellipse cx="512" cy="700" rx="330" ry="150" fill="url(#sun)"/>
   <g transform="translate(512 512) scale(10.2) translate(-32 -34)">
-    <path filter="url(#sh)" fill="url(#pin)" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM32 29.6a5.4 5.4 0 1 0 0-10.8 5.4 5.4 0 0 0 0 10.8Z"/>
-    <path fill="url(#gold)" d="M7 53.5Q32 38.5 57 53.5Q32 44.6 7 53.5Z"/>
+    <path filter="url(#sh)" fill="url(#pin)" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM22.2 30.5L28 23.5L30.6 26.4L34.6 21L41.8 30.5Z"/>
+    <path fill="url(#gold)" d="M9 53.5Q32 41 55 53.5Q32 46.2 9 53.5Z"/>
   </g>
 </svg>

@@ -12,6 +12,12 @@ window.CATALOG = {
     { name: 'Südtirol', country: 'Italien' },
     { name: 'Berner Oberland', country: 'Schweiz' },
   ],
+  // Startgebiete im Allgäu: dicht starten, dann wachsen (siehe docs/KONZEPT.md)
+  areas: [
+    { id: 'ost', name: 'Füssen & Ostallgäu', start: true, places: ['Füssen', 'Schwangau', 'Pfronten', 'Nesselwang', 'Seeg', 'Hopfen am See', 'Lechbruck', 'Marktoberdorf', 'Kaufbeuren', 'Obergünzburg'] },
+    { id: 'kempten', name: 'Kempten', start: true, places: ['Kempten', 'Altusried'] },
+    { id: 'oa', name: 'Oberallgäu', soon: 'Sommer 2027', places: ['Sonthofen', 'Oberstdorf', 'Immenstadt', 'Bad Hindelang', 'Wertach', 'Oy-Mittelberg', 'Oberstaufen', 'Fischen', 'Rettenberg', 'Balderschwang', 'Riezlern (Kleinwalsertal)'] },
+  ],
   // Beispiel-Gäste für bereits belegte Plätze (Teilnehmerlisten der Gastgeber)
   guests: ['Anna Kellner', 'Markus Bauer', 'Julia Weiß', 'Tobias Hartl', 'Lisa Moser', 'Daniel Fischer', 'Claire Martin', 'Sebastian Huber', 'Katharina Vogt', 'Michael Brandt', 'Sarah Lechner', 'Florian Schmid', 'Emma Wilson', 'Jonas Keller', 'Laura Berger', 'Felix Wagner'],
   // Grundwerte für die Betreiber-Statistik (Beispielwerte der Beta, letzte 8 Wochen)

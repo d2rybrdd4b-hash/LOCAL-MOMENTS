@@ -136,6 +136,9 @@
   const hostOk = h => h.status === 'approved' || h.status === 'community';
   const visible = o => oStatus(o) === 'published' && hostOk(host(o.host)) && !(o.fill && S.hideFill);
   const visibleOffers = () => allOffers().filter(visible);
+  const AREA = () => (C.areas || []).find(a => a.id === S.area);
+  const areaName = a => (en() && a.id === 'ost' ? 'Füssen & East Allgäu' : a.name);
+  const guestOffers = () => { const a = AREA(); return a ? visibleOffers().filter(o => a.places.includes(o.place)) : visibleOffers(); };
 
   function ruleDate(r) {
     if (r.abs) return parse(r.abs);
@@ -232,8 +235,8 @@
   }
   const matchQ = (o, q) => (!q.what || tagMatch(o, q.what)) && (!q.where || o.place === q.where) &&
     occs(o).some(x => !x.cancelled && x.free >= (q.who || 1) && whenMatch(x.d, q.when));
-  const results = () => visibleOffers().filter(o => S.q ? matchQ(o, S.q) : S.cat === 'foryou' ? true : tagMatch(o, S.cat));
-  const monthsAvail = () => { const s = new Set(); visibleOffers().forEach(o => occs(o).forEach(x => s.add(iso(x.d).slice(0, 7)))); return [...s].sort(); };
+  const results = () => guestOffers().filter(o => S.q ? matchQ(o, S.q) : S.cat === 'foryou' ? true : tagMatch(o, S.cat));
+  const monthsAvail = () => { const s = new Set(); guestOffers().forEach(o => occs(o).forEach(x => s.add(iso(x.d).slice(0, 7)))); return [...s].sort(); };
   function qSummary(q) {
     const parts = [q.where || L('Überall', 'Anywhere'), whenLabel(q.when), persons(q.who || 1)];
     if (q.what) { const c = CATS().find(c => c.id === q.what); const i = interest(q.what); parts.unshift(c ? c.l : i ? intLabel(i) : ''); }
@@ -286,7 +289,7 @@
   }
   const pinIcon = (html, cls, title) => LF().divIcon({ className: 'pinwrap', html: `<span class="pin ${cls || ''}"${title ? ` title="${title}" aria-label="${title}"` : ''}>${html}</span>`, iconSize: null });
   const dotIcon = () => LF().divIcon({ className: 'pinwrap', html: `<span class="mpin">${ic('map-pin')}</span>`, iconSize: null });
-  const mapList = () => (S.q ? visibleOffers().filter(o => matchQ(o, S.q)) : results());
+  const mapList = () => (S.q ? guestOffers().filter(o => matchQ(o, S.q)) : results());
   const priceTag = o => (o.price ? eur(o.price) : L('Kostenlos', 'Free'));
   DRAW.explore = m => {
     const list = mapList(), sig = list.map(o => o.id).join();
@@ -342,7 +345,7 @@
   };
 
   /* ---------- Bausteine ---------- */
-  const MARK = '<svg class="mark" viewBox="5 9 54 46" aria-hidden="true"><path class="m-pin" fill="currentColor" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM32 29.6a5.4 5.4 0 1 0 0-10.8 5.4 5.4 0 0 0 0 10.8Z"/><path class="m-arc" fill="#c6a46a" d="M7 53.5Q32 38.5 57 53.5Q32 44.6 7 53.5Z"/></svg>';
+  const MARK = '<svg class="mark" viewBox="5 9 54 46" aria-hidden="true"><path class="m-pin" fill="currentColor" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM22.2 30.5L28 23.5L30.6 26.4L34.6 21L41.8 30.5Z"/><path class="m-arc" fill="#c6a46a" d="M9 53.5Q32 41 55 53.5Q32 46.2 9 53.5Z"/></svg>';
   const logo = cls => `<span class="logo ${cls || ''}">${MARK}<b>Local Moments</b><em>Beta</em></span>`;
   const claim = () => (en() && EN.claim) || C.brand.claim;
   const greeting = () => { const h = new Date().getHours(); return h < 11 ? L('Guten Morgen', 'Good morning') : h < 18 ? L('Hallo', 'Hello') : L('Guten Abend', 'Good evening'); };
@@ -387,7 +390,7 @@
 
   V.explore = () => {
     const q = S.q;
-    let h = `<div class="tophead">${logo()}<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(RG().name)}${ic('chevron-down')}</button></div>
+    let h = `<div class="tophead">${logo()}<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(AREA() ? areaName(AREA()) : RG().name)}${ic('chevron-down')}</button></div>
       <div class="searchwrap"><button class="searchpill" data-a="search">${ic('search')}
       <div class="grow"><div class="s1">${q ? L('Deine Suche', 'Your search') : L('Was möchtest du erleben?', 'What would you like to do?')}</div><div class="s2">${q ? esc(qSummary(q)) : L('Überall · Jederzeit · Personen', 'Anywhere · Any time · Guests')}</div></div>
       <span class="filt" ${q ? `data-a="clearQ" aria-label="${L('Suche löschen', 'Clear search')}"` : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>
@@ -409,7 +412,7 @@
       <div class="hscroll">${list.map(o => card(o)).join('')}</div></section>`;
   }
   function forYou() {
-    const all = visibleOffers();
+    const all = guestOffers();
     let h = `<div class="pad greet"><h1 class="h1">${greeting()}${S.me.name ? ', ' + esc(S.me.name) : ''}</h1><p class="muted">${L('Was erlebst du als Nächstes?', 'What will you experience next?')}</p></div>`;
     const nb = upcoming()[0];
     if (nb) {
@@ -431,7 +434,8 @@
       h += shelf(L(`Weil du „${intLabel(it)}“ magst`, `Because you like “${intLabel(it)}”`), null, list);
     });
     const week = all.filter(o => occs(o).some(x => !x.cancelled && x.free > 0 && days(x.d) <= 7));
-    h += shelf(L(`Diese Woche ${RG().in}`, `This week ${RG().in}`), L('Spontan dabei sein – noch Plätze frei', 'Join spontaneously – spots still available'), week, 'week');
+    const IN = AREA() ? 'in ' + areaName(AREA()) : RG().in;
+    h += shelf(L(`Diese Woche ${IN}`, `This week ${IN}`), L('Spontan dabei sein – noch Plätze frei', 'Join spontaneously – spots still available'), week, 'week');
     h += shelf(L('Schon an den Sommer denken', 'Plan ahead for summer'), L('Jetzt reservieren für Mai bis Juli', 'Reserve now for May to July'), all.filter(o => o.season));
     const rest = all.filter(o => !used.has(o.id) && !o.season && o.price > 0);
     if (ints.length && rest.length) h += shelf(L('Auch beliebt in der Region', 'Also popular nearby'), null, rest);
@@ -1133,7 +1137,7 @@
      ========================================================= */
   const SH = {};
   SH.search = () => {
-    const q = S.qd, months = monthsAvail(), places = [...new Set(visibleOffers().map(o => o.place))].sort();
+    const q = S.qd, months = monthsAvail(), places = [...new Set(guestOffers().map(o => o.place))].sort();
     const chip = (k, v, l, i) => `<button class="chip ${q[k] === v ? 'on' : ''}" data-a="qSet" data-k="${k}" data-v="${v}">${i ? ic(i) : ''}${l}</button>`;
     return {
       full: true, t: '',
@@ -1158,9 +1162,13 @@
   });
   SH.home = () => ({ t: L('Heimatort', 'Home town'), b: Object.keys(C.places).sort().map(p => `<button class="radio ${S.me.home === p ? 'on' : ''}" data-a="setHome" data-v="${p}"><span>${p}</span><span class="o"></span></button>`).join('') });
   SH.region = () => ({
-    t: L('Region wählen', 'Choose a region'),
-    b: `${C.regions.map(r => { const nm = en() && EN.regionNames && EN.regionNames[r.name] || r.name, ct = en() && EN.regions ? EN.regions[r.name] || r.country : r.country; return `<button class="radio ${r.active ? 'on' : ''}" data-a="${r.active ? 'closeSheet' : 'regionSoon'}" data-v="${esc(nm)}"><span><b>${esc(nm)}</b><br><span class="small muted">${esc(ct)}${r.active ? ` · ${offersN(visibleOffers().length)}` : ''}</span></span>${r.active ? '<span class="o"></span>' : `<span class="pill">${L('Demnächst', 'Coming soon')}</span>`}</button>`; }).join('')}
-      <div class="sp16"></div><div class="info">${ic('info')}<div>${L('Local Moments startet im Allgäu. Weitere Regionen in Deutschland, Österreich, Italien und der Schweiz folgen.', 'Local Moments launches in the Allgäu. More regions in Germany, Austria, Italy and Switzerland will follow.')}</div></div>`,
+    t: L('Wo möchtest du etwas erleben?', 'Where would you like to go?'),
+    b: `<h3 class="sub3" style="margin-top:0">${L('Allgäu', 'Allgäu')}</h3>
+      <button class="radio ${!S.area ? 'on' : ''}" data-a="setArea" data-v=""><span><b>${L('Ganzes Allgäu', 'All of the Allgäu')}</b><br><span class="small muted">${offersN(visibleOffers().length)}</span></span><span class="o"></span></button>
+      ${(C.areas || []).map(a => { const n = visibleOffers().filter(o => a.places.includes(o.place)).length; return `<button class="radio ${S.area === a.id ? 'on' : ''}" data-a="setArea" data-v="${a.id}"><span><b>${esc(areaName(a))}</b>${a.start ? ` <span class="pill gold">${L('Startgebiet', 'Launch area')}</span>` : ` <span class="pill">${L('Vorschau · ab ', 'Preview · from ')}${en() ? 'summer 2027' : esc(a.soon)}</span>`}<br><span class="small muted">${esc(a.places.slice(0, 4).join(', '))}${a.places.length > 4 ? ' …' : ''} · ${offersN(n)}</span></span><span class="o"></span></button>`; }).join('')}
+      <h3 class="sub3">${L('Weitere Regionen', 'More regions')}</h3>
+      ${C.regions.filter(r => !r.active).map(r => { const nm = en() && EN.regionNames && EN.regionNames[r.name] || r.name, ct = en() && EN.regions ? EN.regions[r.name] || r.country : r.country; return `<button class="radio" data-a="regionSoon" data-v="${esc(nm)}"><span><b>${esc(nm)}</b><br><span class="small muted">${esc(ct)}</span></span><span class="pill">${L('Demnächst', 'Coming soon')}</span></button>`; }).join('')}
+      <div class="sp16"></div><div class="info">${ic('info')}<div>${L('Wir starten bewusst klein: zuerst in Füssen & Ostallgäu und in Kempten, damit dort jede Woche etwas los ist. Das Oberallgäu folgt, weitere Regionen danach.', 'We’re starting small on purpose: first in Füssen & East Allgäu and in Kempten, so there’s something on every week. The Oberallgäu follows, then more regions.')}</div></div>`,
   });
   SH.cancelBk = p => {
     const b = S.bookings.find(x => x.id === p.id), x = occByKey(b.occ), o = x.o;
@@ -1218,11 +1226,11 @@
      ========================================================= */
   let splashOn = !/[?&]nosplash/.test(location.search), splashTimer = null;
   const splash = () => `<div class="splash" data-a="skipSplash" aria-hidden="true"><div class="sp-img"></div><div class="sp-shade"></div><div class="sp-glow"></div>
-    <div class="sp-brand"><div class="sp-mark"><svg viewBox="0 6 64 54" aria-hidden="true"><ellipse class="sp-ring" cx="32" cy="47" rx="15" ry="3.2"/><path class="sp-arc" d="M7 53.5Q32 38.5 57 53.5Q32 44.6 7 53.5Z"/><path class="sp-pin" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM32 29.6a5.4 5.4 0 1 0 0-10.8 5.4 5.4 0 0 0 0 10.8Z"/></svg></div><div class="sp-name">Local Moments</div><div class="sp-claim">${esc(claim())}</div></div></div>`;
+    <div class="sp-brand"><div class="sp-mark"><svg viewBox="0 6 64 54" aria-hidden="true"><ellipse class="sp-ring" cx="32" cy="47" rx="15" ry="3.2"/><path class="sp-arc" d="M9 53.5Q32 41 55 53.5Q32 46.2 9 53.5Z"/><g class="sp-pinwrap"><path class="sp-pin" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM22.2 30.5L28 23.5L30.6 26.4L34.6 21L41.8 30.5Z"/></g></svg></div><div class="sp-name">Local Moments</div><div class="sp-claim">${esc(claim())}</div></div></div>`;
   const SPLASH_MS = 3300; // Intro-Dauer bis zum Ausblenden
   function endSplash() {
     if (!splashOn) return; splashOn = false; clearTimeout(splashTimer);
-    const el = $app.querySelector('.splash'); if (el) { el.classList.add('out'); setTimeout(() => el.remove(), 900); }
+    const el = $app.querySelector('.splash'); if (el) { $app.classList.add('entering'); el.classList.add('out'); setTimeout(() => el.remove(), 1050); setTimeout(() => $app.classList.remove('entering'), 1300); }
   }
 
   /* =========================================================
@@ -1443,6 +1451,7 @@
       if (S.mode !== d.m) navAnim = 'fade';
       S.mode = d.m;
     },
+    setArea: d => { S.area = d.v || ''; S.sheet = null; S.cat = 'foryou'; },
     regionSoon: d => { S.sheet = null; toast(L(`${d.v}: in Vorbereitung.`, `${d.v}: coming soon.`)); },
     /* Gastgeber werden */
     startBecome: d => {
