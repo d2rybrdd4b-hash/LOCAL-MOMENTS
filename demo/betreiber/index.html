@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Local Moments – Betreiber-Cockpit (Beta)</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a3128">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- Betreiber-Cockpit: gleiche Daten wie die App (./), eigene Oberfläche. In der Demo ohne Login, weil es keinen Server gibt. -->
+<script>window.LM_CONSOLE = true; if(/[?&]phone\b/.test(location.search))document.documentElement.classList.add("phone")</script>
+<div class="stage">
+  <div class="app" id="app"><div class="pad">Cockpit wird geladen …</div></div>
+</div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="data-en.js"></script>
+<script src="data-demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -86,3 +86,10 @@ Die Oberfläche ist zweisprachig (Deutsch/Englisch) über `src/lib/i18n`. Die Sp
 - Metadaten und Canonical-URL je Seite, OG-Bilder aus echten Angebotsdaten (`/api/karte/[slug]`) und schema.org `Event` auf Detailseiten.
 - `sitemap.xml` ohne Demo-Inhalte, stündlich neu erzeugt. Ortsseiten erscheinen erst ab 2 echten Angeboten in der Sitemap und stehen bis dahin auf `noindex`, damit keine Seiten mit dünnem Inhalt indexiert werden.
 - `robots.txt` sperrt alles, solange nicht `NODE_ENV=production` und `ALLOW_INDEXING=1` gesetzt sind.
+
+## Getrennte Oberflächen, ein Datenbestand (Entscheidung Dezember 2026)
+
+- **App** (Gäste + Gastgeber, Gastgeber-Modus im Profil) und **Betreiber-Cockpit** (`/admin`, später gern eigene Subdomain `admin.…` mit Zwei-Faktor-Login) teilen sich **eine Datenbank**. Sie reden nie direkt miteinander; Änderungen laufen über die Datenbank.
+- **Rechtstexte als Versionen** (noch umzusetzen in `src/`): Tabelle `legal_documents` (Schlüssel, Version, Text DE/EN, gültig ab, wesentlich ja/nein, Änderungsnotiz, erstellt von) und `legal_acceptances` (Nutzer, Dokument, Version, Zeitpunkt). Die App zeigt immer die neueste Version; bei wesentlicher Änderung wird beim nächsten Öffnen um Bestätigung gebeten. Jede Veröffentlichung landet im Audit-Log.
+- **Umgebungen:** Entwicklung, Test/Demo (Beispieldaten), Live (echte Daten). Branches nur für einzelne Änderungen, die nach Prüfung in `main` übernommen werden.
+- Die Demo in `demo/` bildet das nach: `./` (App) und `./betreiber/` (Cockpit) mit gemeinsamem Browser-Speicher.

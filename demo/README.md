@@ -33,3 +33,16 @@ Der Namensnachweis „© OpenStreetMap-Mitwirkende“ muss sichtbar bleiben.
 - Schrift Newsreader (SIL Open Font License): `vendor/fonts/`, Lizenz in `LICENSE-Newsreader.txt`.
 - Die Beispielpartner in `data-demo.js` (`C.partners`) sind frei erfunden. Sie werden mit dem Betreiber-Schalter „Fülldaten ausblenden“ ebenfalls ausgeblendet.
 - Konzeptpapier: `../docs/KONZEPT.md`.
+
+## Zwei Adressen: App und Betreiber-Cockpit
+
+| Adresse | Für wen | Inhalt |
+|---|---|---|
+| `…/LOCAL-MOMENTS/` | Gäste und Gastgeber | Entdecken, buchen; im Profil „Zum Gastgeber-Modus wechseln“ |
+| `…/LOCAL-MOMENTS/betreiber/` | nur Betreiber | Übersicht/Statistik, Freigaben, Rechtliches (Versionen), Meldungen, Protokoll |
+
+- Beide Seiten nutzen **denselben Code und dieselben Daten** (in der Demo: Speicher des Browsers). Was im Cockpit geändert wird, erscheint sofort in der App, auch in einem anderen Tab.
+- **Rechtstexte:** Im Cockpit unter „Rechtliches“ eine neue Version veröffentlichen. Bei „wesentlicher Änderung“ sehen Gäste und Gastgeber beim nächsten Öffnen einen Hinweis und bestätigen ihn. Die Bestätigungen erscheinen im Cockpit.
+- **Protokoll:** Freigaben, Ablehnungen und neue Rechtstext-Versionen werden mit Zeitpunkt festgehalten.
+- **Grenzen der Demo:** Kein Server, daher nur auf demselben Gerät und im selben Browser synchron. Das Cockpit hat keinen echten Login; es ist nicht verlinkt und für Suchmaschinen gesperrt (`noindex`), aber nicht geschützt. In der echten App (`src/`) gibt es dafür Rollen, Login und eine Datenbank.
+- Direktlink aus dem Cockpit in die App: `…/LOCAL-MOMENTS/?show=datenschutz` öffnet die Datenschutzerklärung.

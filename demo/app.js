@@ -17,7 +17,28 @@
   }
   let S;
   try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); if (S.v !== 3) S = fresh(); } catch (e) { S = fresh(); }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* Speicher voll oder gesperrt */ } };
+  // Zwei Oberflächen, ein Datenbestand: App (Gast + Gastgeber) unter ./ und Betreiber-Cockpit unter ./betreiber/.
+  const CONSOLE = !!window.LM_CONSOLE;
+  document.documentElement.classList.add(CONSOLE ? 'is-console' : 'is-app');
+  if (CONSOLE) S.mode = 'admin'; else if (S.mode === 'admin') S.mode = S.appMode || 'guest';
+  S.legalV = S.legalV || {}; S.ack = S.ack || {}; S.acks = S.acks || []; S.audit = S.audit || [];
+  const save = () => {
+    const m = S.mode;
+    if (CONSOLE) S.mode = S.appMode || 'guest'; else S.appMode = S.mode;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* Speicher voll oder gesperrt */ }
+    S.mode = m;
+  };
+  // Änderungen aus der anderen Oberfläche (anderer Tab) übernehmen – eigene Navigation und Eingaben bleiben.
+  let syncing = false; // übernommene Änderungen nicht zurückschreiben (sonst Ping-Pong zwischen den Tabs)
+  const LOCAL = ['mode', 'stacks', 'tab', 'sheet', 'cat', 'q', 'qd', 'sel', 'wiz', 'bh', 'pe', 'pf', 'draft', 'rj', 'co', 'ld', 'barSel', 'area'];
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY || !e.newValue) return;
+    let n; try { n = JSON.parse(e.newValue); } catch (x) { return; }
+    if (!n || n.v !== 3) return;
+    LOCAL.forEach(k => { n[k] = S[k]; });
+    S = n; S.legalV = S.legalV || {}; S.ack = S.ack || {}; S.acks = S.acks || []; S.audit = S.audit || [];
+    syncing = true; try { render(); } finally { syncing = false; }
+  });
   let toastMsg = null, toastTimer = null, busy = false, navAnim = null, navAnimNow = false;
 
   /* ---------- Sprache ---------- */
@@ -680,6 +701,7 @@
     return `<div class="pagehead"><h1 class="h1">${L('Profil', 'Profile')}</h1></div>
       <button class="profilecard" data-a="go" data-v="editProfile"><div class="avatar lg c2">${initial(m.name)}</div><div class="grow"><b style="font-size:20px">${esc(m.name || L('Gast', 'Guest'))}</b><div class="muted small">${esc(m.email || L('E-Mail hinzufügen', 'Add email'))}</div><div class="u small" style="margin-top:4px">${L('Profil bearbeiten', 'Edit profile')}</div></div></button>
       ${hostPromo}
+      ${hs === 'approved' ? '' : `<button class="modeswitch" data-a="mode" data-m="host">${ic('arrow-left-right')}<span class="grow"><b>${L('Zum Gastgeber-Modus wechseln', 'Switch to host mode')}</b><span>${L('Demo: als Beispiel-Gastgeberin ansehen', 'Demo: view as a sample host')}</span></span>${ic('chevron-right')}</button>`}
       <div class="plist">
         <div class="ph2">${L('Deine Vorlieben', 'Your preferences')}</div>
         <button class="linkrow" data-a="sheet" data-k="interests"><span class="row">${ic('sparkles')} ${L('Interessen', 'Interests')}</span><span class="r">${ints.length ? esc(ints.length > 2 ? ints.slice(0, 2).join(', ') + ' +' + (ints.length - 2) : ints.join(', ')) : L('Auswählen', 'Choose')} ${ic('chevron-right')}</span></button>
@@ -710,9 +732,19 @@
     gastgeber: [L('Gastgeber-Vereinbarung', 'Host agreement'), [L('Gastgeber bieten ihre Erlebnisse in eigener Verantwortung an und sind für Genehmigungen, Versicherung und Steuern zuständig.', 'Hosts offer their experiences under their own responsibility and are responsible for permits, insurance and taxes.'), L('In der Startphase ist die Nutzung kostenlos. Treffen bleiben immer kostenlos. Für bezahlte Angebote ist später ein faires Modell geplant (z. B. ein kleines Monatsabo oder eine geringe Vermittlungsprovision); es wird rechtzeitig vorher angekündigt. Gäste zahlen direkt beim Gastgeber.', 'Use is free during the launch phase. Meetups always stay free. For paid listings a fair model is planned later (e.g. a small monthly plan or a low booking commission); it will be announced well in advance. Guests pay the host directly.'), L('Jedes Angebot wird vor der Veröffentlichung geprüft.', 'Every listing is reviewed before it goes live.')]],
     richtlinien: [L('Community-Richtlinien', 'Community guidelines'), [L('Respektvoll, sicher und ohne Druck: keine Diskriminierung, keine Werbung in kostenlosen Treffen, ehrliche Angaben.', 'Respectful, safe and pressure-free: no discrimination, no advertising at free meetups, honest information.'), L('Gemeldete Inhalte prüft das Team innerhalb von 48 Stunden.', 'The team reviews reported content within 48 hours.')]],
   });
+  const LDOCS = () => [['impressum', L('Impressum', 'Legal notice')], ['datenschutz', L('Datenschutzerklärung', 'Privacy policy')], ['agb', L('Teilnahmebedingungen (Gäste)', 'Terms of participation (guests)')], ['gastgeber', L('Gastgeber-Vereinbarung', 'Host agreement')], ['richtlinien', L('Community-Richtlinien', 'Community guidelines')]];
+  const lvers = k => (S.legalV[k] || []);
+  const lcur = k => { const a = lvers(k); return a.length ? a[a.length - 1] : null; };
+  const lnum = k => { const c = lcur(k); return c ? c.v : 1; };
+  const ldate = ts => new Date(ts).toLocaleDateString(en() ? 'en-GB' : 'de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
+  const legalText = k => { const c = lcur(k); if (!c) return (LEGAL()[k] || ['', []])[1]; const t = en() && c.en ? c.en : c.de; return t.split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); };
+  // Welche Dokumente muss diese Rolle bestätigen?
+  const ackDocs = () => (S.mode === 'host' ? ['datenschutz', 'gastgeber', 'richtlinien'] : ['datenschutz', 'agb', 'richtlinien']);
+  const pendingAck = () => ackDocs().find(k => { const c = lcur(k); return c && c.major && (S.ack[k] || 1) < c.v; });
+  function audit(de, e) { S.audit.unshift({ at: Date.now(), de, en: e || de }); S.audit = S.audit.slice(0, 200); }
   V.legal = p => {
-    const T2 = LEGAL()[p.k] || ['', []];
-    return `${topbar(T2[0], '', true)}<div class="pad" style="padding-top:18px">${S.mode === 'admin' ? `<div class="info warn">${ic('circle-alert')}<div><b>${L('Entwurf.', 'Draft.')}</b> ${L('Vor dem Marktstart anwaltlich prüfen lassen.', 'Have it reviewed by a lawyer before launch.')}</div></div><div class="sp16"></div>` : ''}<div class="prose">${T2[1].map(t => `<p>${esc(t)}</p>`).join('')}</div></div>`;
+    const T2 = [(LEGAL()[p.k] || [''])[0], legalText(p.k)], c = lcur(p.k);
+    return `${topbar(T2[0], '', true)}<div class="pad" style="padding-top:18px">${S.mode === 'admin' ? `<div class="info warn">${ic('circle-alert')}<div><b>${L('Entwurf.', 'Draft.')}</b> ${L('Vor dem Marktstart anwaltlich prüfen lassen.', 'Have it reviewed by a lawyer before launch.')}</div></div><div class="sp16"></div>` : ''}<p class="tiny muted" style="margin:0 0 14px">${L('Version', 'Version')} ${lnum(p.k)}${c ? ' · ' + L('gültig seit ', 'effective ') + ldate(c.at) : ' · ' + L('Beta-Start', 'beta launch')}</p><div class="prose">${T2[1].map(t => `<p>${esc(t)}</p>`).join('')}</div></div>`;
   };
   V.partner = () => {
     const f = S.pf || (S.pf = { name: '', biz: '', email: '', msg: '', pkg: 'partner', err: {} }), e = f.err || {};
@@ -848,7 +880,7 @@
     const h = host(S.hostAs), os = myOccs(), offers = myOffersH();
     const bks = S.bookings.filter(b => { const x = occByKey(b.occ); return x && x.o.host === S.hostAs; }).sort((a, b) => b.at - a.at);
     const tasks = os.filter(x => !x.cancelled && !x.sure && days(x.d) <= 3), pend = offers.filter(o => oStatus(o) === 'pending');
-    let html = `<div class="pagehead"><div class="between"><h1 class="h1">${L('Hallo', 'Hello')} ${esc(h.first)}</h1>${avatar(h, 'sm')}</div><p class="muted">${fDL(today())}</p></div>
+    let html = `<div class="pagehead"><div class="between"><h1 class="h1">${L('Hallo', 'Hello')} ${esc(h.first)}</h1><button class="modepill" data-a="mode" data-m="guest">${ic('arrow-left-right')}${L('Gast-Modus', 'Guest mode')}</button></div><p class="muted">${fDL(today())}</p></div>
       <div class="pad"><div class="stats"><div class="stat"><b>${os.filter(x => !x.cancelled && days(x.d) <= 30).length}</b><span>${L('Termine in 30 Tagen', 'Dates in 30 days')}</span></div><div class="stat"><b>${os.filter(x => days(x.d) <= 30).reduce((s, x) => s + (x.cancelled ? 0 : x.taken), 0)}</b><span>${L('Gäste angemeldet', 'Guests booked')}</span></div><div class="stat"><b>${eur(os.filter(x => days(x.d) <= 30 && !x.cancelled).reduce((s, x) => s + x.taken * x.o.price, 0))}</b><span>${L('Umsatz vor Ort', 'Revenue on site')}</span></div></div>`;
     html += `<button class="btn block" style="margin-top:16px" data-a="startWiz">${ic('plus')} ${L('Neues Erlebnis anlegen', 'Create new experience')}</button>`;
     if (tasks.length || pend.length) {
@@ -933,6 +965,7 @@
   V.hmenu = () => {
     const h = host(S.hostAs), meOk = meHost().status === 'approved';
     return `<div class="pagehead"><h1 class="h1">${L('Menü', 'Menu')}</h1></div>
+      <button class="modeswitch" data-a="mode" data-m="guest">${ic('arrow-left-right')}<span class="grow"><b>${L('Zum Gast-Modus wechseln', 'Switch to guest mode')}</b><span>${L('Erlebnisse entdecken und buchen', 'Discover and book experiences')}</span></span>${ic('chevron-right')}</button>
       <button class="profilecard" data-a="go" data-v="hostp" data-id="${h.id}">${avatar(h, 'lg')}<div class="grow"><b style="font-size:19px">${esc(h.name)}</b><div class="muted small">${esc(HT(h, 'role'))}</div><div class="u small" style="margin-top:4px">${L('Öffentliches Profil ansehen', 'View public profile')}</div></div></button>
       <div class="plist"><div class="ph2">${L('Gastgeber-Profil wechseln', 'Switch host profile')}</div>
         ${['stefanie', 'johannes', 'lena', 'georg', 'luca', 'franz'].concat(meOk ? ['me'] : []).map(id => { const x = host(id); return `<button class="linkrow" data-a="mode" data-m="host" data-as="${id}"><span class="row">${avatar(x, 'sm')}<span>${esc(x.name)}${id === 'me' ? L(' (du)', ' (you)') : ''}<br><span class="tiny muted">${esc(HT(x, 'role'))}</span></span></span>${S.hostAs === id ? ic('check') : ic('chevron-right')}</button>`; }).join('')}
@@ -1109,11 +1142,12 @@
     ['domain', L('Domain & E-Mail-Adresse', 'Domain & email address')],
   ];
   V.alegal = () => {
-    const docs = [['impressum', L('Impressum', 'Legal notice')], ['datenschutz', L('Datenschutzerklärung', 'Privacy policy')], ['agb', L('Teilnahmebedingungen (Gäste)', 'Terms of participation (guests)')], ['gastgeber', L('Gastgeber-Vereinbarung', 'Host agreement')], ['richtlinien', L('Community-Richtlinien', 'Community guidelines')]];
+    const docs = LDOCS();
     const done = LAUNCH().filter(([k]) => S.check[k]).length;
     return `<div class="pagehead"><h1 class="h1">${L('Rechtliches', 'Legal')}</h1><p class="muted">${L('Dokumente, Datenschutz und Start-Checkliste', 'Documents, privacy and launch checklist')}</p></div><div class="pad">
       <div class="dayhead">${L('Dokumente', 'Documents')}</div>
-      ${docs.map(([k, l]) => `<button class="linkrow" data-a="go" data-v="legal" data-k="${k}"><span class="row">${ic('file-text')} ${l}</span><span class="r"><span class="pill warn">${L('Entwurf', 'Draft')}</span>${ic('chevron-right')}</span></button>`).join('')}
+      <p class="small muted" style="margin:-4px 0 8px">${L('Hier änderst du die Texte. Jede Änderung wird als neue Version veröffentlicht und erscheint sofort in der App bei Gästen und Gastgebern.', 'Edit the texts here. Every change is published as a new version and appears in the app for guests and hosts right away.')}</p>
+      ${docs.map(([k, l]) => { const c = lcur(k); return `<button class="linkrow" data-a="go" data-v="ldoc" data-k="${k}"><span class="row">${ic('file-text')}<span>${l}<br><span class="tiny muted">${L('Version', 'Version')} ${lnum(k)} · ${c ? ldate(c.at) : L('Beta-Start', 'beta launch')}</span></span></span><span class="r"><span class="pill warn">${L('Entwurf', 'Draft')}</span>${ic('chevron-right')}</span></button>`; }).join('')}
       <div class="dayhead">${L('Datenschutz', 'Privacy')}</div>
       <div class="linkrow"><span class="row">${ic('eye')} ${L('Tracking & Cookies', 'Tracking & cookies')}</span><span class="r"><span class="pill ok">${L('Aus – nur mit Einwilligung', 'Off – consent only')}</span></span></div>
       <div class="linkrow"><span class="row">${ic('mail')} ${L('Newsletter-Einwilligungen', 'Newsletter consents')}</span><span class="r">${statsNow().news} · ${L('separat erfasst', 'stored separately')}</span></div>
@@ -1123,6 +1157,29 @@
       ${LAUNCH().map(([k, l]) => `<button class="linkrow" data-a="toggleCheck" data-k="${k}"><span class="row"><span class="cbx ${S.check[k] ? 'on' : ''}">${S.check[k] ? ic('check') : ''}</span>${l}</span></button>`).join('')}
       <div class="sp40"></div></div>`;
   };
+  V.ldoc = p => {
+    const k = p.k, name = (LDOCS().find(d => d[0] === k) || [0, ''])[1], vs = lvers(k), c = lcur(k), d = S.ld && S.ld.k === k ? S.ld : null;
+    const acks = c ? S.acks.filter(a => a.k === k && a.v === c.v) : [];
+    if (d) return `${topbar(name, '', true)}<div class="pad" style="padding-top:18px">
+      <h1 class="h2">${L('Neue Version', 'New version')} ${lnum(k) + 1}</h1><p class="small muted">${L('Absätze mit einer Leerzeile trennen.', 'Separate paragraphs with a blank line.')}</p><div class="sp16"></div>
+      ${field(L('Text (Deutsch)', 'Text (German)'), 'ld.de', d.de, { area: true, err: d.err })}
+      ${field(L('Text (Englisch, optional)', 'Text (English, optional)'), 'ld.en', d.en, { area: true, hint: L('Leer lassen = englische Nutzer sehen den deutschen Text.', 'Leave empty = English users see the German text.') })}
+      ${field(L('Was hat sich geändert? (für das Protokoll)', 'What changed? (for the log)'), 'ld.note', d.note, { ph: L('z. B. Kartenanbieter ergänzt', 'e.g. map provider added') })}
+      <label class="check"><input type="checkbox" data-bind="ld.major" ${d.major ? 'checked' : ''}><span><b>${L('Wesentliche Änderung', 'Material change')}</b><br><span class="small muted">${L('Gäste und Gastgeber werden beim nächsten Öffnen der App informiert und bestätigen die neue Fassung.', 'Guests and hosts are notified the next time they open the app and confirm the new version.')}</span></span></label>
+      <div class="info" style="margin-top:12px">${ic('info')}<div>${L('Rechtstexte vor dem Marktstart anwaltlich prüfen lassen.', 'Have legal texts reviewed by a lawyer before launch.')}</div></div><div class="sp40"></div></div>
+      <div class="footbar"><button class="u" data-a="ldCancel">${L('Abbrechen', 'Cancel')}</button><button class="btn" data-a="ldPublish">${L('Veröffentlichen', 'Publish')}</button></div>`;
+    return `${topbar(name, '', true)}<div class="pad" style="padding-top:18px">
+      <div class="kpis two"><div class="kpi"><b>${lnum(k)}</b><span>${L('Aktuelle Version', 'Current version')}</span><em>${c ? ldate(c.at) : L('Beta-Start', 'beta launch')}</em></div><div class="kpi"><b>${c && c.major ? acks.length : '–'}</b><span>${L('Bestätigungen', 'Confirmations')}</span><em>${c && c.major ? L('auf diesem Gerät (Demo)', 'on this device (demo)') : L('keine nötig', 'none needed')}</em></div></div>
+      <div class="btnrow" style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0"><button class="btn" data-a="ldEdit" data-k="${k}">${ic('pencil')} ${L('Neue Version erstellen', 'Create new version')}</button><a class="btn out" href="./?show=${k}" target="_blank" rel="noopener">${ic('external-link')} ${L('In der App ansehen', 'View in the app')}</a></div>
+      <div class="dayhead">${L('Aktueller Text', 'Current text')}</div><div class="prose">${legalText(k).map(t => `<p>${esc(t)}</p>`).join('')}</div>
+      <div class="dayhead">${L('Versionen', 'Versions')}</div>
+      ${vs.slice().reverse().map(x => `<div class="linkrow"><span class="row">${ic('history')}<span>${L('Version', 'Version')} ${x.v} · ${ldate(x.at)}${x.major ? ` <span class="pill gold">${L('Bestätigung angefordert', 'confirmation requested')}</span>` : ''}<br><span class="tiny muted">${esc(x.note || L('ohne Notiz', 'no note'))}</span></span></span></div>`).join('')}
+      <div class="linkrow"><span class="row">${ic('history')}<span>${L('Version 1 · Beta-Start', 'Version 1 · beta launch')}<br><span class="tiny muted">${L('Ausgangsfassung', 'Initial text')}</span></span></span></div>
+      <div class="sp40"></div></div>`;
+  };
+  V.alog = () => `<div class="pagehead"><h1 class="h1">${L('Protokoll', 'Activity log')}</h1><p class="muted">${L('Wer hat wann was geändert – nachvollziehbar für dich und bei Prüfungen.', 'Who changed what and when – traceable for you and for audits.')}</p></div><div class="pad">
+    ${S.audit.length ? S.audit.map(a => `<div class="linkrow"><span class="row">${ic('history')}<span>${esc(en() ? a.en : a.de)}<br><span class="tiny muted">${ldate(a.at)} · ${new Date(a.at).toLocaleTimeString(en() ? 'en-GB' : 'de-DE', { hour: '2-digit', minute: '2-digit' })} · ${L('Betreiber', 'Operator')}</span></span></span></div>`).join('') : empty('@events', L('Noch keine Einträge', 'No entries yet'), L('Freigaben, Ablehnungen und neue Versionen der Rechtstexte erscheinen hier.', 'Approvals, rejections and new versions of legal texts appear here.'))}
+    <div class="sp40"></div></div>`;
   V.areports = () => {
     const list = S.reports.slice().reverse();
     return `<div class="pagehead"><h1 class="h1">${L('Meldungen', 'Reports')}</h1></div><div class="pad">` + (list.length ? list.map(r => {
@@ -1224,7 +1281,7 @@
   /* =========================================================
      INTRO (kurzes Hero-Bild beim Öffnen)
      ========================================================= */
-  let splashOn = !/[?&]nosplash/.test(location.search), splashTimer = null;
+  let splashOn = !CONSOLE && !/[?&](nosplash|show)/.test(location.search), splashTimer = null;
   const splash = () => `<div class="splash" data-a="skipSplash" aria-hidden="true"><div class="sp-img"></div><div class="sp-shade"></div><div class="sp-glow"></div>
     <div class="sp-brand"><div class="sp-mark"><svg viewBox="0 6 64 54" aria-hidden="true"><ellipse class="sp-ring" cx="32" cy="47" rx="15" ry="3.2"/><path class="sp-arc" d="M9 53.5Q32 41 55 53.5Q32 46.2 9 53.5Z"/><g class="sp-pinwrap"><path class="sp-pin" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM22.2 30.5L28 23.5L30.6 26.4L34.6 21L41.8 30.5Z"/></g></svg></div><div class="sp-name">Local Moments</div><div class="sp-claim">${esc(claim())}</div></div></div>`;
   const SPLASH_MS = 3300; // Intro-Dauer bis zum Ausblenden
@@ -1239,7 +1296,7 @@
   const TABS = () => ({
     guest: [['explore', L('Entdecken', 'Explore'), 'search'], ['favs', L('Merkliste', 'Saved'), 'heart'], ['trips', L('Buchungen', 'Bookings'), 'calendar-check'], ['inbox', L('Nachrichten', 'Messages'), 'message-square'], ['profile', L('Profil', 'Profile'), 'user-round']],
     host: [['today', L('Heute', 'Today'), 'house'], ['hcal', L('Kalender', 'Calendar'), 'calendar-days'], ['hoffers', L('Angebote', 'Listings'), 'store'], ['hmsgs', L('Nachrichten', 'Messages'), 'message-square'], ['hmenu', L('Menü', 'Menu'), 'settings']],
-    admin: [['aover', L('Übersicht', 'Overview'), 'layout-dashboard'], ['aqueue', L('Freigaben', 'Approvals'), 'badge-check'], ['alegal', L('Rechtliches', 'Legal'), 'file-text'], ['areports', L('Meldungen', 'Reports'), 'flag']],
+    admin: [['aover', L('Übersicht', 'Overview'), 'layout-dashboard'], ['aqueue', L('Freigaben', 'Approvals'), 'badge-check'], ['alegal', L('Rechtliches', 'Legal'), 'file-text'], ['areports', L('Meldungen', 'Reports'), 'flag'], ['alog', L('Protokoll', 'Log'), 'history']],
   });
   function badgeFor(t) {
     if (t === 'inbox') return S.threads.filter(unreadG).length;
@@ -1249,6 +1306,9 @@
     return 0;
   }
   const tabbar = () => `<nav class="tabbar">${TABS()[S.mode].map(([id, l, i]) => { const n = badgeFor(id); return `<button class="${S.tab[S.mode] === id ? 'on' : ''}" data-a="tab" data-t="${id}">${ic(i)}${l}${n ? `<span class="dot">${n}</span>` : ''}</button>`; }).join('')}</nav>`;
+  const consolebar = () => `<div class="consolebar"><span class="cb-brand">${MARK}<b>Local Moments</b><em>${L('Betreiber', 'Operator')}</em></span><span class="grow"></span><a class="cb-link" href="./" target="_blank" rel="noopener">${ic('external-link')}<span>${L('App öffnen', 'Open app')}</span></a><button class="langbtn" data-a="setLang" data-l="${en() ? 'de' : 'en'}" aria-label="${L('Sprache wechseln', 'Switch language')}"><b class="${en() ? '' : 'on'}">DE</b><b class="${en() ? 'on' : ''}">EN</b></button></div>`;
+  const legalNote = () => { if (CONSOLE || splashOn) return ''; const k = pendingAck(); if (!k) return ''; const c = lcur(k), nm = (LDOCS().find(d => d[0] === k) || [0, ''])[1];
+    return `<div class="legalnote" role="status">${ic('file-text')}<div class="grow"><b>${L('Aktualisiert:', 'Updated:')} ${esc(nm)}</b><span>${L('Version', 'Version')} ${c.v} · ${ldate(c.at)}</span></div><button class="u" data-a="go" data-v="legal" data-k="${k}">${L('Ansehen', 'View')}</button><button class="btn sm" data-a="ackLegal" data-k="${k}">${L('Verstanden', 'Got it')}</button></div>`; };
   const rolebar = () => `<div class="rolebar"><div class="roles">${[['guest', L('Gast', 'Guest'), 'user-round'], ['host', L('Gastgeber', 'Host'), 'store'], ['admin', L('Betreiber', 'Operator'), 'layout-dashboard']].map(([m, l, i]) => `<button class="${S.mode === m ? 'on' : ''}" data-a="mode" data-m="${m}">${ic(i)}${l}</button>`).join('')}</div><button class="langbtn" data-a="setLang" data-l="${en() ? 'de' : 'en'}" aria-label="${L('Sprache wechseln', 'Switch language')}"><b class="${en() ? '' : 'on'}">DE</b><b class="${en() ? 'on' : ''}">EN</b></button></div>`;
   // DOM-Abgleich statt komplettem Neuaufbau: unveränderte Elemente (v. a. Bilder) bleiben stehen,
   // damit nichts flackert, neu lädt oder Animationen neu startet.
@@ -1292,13 +1352,14 @@
     let out = fn(top.p || {});
     if (typeof out === 'string') out = { h: out };
     const showTabs = stk().length === 1 || out.root;
-    let html = rolebar() + `<div class="view ${showTabs ? 'withtabs' : ''} ${navAnim ? 'anim-' + navAnim : ''}" id="view">${out.h}</div>${out.after || ''}`;
+    let html = (CONSOLE ? consolebar() : '') + `<div class="view ${showTabs ? 'withtabs' : ''} ${navAnim ? 'anim-' + navAnim : ''}" id="view">${out.h}</div>${out.after || ''}`;
     navAnimNow = !!navAnim; navAnim = null;
     if (showTabs) html += tabbar();
     if (S.sheet && SH[S.sheet.k]) {
       const s = SH[S.sheet.k](S.sheet.p || {});
       html += `<div class="sheetbg" data-a="closeSheet"></div><div class="sheet ${s.full ? 'full' : ''}" role="dialog" aria-label="${esc(s.t || L('Suche', 'Search'))}"><div class="sh"><button class="iconbtn" data-a="closeSheet" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button><div class="t">${esc(s.t)}</div><span class="spacer"></span></div><div class="sb">${s.b}</div>${s.f ? `<div class="sf">${s.f}</div>` : ''}</div>`;
     }
+    html += legalNote();
     if (splashOn) html += splash();
     if (toastMsg) html += `<div class="toast" role="status">${ic('circle-check')}<span>${esc(toastMsg)}</span></div>`;
     const tpl = document.createElement('div'); tpl.innerHTML = html;
@@ -1307,7 +1368,7 @@
     mountMaps();
     const v = document.getElementById('view');
     if (v) { v.scrollTop = out.scrollEnd ? v.scrollHeight : (top.sc || 0); const d = v.querySelector('.dhead'); if (d) d.classList.toggle('show', v.scrollTop > 250); }
-    save();
+    if (!syncing) save();
   }
   function toast(m) {
     toastMsg = m; clearTimeout(toastTimer);
@@ -1383,7 +1444,7 @@
       if (deferredInstall) { const ev = deferredInstall; deferredInstall = null; ev.prompt(); return Promise.resolve(); }
       S.sheet = { k: 'install' };
     },
-    toggleFill: () => { S.hideFill = !S.hideFill; toast(S.hideFill ? L('Beispielangebote ausgeblendet', 'Sample listings hidden') : L('Beispielangebote eingeblendet', 'Sample listings shown')); },
+    toggleFill: () => { S.hideFill = !S.hideFill; audit(S.hideFill ? 'Beispielangebote ausgeblendet' : 'Beispielangebote eingeblendet', S.hideFill ? 'Sample listings hidden' : 'Sample listings shown'); toast(S.hideFill ? L('Beispielangebote ausgeblendet', 'Sample listings hidden') : L('Beispielangebote eingeblendet', 'Sample listings shown')); },
     share: async d => {
       const o = offer(d.id), url = location.href.split('#')[0];
       try { if (!navigator.share) throw 0; await navigator.share({ title: T(o, 'title'), text: `${T(o, 'title')} – ${o.place} · Local Moments`, url }); }
@@ -1451,6 +1512,16 @@
       if (S.mode !== d.m) navAnim = 'fade';
       S.mode = d.m;
     },
+    ldEdit: d => { const c = lcur(d.k), base = c ? c.de : (LEGAL()[d.k] ? (() => { const l = S.lang; S.lang = 'de'; const t = LEGAL()[d.k][1].join('\n\n'); S.lang = l; return t; })() : ''); S.ld = { k: d.k, de: base, en: c && c.en ? c.en : '', note: '', major: d.k !== 'impressum', err: '' }; },
+    ldCancel: () => { S.ld = null; },
+    ldPublish: () => {
+      const d = S.ld; if (String(d.de).trim().length < 20) { d.err = L('Bitte den Text eingeben (mind. 20 Zeichen).', 'Please enter the text (at least 20 characters).'); return; }
+      const v = lnum(d.k) + 1, nm = (LDOCS().find(x => x[0] === d.k) || [0, ''])[1];
+      (S.legalV[d.k] = lvers(d.k)).push({ v, at: Date.now(), de: d.de.trim(), en: String(d.en || '').trim(), note: String(d.note || '').trim(), major: !!d.major });
+      audit(`${nm}: Version ${v} veröffentlicht${d.major ? ' (Bestätigung angefordert)' : ''}${d.note ? ' – ' + d.note : ''}`, `${nm}: version ${v} published${d.major ? ' (confirmation requested)' : ''}${d.note ? ' – ' + d.note : ''}`);
+      S.ld = null; toast(L(`Version ${v} ist live – Gäste und Gastgeber sehen sie sofort.`, `Version ${v} is live – guests and hosts see it right away.`));
+    },
+    ackLegal: d => { const c = lcur(d.k); if (!c) return; S.ack[d.k] = c.v; S.acks.push({ k: d.k, v: c.v, at: Date.now(), as: S.mode === 'host' ? 'host' : 'guest' }); toast(L('Danke – bestätigt.', 'Thanks – confirmed.')); },
     setArea: d => { S.area = d.v || ''; S.sheet = null; S.cat = 'foryou'; },
     regionSoon: d => { S.sheet = null; toast(L(`${d.v}: in Vorbereitung.`, `${d.v}: coming soon.`)); },
     /* Gastgeber werden */
@@ -1547,13 +1618,14 @@
     },
     /* Betreiber */
     approveHost: d => {
-      if (d.id === 'me') { S.me.host.status = 'approved'; sys(teamThread(), both('Willkommen an Bord! Deine Bewerbung ist **freigegeben**. Du kannst jetzt oben unter „Gastgeber“ dein erstes Angebot anlegen.', 'Welcome aboard! Your application is **approved**. You can now create your first listing under “Host” at the top.'), 'team'); }
+      if (d.id === 'me') { S.me.host.status = 'approved'; sys(teamThread(), both('Willkommen an Bord! Deine Bewerbung ist **freigegeben**. Du kannst jetzt im Profil über „Gastgeber-Modus“ dein erstes Angebot anlegen.', 'Welcome aboard! Your application is **approved**. You can now create your first listing via “Host mode” in your profile.'), 'team'); }
       else S.hostSt[d.id] = 'approved';
+      audit(`Gastgeber*in freigegeben: ${host(d.id).name}`, `Host approved: ${host(d.id).name}`);
       back(); toast(L('Gastgeber*in freigegeben', 'Host approved'));
     },
     publish: d => {
       const o = offer(d.id); if (!hostOk(host(o.host))) return;
-      S.offerSt[o.id] = 'published'; delete S.offerNote[o.id];
+      S.offerSt[o.id] = 'published'; delete S.offerNote[o.id]; audit(`Angebot veröffentlicht: ${o.title}`, `Listing published: ${o.title}`);
       if (o.host === 'me') sys(teamThread(), both(`Dein Angebot **„${o.title}“** ist jetzt online und für Gäste buchbar.`, `Your listing **“${o.title}”** is now live and bookable.`), 'team');
       back(); toast(L('Veröffentlicht – jetzt für Gäste sichtbar.', 'Published – now visible to guests.'));
     },
@@ -1567,9 +1639,10 @@
         const o = offer(d.id); S.offerSt[o.id] = d.what === 'suspend' ? 'suspended' : 'rejected'; S.offerNote[o.id] = why;
         if (o.host === 'me') sys(teamThread(), both(`Dein Angebot „${o.title}“ wurde ${d.what === 'suspend' ? 'offline genommen' : 'nicht freigegeben'}: „${why}“`, `Your listing “${o.title}” was ${d.what === 'suspend' ? 'taken offline' : 'not approved'}: “${why}”`), 'team');
       }
+      audit(d.what === 'host' ? `Bewerbung abgelehnt: ${host(d.id).name} – ${why}` : `Angebot ${d.what === 'suspend' ? 'offline genommen' : 'abgelehnt'}: ${offer(d.id).title} – ${why}`, d.what === 'host' ? `Application rejected: ${host(d.id).name} – ${why}` : `Listing ${d.what === 'suspend' ? 'taken offline' : 'rejected'}: ${offer(d.id).title} – ${why}`);
       S.sheet = null; S.rj = null; back(); toast(L('Gespeichert', 'Saved'));
     },
-    resolveReport: d => { S.reports.find(x => x.id === d.id).st = 'done'; toast(L('Als erledigt markiert', 'Marked as resolved')); },
+    resolveReport: d => { S.reports.find(x => x.id === d.id).st = 'done'; audit('Meldung als erledigt markiert', 'Report marked as resolved'); toast(L('Als erledigt markiert', 'Marked as resolved')); },
   };
 
   const F = {
@@ -1625,6 +1698,9 @@
 
   window.__lm = { get S() { return S; }, render, MAPS };
   try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ohne Offline-Modus */ }
-  const start = () => { render(); if (splashOn) splashTimer = setTimeout(endSplash, SPLASH_MS); };
+  const start = () => {
+    const sh = !CONSOLE && new URLSearchParams(location.search).get('show');
+    if (sh && LEGAL()[sh]) { S.mode = 'guest'; S.sheet = null; stk().push({ v: 'legal', p: { k: sh } }); }
+    render(); if (splashOn) splashTimer = setTimeout(endSplash, SPLASH_MS); };
   idbOpen().then(idbLoadAll).then(start, start);
 })();
