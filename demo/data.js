@@ -1,4 +1,4 @@
-// Beispielinhalte für die Vorschau. Jedes Foto passt zum Angebot; Termine passen zur Jahreszeit.
+// Beispielinhalte (Beta). Jedes Foto passt zum Angebot; Termine passen zur Jahreszeit. Englisch: data-en.js
 // Termin-Regeln: {w: Wochentag 0=So…6=Sa, k: Woche 0/1/2…} = relativ zu heute, {abs: 'JJJJ-MM-TT'} = festes Datum.
 window.CATALOG = {
   brand: { name: 'Local Moments' },
@@ -10,6 +10,10 @@ window.CATALOG = {
     { name: 'Südtirol', country: 'Italien' },
     { name: 'Berner Oberland', country: 'Schweiz' },
   ],
+  // Beispiel-Gäste für bereits belegte Plätze (Teilnehmerlisten der Gastgeber)
+  guests: ['Anna Kellner', 'Markus Bauer', 'Julia Weiß', 'Tobias Hartl', 'Lisa Moser', 'Daniel Fischer', 'Claire Martin', 'Sebastian Huber', 'Katharina Vogt', 'Michael Brandt', 'Sarah Lechner', 'Florian Schmid', 'Emma Wilson', 'Jonas Keller', 'Laura Berger', 'Felix Wagner'],
+  // Grundwerte für die Betreiber-Statistik (Beispielwerte der Beta, letzte 8 Wochen)
+  stats: { weeks: [7, 9, 8, 12, 11, 15, 14, 18], avgGuests: 1.9, revenueBase: 412300, byTag: { genuss: 38, kreativ: 19, wandern: 17, natur: 12, gemeinschaft: 21, huette: 7 }, newsletter: 46, hostsWaitlist: 9 },
   featured: [
     { id: 'weinabend-fuessen', kick: 'Moment der Woche' },
     { id: 'keramik-marktoberdorf', kick: 'Mit den Händen' },

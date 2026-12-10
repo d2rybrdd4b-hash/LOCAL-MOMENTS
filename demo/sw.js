@@ -1,6 +1,6 @@
 /* Offline-Unterstützung: erst Netz (immer aktuell), sonst gespeicherte Kopie. */
 const CACHE = 'lm-demo-v1';
-const FILES = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'icons.js', 'manifest.webmanifest',
+const FILES = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'data-en.js', 'icons.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   ...['anstossen-abendsonne', 'berghuette', 'gastgeberin-kraeuter', 'gruppe-draussen', 'hero-wandergruppe', 'keramik', 'kraeuterwanderung', 'sonnenaufgang-gruppe', 'sonnenaufgang-wanderin', 'wanderin-portrait', 'wein-kaese-alpe', 'weinverkostung'].map(n => `img/${n}.jpg`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
