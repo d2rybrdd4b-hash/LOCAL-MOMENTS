@@ -1,7 +1,9 @@
 /* Offline-Unterstützung: erst Netz (immer aktuell), sonst gespeicherte Kopie. */
 const CACHE = 'lm-demo-v1';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'data.js', 'data-en.js', 'data-demo.js', 'icons.js', 'manifest.webmanifest',
-  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'img/splash.jpg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'img/splash.jpg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png',
+  'vendor/fonts/newsreader-latin-500-normal.woff2', 'vendor/fonts/newsreader-latin-600-normal.woff2', 'vendor/fonts/newsreader-latin-400-italic.woff2',
+  ...['explore','community','events','genuss','wandern','biken','kreativ','kochen','yoga','familie','bookmark','gastgeber'].map(n => `img/li/${n}.png`),
   // Weitere Fotos landen beim ersten Anzeigen im Cache.
   ...['brotzeit-alpe', 'weinabend', 'toepfern', 'gipfel-sonnenaufgang', 'kochkurs'].map(n => `img/${n}.jpg`)];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

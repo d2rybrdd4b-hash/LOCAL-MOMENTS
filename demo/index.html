@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Local Moments (Beta) – Erlebnisse aus deiner Region</title>
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1a3128">
 <meta name="description" content="Lokale Erlebnisse und Treffen finden und in Sekunden reservieren – Local Moments (Beta).">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,10 +18,11 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<script>if(/[?&]phone\b/.test(location.search))document.documentElement.classList.add("phone")</script>
 <div class="stage">
   <div class="app" id="app"><div class="pad">Local Moments wird geladen …</div></div>
   <aside class="notes">
-    <span class="logo"><svg class="mark" viewBox="0 0 64 30" aria-hidden="true"><path d="M3 23 L21 5 L29 13 L37 4 L61 23" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M17 9.5 L21 12 L24.5 9 M33.5 8 L37 10.5 L40.5 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><path d="M13 27 Q32 19 51 27" fill="none" stroke="#7cae4f" stroke-width="3.2" stroke-linecap="round"/></svg><b>Local Moments</b><em>Beta</em></span>
+    <span class="logo"><svg class="mark" viewBox="5 9 54 46" aria-hidden="true"><path class="m-pin" fill="currentColor" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM32 29.6a5.4 5.4 0 1 0 0-10.8 5.4 5.4 0 0 0 0 10.8Z"/><path class="m-arc" fill="#c6a46a" d="M7 53.5Q32 38.5 57 53.5Q32 44.6 7 53.5Z"/></svg><b>Local Moments</b><em>Beta</em></span>
     <h2>Gemeinsam erleben. Regional entdecken.</h2>
     <p class="lead">Weinabend, Töpferkurs, Bergtour oder offenes Treffen: Gäste finden passende Momente, Gastgeber füllen ihre Termine.</p>
     <ul>

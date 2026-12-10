@@ -314,7 +314,7 @@
 
   // Kostenlose Treffen der Community
   const MEET = { type: 'meet', price: 0, inc: [], cancel: 'Bitte melde dich ab, wenn du nicht kommen kannst.' }, MEET_EN = { cancel: 'Please cancel if you can’t make it.' };
-  O(Object.assign({}, MEET, { id: 'spieleabend-memmingen', geo: [47.9861, 10.1812], host: 'ben', title: 'Brettspiel-Abend im Café', tags: ['gemeinschaft'], place: 'Memmingen', dur: 180, min: 3, max: 16,
+  O(Object.assign({}, MEET, { id: 'spieleabend-memmingen', tip: true, geo: [47.9861, 10.1812], host: 'ben', title: 'Brettspiel-Abend im Café', tags: ['gemeinschaft'], place: 'Memmingen', dur: 180, min: 3, max: 16,
     sub: 'Neue Spiele, nette Leute – jeden Freitag in der Altstadt.', desc: ['Ich bringe eine Kiste mit 30 Spielen mit, von schnellen Kartenspielen bis zu Strategiespielen. Erklärt wird alles.', 'Komm allein oder mit Freund*innen – Tische werden gemischt.'],
     bring: ['Gern ein Lieblingsspiel'], own: 'Getränke zahlt jede*r selbst', mp: 'Café am Marktplatz', addr: 'Marktplatz, 87700 Memmingen', setting: 'Drinnen', age: 'ab 16 Jahren', imgs: ['img/spieleabend.jpg'], dates: wk(5, '19:00', '22:00', [7, 3, 1]) }),
     Object.assign({}, MEET_EN, { title: 'Board game night at the café', sub: 'New games, nice people – every Friday in the old town.', desc: ['I bring a box of 30 games, from quick card games to strategy games. Everything is explained.', 'Come alone or with friends – tables get mixed.'], bring: ['Your favourite game, if you like'], own: 'Everyone pays for their own drinks', mp: 'Café on the market square', setting: 'Indoors', age: '16+' }));
@@ -330,10 +330,19 @@
     sub: 'Gemeinsam wandern statt allein – mittelschwere Touren rund um Sonthofen.', desc: ['Jeden Samstag gehen wir eine Tour mit 3–4 Stunden Gehzeit. Die Route steht jeweils am Donnerstag in den Nachrichten.', 'Kein geführtes Angebot – alle gehen auf eigene Verantwortung.'],
     bring: ['Wanderschuhe, Proviant'], own: 'Einkehr zahlt jede*r selbst', mp: 'Bahnhof Sonthofen', addr: 'Bahnhofplatz, 87527 Sonthofen', setting: 'Draußen', age: 'ab 16 Jahren', imgs: ['img/bergtour-gruppe.jpg'], dates: fix(['2027-05-08', '2027-05-15', '2027-05-22'], '09:00', '13:00', [5, 2]) }),
     Object.assign({}, MEET_EN, { title: 'Open Saturday hiking group', sub: 'Hike together instead of alone – moderate tours around Sonthofen.', desc: ['Every Saturday we do a 3–4 hour hike. The route is posted in Messages each Thursday.', 'Not a guided tour – everyone takes part at their own risk.'], bring: ['Hiking boots, food'], own: 'Everyone pays for their own food', mp: 'Sonthofen station', setting: 'Outdoors', age: '16+' }));
-  O(Object.assign({}, MEET, { id: 'offenes-singen-isny', geo: [47.6928, 10.0392], host: 'lea', title: 'Offenes Singen – ohne Noten', tags: ['gemeinschaft', 'kreativ'], place: 'Isny', dur: 90, min: 3, max: 30,
+  O(Object.assign({}, MEET, { id: 'offenes-singen-isny', tip: true, geo: [47.6928, 10.0392], host: 'lea', title: 'Offenes Singen – ohne Noten', tags: ['gemeinschaft', 'kreativ'], place: 'Isny', dur: 90, min: 3, max: 30,
     sub: 'Einfach mitsingen: Volkslieder, Pop und Kanons – niemand muss vorsingen.', desc: ['Wir singen Lieder, die man schnell lernt. Texte werden an die Wand projiziert, eine Gitarre begleitet.', 'Ganz ohne Chorerfahrung – Hauptsache, es macht Spaß.'],
     bring: [], own: '', mp: 'Gemeindesaal', addr: 'Altstadt, 88316 Isny im Allgäu', setting: 'Drinnen', age: 'für alle Altersgruppen', imgs: ['img/gitarre.jpg'], dates: wk(1, '19:30', '21:00', [11, 6, 3]) }),
     Object.assign({}, MEET_EN, { title: 'Open singing – no sheet music', sub: 'Just sing along: folk songs, pop and rounds – nobody has to sing solo.', desc: ['We sing songs that are quick to learn. Lyrics are projected on the wall, accompanied by a guitar.', 'No choir experience needed – it’s all about having fun.'], bring: [], own: '', mp: 'Parish hall', setting: 'Indoors', age: 'All ages' }));
+
+  // Beispielpartner (erfunden) – erscheinen unten auf der Startseite unter „Möglich gemacht von“
+  C.partners = (C.partners || []).concat([
+    { name: 'Hotel am Panoramablick', mono: 'HP', kind: 'Hauptpartner · Seeg', kindEn: 'Main partner · Seeg', tier: 'main', fill: true },
+    { name: 'Bergtouren-Team Oy', mono: 'BO', kind: 'Partner · Oy-Mittelberg', kindEn: 'Partner · Oy-Mittelberg', fill: true },
+    { name: 'Dorfsennerei Oberstaufen', mono: 'DS', kind: 'Partner · Oberstaufen', kindEn: 'Partner · Oberstaufen', fill: true },
+    { name: 'Café am Hafen', mono: 'CH', kind: 'Treffpunkt-Partner · Lindau', kindEn: 'Venue partner · Lindau', fill: true },
+    { name: 'Kerzenwerkstatt Fendt', mono: 'KF', kind: 'Unterstützer · Obergünzburg', kindEn: 'Supporter · Obergünzburg', fill: true },
+  ]);
 
   // Auf der Startseite zeigen
   C.featured.splice(1, 0, { id: 'weinprobe-seeg', kick: 'Neu: mit Alpenpanorama' }, { id: 'gipfeltour-gruenten', kick: 'Mit Bergführer*in' });

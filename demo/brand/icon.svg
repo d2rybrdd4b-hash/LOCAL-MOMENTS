@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="#2d5443"/><stop offset="0.55" stop-color="#224033"/><stop offset="1" stop-color="#16291f"/></linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.47" r="0.42"><stop offset="0" stop-color="#f6f2e8" stop-opacity=".16"/><stop offset="1" stop-color="#f6f2e8" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#a98545"/><stop offset="0.45" stop-color="#e3c78f"/><stop offset="0.6" stop-color="#d1b073"/><stop offset="1" stop-color="#a98545"/></linearGradient>
+    <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#e3c78f" stop-opacity=".30"/><stop offset="1" stop-color="#e3c78f" stop-opacity="0"/></radialGradient>
+    <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbf8f1"/><stop offset="1" stop-color="#ece4d2"/></linearGradient>
+    <filter id="sh" x="-80%" y="-60%" width="260%" height="240%" filterUnits="objectBoundingBox"><feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#06120d" flood-opacity=".38"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#glow)"/>
+  <ellipse cx="512" cy="700" rx="330" ry="150" fill="url(#sun)"/>
+  <g transform="translate(512 512) scale(10.2) translate(-32 -34)">
+    <path filter="url(#sh)" fill="url(#pin)" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM32 29.6a5.4 5.4 0 1 0 0-10.8 5.4 5.4 0 0 0 0 10.8Z"/>
+    <path fill="url(#gold)" d="M7 53.5Q32 38.5 57 53.5Q32 44.6 7 53.5Z"/>
+  </g>
+</svg>

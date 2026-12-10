@@ -19,3 +19,17 @@ ganz Bayern, Österreich und darüber hinaus. **Für den Marktstart** muss ein K
 (z. B. MapTiler, Stadia Maps oder ein eigener Server), weil die OSM-Server keinen Dauerbetrieb einer App erlauben
 (Nutzungsrichtlinie: https://operations.osmfoundation.org/policies/tiles/). Dazu nur `tiles` und `attr` in `data.js` ändern.
 Der Namensnachweis „© OpenStreetMap-Mitwirkende“ muss sichtbar bleiben.
+
+## Web & Desktop
+
+- Läuft im Browser auf Handy, Tablet, Laptop und PC. Ab 900 px Breite erscheint eine Seitenleiste statt der unteren Leiste.
+- Installierbar als App (PWA): Button „App installieren“ im Seitenfuß.
+- Handy-Vorschau am Rechner: `index.html?phone`.
+
+## Marke & Lizenzen
+
+- Logo und App-Icon als Vektor: `brand/mark.svg`, `brand/icon.svg`.
+- Feine Linien-Icons: `img/li/`.
+- Schrift Newsreader (SIL Open Font License): `vendor/fonts/`, Lizenz in `LICENSE-Newsreader.txt`.
+- Die Beispielpartner in `data-demo.js` (`C.partners`) sind frei erfunden. Sie werden mit dem Betreiber-Schalter „Fülldaten ausblenden“ ebenfalls ausgeblendet.
+- Konzeptpapier: `../docs/KONZEPT.md`.

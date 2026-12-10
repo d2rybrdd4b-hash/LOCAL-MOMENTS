@@ -208,7 +208,7 @@ window.CATALOG = {
       dates: [{ abs: '2027-05-16', t: '09:30', te: '13:00', taken: 3 }, { abs: '2027-06-06', t: '09:30', te: '13:00', taken: 0 }],
     },
     {
-      id: 'musikrunde-immenstadt', geo: [47.5598, 10.2195], type: 'meet', host: 'jonas', title: 'Offene Musikrunde: Gitarre & Gesang', tags: ['gemeinschaft', 'kreativ'], place: 'Immenstadt', price: 0, dur: 120, min: 2, max: 12,
+      id: 'musikrunde-immenstadt', geo: [47.5598, 10.2195], type: 'meet', tip: true, host: 'jonas', title: 'Offene Musikrunde: Gitarre & Gesang', tags: ['gemeinschaft', 'kreativ'], place: 'Immenstadt', price: 0, dur: 120, min: 2, max: 12,
       sub: 'Gemeinsam spielen und singen – ob Anfänger*in oder alter Hase, mit oder ohne Instrument.',
       desc: ['Jeden Dienstag treffen wir uns im Gemeinschaftsraum des Kulturhauses. Wir spielen einfache Lieder mit vier, fünf Akkorden – Liedblätter mit Griffen liegen bereit.', 'Wer keine Gitarre hat, kann eine der Leihgitarren nehmen oder einfach mitsingen. Kein Kurs, keine Bühne – nur gemeinsam Musik machen.'],
       inc: [], bring: ['Gern die eigene Gitarre'], own: 'Getränke zahlt jede*r selbst',
