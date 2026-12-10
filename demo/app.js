@@ -170,13 +170,13 @@
   function coverOf(o) { const c = o.cover || { icon: 'sparkles', bg: '#2d4b3f', fg: '#f1e4c8', label: '' }; return Object.assign({}, c, { label: T(o, 'cover') && typeof T(o, 'cover') === 'string' ? T(o, 'cover') : c.label }); }
   function photos(o) {
     const imgs = (o.imgs || []).map(src).filter(Boolean);
-    if (imgs.length) return imgs.map(s => `<img src="${s}" alt="" draggable="false">`).join('');
+    if (imgs.length) return imgs.map((s, i) => `<img src="${s}" alt="" draggable="false" ${i ? 'loading="lazy"' : ''} decoding="async">`).join('');
     const c = coverOf(o);
     return `<div class="cover" style="background:${c.bg};color:${c.fg}">${ic(c.icon)}<span>${esc(c.label || T(o, 'title'))}</span></div>`;
   }
   function thumb(o) {
     const s = o.imgs && o.imgs[0] && src(o.imgs[0]);
-    if (s) return `<img src="${s}" alt="">`;
+    if (s) return `<img src="${s}" alt="" loading="lazy" decoding="async">`;
     const c = coverOf(o);
     return `<div class="mini" style="background:${c.bg};color:${c.fg}">${ic(c.icon)}</div>`;
   }
@@ -335,7 +335,7 @@
     if (feat.length) h += `<div class="heroscroll">${feat.map(f => { const n = nextOcc(f.o); return `<div class="herocard" data-a="open" data-id="${f.o.id}" role="button"><img src="${src(f.o.imgs[0])}" alt="">
       <div class="hc"><span class="kick"><i></i>${esc(en() && EN.featured ? EN.featured[f.id] || f.kick : f.kick)}</span><h2>${esc(T(f.o, 'title'))}</h2><p>${esc(f.o.place)}${n ? ' · ' + when(n) : ''}</p><span class="hprice">${f.o.price ? L('ab ', 'from ') + eur(f.o.price) + L(' p. P.', ' pp') : L('Kostenlos', 'Free')} ${ic('arrow-right')}</span></div></div>`; }).join('')}</div>`;
     const ints = S.me.interests;
-    if (!ints.length) h += `<button class="promo" data-a="sheet" data-k="interests"><img src="img/kraeuterwanderung.jpg" alt=""><div class="grow"><b>${L('Was interessiert dich?', 'What are you into?')}</b><div class="muted small">${L('Wähle deine Interessen – wir zeigen dir Passendes zuerst.', 'Pick your interests – we’ll show you matching experiences first.')}</div></div>${ic('chevron-right')}</button>`;
+    if (!ints.length) h += `<button class="promo" data-a="sheet" data-k="interests"><img src="img/kraeuter-wiese.jpg" alt=""><div class="grow"><b>${L('Was interessiert dich?', 'What are you into?')}</b><div class="muted small">${L('Wähle deine Interessen – wir zeigen dir Passendes zuerst.', 'Pick your interests – we’ll show you matching experiences first.')}</div></div>${ic('chevron-right')}</button>`;
     const used = new Set();
     ints.forEach(id => {
       const it = interest(id); if (!it) return;
@@ -576,8 +576,8 @@
     const m = S.me, hs = meHost().status;
     const hostPromo = hs === 'approved'
       ? `<button class="promo" data-a="mode" data-m="host" data-as="me"><div class="avatar c2">${initial(m.name)}</div><div class="grow"><b>${L('Dein Gastgeber-Bereich', 'Your host area')}</b><div class="muted small">${L('Angebote, Termine und Gäste verwalten', 'Manage experiences, dates and guests')}</div></div>${ic('chevron-right')}</button>`
-      : hs === 'submitted' ? `<button class="promo" data-a="go" data-v="hostStatus"><img src="img/gastgeberin-kraeuter.jpg" alt=""><div class="grow"><b>${L('Bewerbung in Prüfung', 'Application in review')}</b><div class="muted small">${L('Wir melden uns unter „Nachrichten“.', 'We’ll get back to you under “Messages”.')}</div></div>${ic('chevron-right')}</button>`
-        : `<button class="promo" data-a="startBecome"><img src="img/gastgeberin-kraeuter.jpg" alt=""><div class="grow"><b>${hs === 'rejected' ? L('Bewerbung erneut einreichen', 'Reapply as a host') : L('Werde Gastgeber*in', 'Become a host')}</b><div class="muted small">${L('Teile dein Können – vom Töpferkurs bis zur Bergtour.', 'Share your skills – from pottery to mountain tours.')}</div></div>${ic('chevron-right')}</button>`;
+      : hs === 'submitted' ? `<button class="promo" data-a="go" data-v="hostStatus"><img src="img/drechseln.jpg" alt=""><div class="grow"><b>${L('Bewerbung in Prüfung', 'Application in review')}</b><div class="muted small">${L('Wir melden uns unter „Nachrichten“.', 'We’ll get back to you under “Messages”.')}</div></div>${ic('chevron-right')}</button>`
+        : `<button class="promo" data-a="startBecome"><img src="img/drechseln.jpg" alt=""><div class="grow"><b>${hs === 'rejected' ? L('Bewerbung erneut einreichen', 'Reapply as a host') : L('Werde Gastgeber*in', 'Become a host')}</b><div class="muted small">${L('Teile dein Können – vom Töpferkurs bis zur Bergtour.', 'Share your skills – from pottery to mountain tours.')}</div></div>${ic('chevron-right')}</button>`;
     const ints = m.interests.map(i => interest(i)).filter(Boolean).map(intLabel);
     return `<div class="pagehead"><h1 class="h1">${L('Profil', 'Profile')}</h1></div>
       <button class="profilecard" data-a="go" data-v="editProfile"><div class="avatar lg c2">${initial(m.name)}</div><div class="grow"><b style="font-size:20px">${esc(m.name || L('Gast', 'Guest'))}</b><div class="muted small">${esc(m.email || L('E-Mail hinzufügen', 'Add email'))}</div><div class="u small" style="margin-top:4px">${L('Profil bearbeiten', 'Edit profile')}</div></div></button>
@@ -761,7 +761,7 @@
     return `<div class="pagehead"><h1 class="h1">${L('Menü', 'Menu')}</h1></div>
       <button class="profilecard" data-a="go" data-v="hostp" data-id="${h.id}">${avatar(h, 'lg')}<div class="grow"><b style="font-size:19px">${esc(h.name)}</b><div class="muted small">${esc(HT(h, 'role'))}</div><div class="u small" style="margin-top:4px">${L('Öffentliches Profil ansehen', 'View public profile')}</div></div></button>
       <div class="plist"><div class="ph2">${L('Gastgeber-Profil wechseln', 'Switch host profile')}</div>
-        ${['stefanie', 'johannes', 'lena'].concat(meOk ? ['me'] : []).map(id => { const x = host(id); return `<button class="linkrow" data-a="mode" data-m="host" data-as="${id}"><span class="row">${avatar(x, 'sm')}<span>${esc(x.name)}${id === 'me' ? L(' (du)', ' (you)') : ''}<br><span class="tiny muted">${esc(HT(x, 'role'))}</span></span></span>${S.hostAs === id ? ic('check') : ic('chevron-right')}</button>`; }).join('')}
+        ${['stefanie', 'johannes', 'lena', 'georg', 'luca', 'franz'].concat(meOk ? ['me'] : []).map(id => { const x = host(id); return `<button class="linkrow" data-a="mode" data-m="host" data-as="${id}"><span class="row">${avatar(x, 'sm')}<span>${esc(x.name)}${id === 'me' ? L(' (du)', ' (you)') : ''}<br><span class="tiny muted">${esc(HT(x, 'role'))}</span></span></span>${S.hostAs === id ? ic('check') : ic('chevron-right')}</button>`; }).join('')}
         <div class="ph2">${L('Werkzeuge', 'Tools')}</div>
         <button class="linkrow" data-a="go" data-v="promo"><span class="row">${ic('megaphone')} ${L('Werbematerial', 'Promo card')}</span>${ic('chevron-right')}</button>
         <div class="linkrow" style="display:block"><span class="row">${ic('wallet')} <b>${L('Zahlungen', 'Payments')}</b></span><p class="small muted" style="margin:6px 0 0 32px">${L('Gäste bezahlen direkt bei dir. Über die Plattform wird keine Zahlung abgewickelt – in der Startphase ohne Provision.', 'Guests pay you directly. No payments run through the platform – commission-free during launch.')}</p></div>
@@ -772,7 +772,7 @@
 
   /* ----- Angebot erstellen ----- */
   const WIZ = 6;
-  const EXAMPLES = ['img/weinverkostung.jpg', 'img/wein-kaese-alpe.jpg', 'img/keramik.jpg', 'img/kraeuterwanderung.jpg', 'img/gastgeberin-kraeuter.jpg', 'img/berghuette.jpg', 'img/sonnenaufgang-gruppe.jpg', 'img/sonnenaufgang-wanderin.jpg', 'img/gruppe-draussen.jpg', 'img/anstossen-abendsonne.jpg', 'img/wanderin-portrait.jpg', 'img/hero-wandergruppe.jpg'];
+  const EXAMPLES = ['img/kraeuter-wiese.jpg', 'img/kerzen-seife.jpg', 'img/drechseln.jpg', 'img/toepfern.jpg', 'img/barista.jpg', 'img/kochkurs.jpg', 'img/weinabend.jpg', 'img/kaeserei.jpg', 'img/brotzeit-alpe.jpg', 'img/gipfel-sonnenaufgang.jpg', 'img/fotokurs.jpg', 'img/yoga-huette.jpg', 'img/ebike-see.jpg', 'img/mountainbike.jpg', 'img/familie-kraeuter.jpg', 'img/spieleabend.jpg'];
   V.wiz = () => {
     const w = S.wiz, e = w.err || {}, meet = w.type === 'meet';
     let b = '';
@@ -788,7 +788,7 @@
       ${w.imgs.length ? `<div class="chosen">${w.imgs.map((s, i) => `<div class="ch"><img src="${src(s)}" alt="">${i === 0 ? `<span class="cv">${L('Titelbild', 'Cover')}</span>` : `<button class="mk1" data-a="wizCover" data-i="${i}">${L('Als Titel', 'Make cover')}</button>`}<button class="rm" data-a="wizRm" data-i="${i}" aria-label="${L('Entfernen', 'Remove')}">${ic('x')}</button></div>`).join('')}</div>` : ''}
       ${e.imgs ? `<p class="small" style="color:var(--bad);margin-top:8px">${L('Bitte mindestens ein Foto wählen.', 'Please add at least one photo.')}</p>` : ''}
       <h3 class="sub3">${L('Kein eigenes Foto zur Hand? Beispielbild wählen:', 'No photo at hand? Pick an example image:')}</h3>
-      <div class="photopick">${EXAMPLES.map(s => `<button class="${w.imgs.includes(s) ? 'on' : ''}" data-a="wizEx" data-v="${s}"><img src="${s}" alt="">${w.imgs.includes(s) ? `<i>${ic('check')}</i>` : ''}</button>`).join('')}</div>`;
+      <div class="photopick">${EXAMPLES.map(s => `<button class="${w.imgs.includes(s) ? 'on' : ''}" data-a="wizEx" data-v="${s}"><img src="${s}" alt="" loading="lazy">${w.imgs.includes(s) ? `<i>${ic('check')}</i>` : ''}</button>`).join('')}</div>`;
     if (w.step === 3) b = `<h1 class="h2">${L('Beschreibung', 'Description')}</h1><div class="sp16"></div>
       ${field(L('Kurz in einem Satz', 'In one sentence'), 'wiz.sub', w.sub, { ph: L('Was erleben Gäste?', 'What will guests experience?'), err: e.sub, max: 140 })}
       ${field(L('Ausführlich', 'In detail'), 'wiz.desc', w.desc, { area: true, ph: L('Ablauf, Besonderheiten, für wen geeignet …', 'What happens, highlights, who it’s for …'), err: e.desc })}
@@ -1035,7 +1035,7 @@
   function onboarding() {
     const st = S.ob || 0;
     const langBtn = `<button class="langbtn light" data-a="setLang" data-l="${en() ? 'de' : 'en'}">${en() ? 'DE' : 'EN'}</button>`;
-    if (st === 0) return `<div class="onb"><div class="onb-hero">${['hero-wandergruppe', 'weinverkostung', 'keramik', 'sonnenaufgang-gruppe'].map(n => `<div class="kb" style="background-image:url(img/${n}.jpg)"></div>`).join('')}<div class="brandname">${logo('light')}${langBtn}</div>
+    if (st === 0) return `<div class="onb"><div class="onb-hero">${['brotzeit-alpe', 'weinabend', 'toepfern', 'gipfel-sonnenaufgang', 'kochkurs'].map(n => `<div class="kb" style="background-image:url(img/${n}.jpg)"></div>`).join('')}<div class="brandname">${logo('light')}${langBtn}</div>
       <div class="txt"><span class="kick"><i></i>${L('Jetzt', 'Now')} ${esc(RG().in)}</span><h1>${L('Erlebe deine Region neu.', 'See your region in a new light.')}</h1><p>${L('Weinabend mit Käse, Töpfern an der Scheibe, Sonnenaufgang am Gipfel – von Menschen aus der Region. In Sekunden gefunden und reserviert.', 'Wine and cheese evenings, pottery at the wheel, sunrise on the summit – hosted by locals. Found and reserved in seconds.')}</p></div></div>
       <div class="onb-foot"><button class="btn block" data-a="ob" data-s="1">${L('Los geht’s', 'Get started')}</button></div></div>`;
     if (st === 1) return `<div class="onb"><div class="progress"><i class="on"></i><i class="on"></i><i></i></div><div class="onb-body"><h1 class="h1">${L('Was macht dir Spaß?', 'What do you enjoy?')}</h1><p class="muted" style="margin-top:6px">${L('Wähle, was dich interessiert – wir zeigen dir Passendes zuerst.', 'Pick what interests you – we’ll show matching experiences first.')}</p>
