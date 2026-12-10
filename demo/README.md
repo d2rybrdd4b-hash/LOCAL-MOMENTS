@@ -1,4 +1,4 @@
-# Demo-App „Allgäu Offline Club“
+# Demo-App „Local Moments“
 
 Eigenständige, klickbare Web-App zum Vorführen bei Hotels, Handwerksbetrieben und Kursanbietern.
 Läuft ohne Server: reines HTML/CSS/JavaScript, Daten bleiben im Browser des jeweiligen Geräts.

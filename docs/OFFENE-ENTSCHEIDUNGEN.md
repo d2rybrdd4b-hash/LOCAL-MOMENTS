@@ -21,7 +21,7 @@ Ich bin kein Anwalt, und die Texte unter Impressum, Datenschutz, Teilnahmebeding
 6. **Bilder:**
    - `public/demo` enthält Ausschnitte aus den bereitgestellten Design-Referenzbildern. Sie sind als „Beispielbild“ gekennzeichnet und **vor dem Livegang zu ersetzen**, solange die Rechte nicht geklärt sind.
    - Bei Gastgeber-Uploads wird die Rechtebestätigung abgefragt.
-7. **Markenname „Allgäu Offline Club“:** Markenrecherche (DPMA/EUIPO) und Domainverfügbarkeit prüfen. Der Name ist als Arbeitstitel geführt.
+7. **Markenname „Local Moments“:** Markenrecherche (DPMA/EUIPO) und Domainverfügbarkeit prüfen (der Begriff ist beschreibend und wird international bereits verwendet – vor Logo-/Domainkauf prüfen lassen).
 
 ## B. Geschäftliche Entscheidungen
 

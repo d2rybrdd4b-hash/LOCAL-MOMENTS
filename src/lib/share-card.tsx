@@ -76,7 +76,7 @@ export async function renderCard(format: CardFormat, d: CardData) {
           <svg width={54 * s} height={26 * s} viewBox="0 0 64 28">
             <path d="M2 26 L20 6 L28 15 L36 4 L62 26" stroke="#24473A" strokeWidth="4" fill="none" strokeLinejoin="round" strokeLinecap="round" />
           </svg>
-          <div style={{ display: "flex", fontFamily: "Serif", fontSize: 30 * s }}>Allgäu Offline Club</div>
+          <div style={{ display: "flex", fontFamily: "Serif", fontSize: 30 * s }}>Local Moments</div>
         </div>
         <div style={{ display: "flex", fontWeight: 700 }}>{d.url}</div>
       </div>

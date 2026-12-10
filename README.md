@@ -1,13 +1,13 @@
-# Allgäu Offline Club (Arbeitstitel)
+# Local Moments
 
-Regionale Plattform für **echte Erlebnisse im Allgäu**: kostenlose Gemeinschaftstreffen und bezahlte Erlebnisse lokaler Gastgeber – finden, reservieren, hingehen.
+Plattform für **echte lokale Erlebnisse** – Start im Allgäu, gebaut für weitere Regionen und Länder: kostenlose Gemeinschaftstreffen und bezahlte Erlebnisse lokaler Gastgeber – finden, reservieren, hingehen.
 
 **Phase 1 (dieser Stand): keine Onlinezahlung, keine Provision, keine Gebühren.**
 Bei bezahlten Angeboten steht überall: *„Die Bezahlung erfolgt direkt beim Veranstalter. Über diese Plattform wird keine Zahlung abgewickelt.“* Eine Reservierung ist keine Zahlungsbestätigung.
 
 ## Demo-App zum Vorführen
 
-Im Ordner [`prototyp/`](prototyp/) liegt eine eigenständige Demo-App (ohne Server), die automatisch über **GitHub Pages** online gestellt wird. Ideal, um Hotels, Handwerksbetrieben und Kursanbietern das Konzept am Handy zu zeigen. Details: [prototyp/README.md](prototyp/README.md).
+Im Ordner [`demo/`](demo/) liegt eine eigenständige Demo-App (ohne Server), die automatisch über **GitHub Pages** online gestellt wird. Ideal, um Hotels, Handwerksbetrieben und Kursanbietern das Konzept am Handy zu zeigen. Details: [demo/README.md](demo/README.md).
 
 | Dokument | Inhalt |
 | --- | --- |

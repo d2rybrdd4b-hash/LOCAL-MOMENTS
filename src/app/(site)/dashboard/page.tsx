@@ -53,7 +53,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         <div className="absolute inset-0 bg-gradient-to-r from-forest-dark/90 via-forest-dark/60 to-transparent" />
         <div className="relative p-6 sm:p-9">
           <h1 className="text-3xl font-bold sm:text-[44px]">Willkommen zurück, {firstName}!</h1>
-          <p className="mt-2 max-w-lg text-white/90">Verwalte deine Angebote, Termine und Reservierungen im {"Allgäu Offline Club"}.</p>
+          <p className="mt-2 max-w-lg text-white/90">Verwalte deine Angebote, Termine und Reservierungen bei {"Local Moments"}.</p>
           <div className="mt-5 flex flex-wrap gap-2">
             {host && (
               <Link href="/dashboard/angebote/neu?typ=erlebnis" className="btn btn-light">

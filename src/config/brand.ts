@@ -3,8 +3,8 @@
  * Für eine neue Marke/Region nur diese Datei (und die Regionen-Tabelle) anpassen.
  */
 export const brand = {
-  name: "Allgäu Offline Club",
-  shortName: "Offline Club",
+  name: "Local Moments",
+  shortName: "Local Moments",
   claim: { de: "Das echte Leben wartet draußen.", en: "Real life is waiting outside." },
   slogans: {
     de: ["Einfach raus. Gemeinsam erleben.", "Echte Erlebnisse. Neue Kontakte.", "Entdecke, was vor deiner Haustür passiert."],

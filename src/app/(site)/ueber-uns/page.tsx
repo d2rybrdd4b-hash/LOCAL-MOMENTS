@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { HandCoins, HeartHandshake, MapPinned, ShieldCheck } from "lucide-react";
 
-export const metadata = { title: "Über uns", description: "Warum es den Allgäu Offline Club gibt – und was wir bewusst nicht machen.", alternates: { canonical: "/ueber-uns" } };
+export const metadata = { title: "Über uns", description: "Warum es Local Moments gibt – und was wir bewusst nicht machen.", alternates: { canonical: "/ueber-uns" } };
 
 const VALUES = [
   { icon: MapPinned, t: "Regional", d: "Echte Menschen, echte Orte im Allgäu. Keine Massenware, keine anonymen Anbieter." },
@@ -19,7 +19,7 @@ export default function Page() {
           <p className="text-xs font-semibold tracking-[0.25em] text-muted uppercase">Über uns</p>
           <h1 className="mt-3 text-4xl leading-tight font-bold sm:text-5xl">Weniger Bildschirm. Mehr <span className="swoosh">Allgäu</span>.</h1>
           <p className="mt-5 text-lg text-ink/85">
-            Der Allgäu Offline Club bringt Menschen zusammen, die Lust auf echte Erlebnisse haben: eine Sonnenaufgangswanderung, einen Drechselkurs, einen
+            Local Moments bringt Menschen zusammen, die Lust auf echte Erlebnisse haben: eine Sonnenaufgangswanderung, einen Drechselkurs, einen
             Spieleabend mit neuen Leuten. Wir zeigen, was in deiner Nähe passiert – und dann legst du das Handy weg.
           </p>
           <p className="mt-4 text-ink/85">

@@ -6,7 +6,7 @@ export const metadata = { title: "Community-Richtlinien", alternates: { canonica
 export default function Page() {
   return (
     <LegalPage title="Community-Richtlinien" updated="Entwurf Dezember 2026">
-      <p>Der Allgäu Offline Club soll Menschen offline zusammenbringen – respektvoll, sicher und ohne Druck.</p>
+      <p>Local Moments soll Menschen offline zusammenbringen – respektvoll, sicher und ohne Druck.</p>
       <h2>Für alle</h2>
       <ul>
         <li>Respektvoller Umgang, keine Diskriminierung, keine Belästigung</li>

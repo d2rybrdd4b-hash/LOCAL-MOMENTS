@@ -8,7 +8,7 @@ export default function Page() {
     <LegalPage title="Teilnahmebedingungen" updated="Entwurf Dezember 2026">
       <h2>1. Rolle der Plattform</h2>
       <p>
-        Der Allgäu Offline Club vermittelt Reservierungen. Der Vertrag über die Teilnahme kommt ausschließlich zwischen dir und dem jeweiligen Gastgeber zustande.
+        Local Moments vermittelt Reservierungen. Der Vertrag über die Teilnahme kommt ausschließlich zwischen dir und dem jeweiligen Gastgeber zustande.
         Inhalt, Durchführung und Sicherheit des Erlebnisses verantwortet der Gastgeber.
       </p>
       <h2>2. Reservierung</h2>

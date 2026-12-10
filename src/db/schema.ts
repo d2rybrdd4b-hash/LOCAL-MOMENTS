@@ -1,5 +1,5 @@
 /**
- * Datenmodell Allgäu Offline Club – Phase 1 (ohne Onlinezahlung).
+ * Datenmodell Local Moments – Phase 1 (ohne Onlinezahlung).
  *
  * Grundsätze:
  * - Angebote (offers) und konkrete Termine (occurrences) sind getrennt.

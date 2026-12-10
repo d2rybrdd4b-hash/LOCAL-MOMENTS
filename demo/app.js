@@ -1,8 +1,9 @@
-/* Allgäu Offline Club – klickbare Vorschau. Alles bleibt in diesem Browser (localStorage). */
+/* Local Moments – Demo-App. Alles bleibt in diesem Browser (localStorage). */
 (function () {
   'use strict';
   const C = window.CATALOG, ICONS = window.ICONS;
-  const KEY = 'aoc-vorschau-v2';
+  const KEY = 'local-moments-demo-v1';
+  const R = C.region;
   const $app = document.getElementById('app');
   const PAYTEXT = 'Die Bezahlung erfolgt direkt beim Veranstalter. Über diese Plattform wird keine Zahlung abgewickelt.';
 
@@ -51,9 +52,10 @@
   const stk = () => { const k = tabKey(); if (!S.stacks[k] || !S.stacks[k].length) S.stacks[k] = [{ v: S.tab[S.mode], p: {} }]; return S.stacks[k]; };
   const cur = () => { const s = stk(); return s[s.length - 1]; };
   const saveScroll = () => { const v = document.getElementById('view'); if (v && cur()) cur().sc = v.scrollTop; };
-  function go(v, p) { saveScroll(); stk().push({ v, p: p || {} }); S.sheet = null; }
-  function back() { const s = stk(); if (s.length > 1) s.pop(); S.sheet = null; }
-  function setTab(t) { S.tab[S.mode] = t; S.sheet = null; }
+  let navAnim = null;
+  function go(v, p) { saveScroll(); stk().push({ v, p: p || {} }); S.sheet = null; navAnim = 'push'; }
+  function back() { const s = stk(); if (s.length > 1) s.pop(); S.sheet = null; navAnim = 'pop'; }
+  function setTab(t) { S.tab[S.mode] = t; S.sheet = null; navAnim = 'fade'; }
   function openIn(tab, v, p) { setTab(tab); S.stacks[tabKey()] = [{ v: tab, p: {} }]; if (v) stk().push({ v, p: p || {} }); }
 
   /* ---------- Daten ---------- */
@@ -193,6 +195,8 @@
 
   /* ---------- Bausteine ---------- */
   const topbar = (title, right, line) => `<div class="topbar ${line ? 'line' : ''}"><button class="iconbtn" data-a="back" aria-label="Zurück">${ic('chevron-left')}</button><div class="t">${esc(title || '')}</div>${right || '<span class="spacer"></span>'}</div>`;
+  const logo = cls => `<span class="logo ${cls || ''}"><i></i>local moments</span>`;
+  const greeting = () => { const h = new Date().getHours(); return h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend'; };
   const empty = (icon, t, p, btn) => `<div class="empty"><div class="ei">${ic(icon)}</div><h2>${t}</h2><p>${p}</p>${btn || ''}</div>`;
   const avatar = (h, cls) => `<div class="avatar ${cls || ''} ${h.id === 'me' ? 'c2' : h.status === 'community' ? 'c1' : ''}">${initial(h.first || h.name)}${h.status === 'approved' ? `<span class="chk">${ic('check')}</span>` : ''}</div>`;
   function modebar() {
@@ -232,7 +236,8 @@
   /* ----- Gast: Entdecken ----- */
   V.explore = () => {
     const q = S.q;
-    let h = `<div class="searchwrap"><button class="searchpill" data-a="search">${ic('search')}
+    let h = `<div class="tophead">${logo()}<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(R.name)}${ic('chevron-down')}</button></div>
+      <div class="searchwrap"><button class="searchpill" data-a="search">${ic('search')}
       <div class="grow"><div class="s1">${q ? 'Deine Suche' : 'Was möchtest du erleben?'}</div><div class="s2">${q ? esc(qSummary(q)) : 'Überall · Jederzeit · Personen'}</div></div>
       <span class="filt" ${q ? 'data-a="clearQ" aria-label="Suche löschen"' : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>
       ${q ? '<div style="height:12px"></div>' : `<div class="cats">${CATS.map(c => `<button class="cat ${S.cat === c.id ? 'on' : ''}" data-a="cat" data-id="${c.id}">${ic(c.i)}${c.l}</button>`).join('')}</div>`}</div>`;
@@ -254,12 +259,15 @@
   }
   function forYou() {
     const all = visibleOffers();
-    let h = '';
+    let h = `<div class="pad greet"><h1 class="h1">${greeting()}${S.me.name ? ', ' + esc(S.me.name) : ''}</h1><p class="muted">Was erlebst du als Nächstes?</p></div>`;
     const nb = upcoming()[0];
     if (nb) {
       const x = occByKey(nb.occ), st = bStatus(nb);
       h += `<button class="nextbk" data-a="trip" data-id="${nb.id}">${thumb(x.o)}<div class="grow"><div class="k">Deine nächste Buchung</div><div class="t">${esc(x.o.title)}</div><div class="muted small">${when(x)} · ${plural(nb.persons, 'Person', 'Personen')}</div></div><span class="pill ${st.c}">${st.l}</span></button>`;
     }
+    const feat = (C.featured || []).map(f => Object.assign({}, f, { o: offer(f.id) })).filter(f => f.o && visible(f.o));
+    if (feat.length) h += `<div class="heroscroll">${feat.map(f => { const n = nextOcc(f.o); return `<div class="herocard" data-a="open" data-id="${f.o.id}" role="button"><img src="${f.o.imgs[0]}" alt=""><span class="ex">Beispielfoto</span>
+      <div class="hc"><span class="kick"><i></i>${esc(f.kick)}</span><h2>${esc(f.o.title)}</h2><p>${esc(f.o.place)}${n ? ' · ' + when(n) : ''}</p><span class="hprice">${f.o.price ? 'ab ' + eur(f.o.price) + ' p. P.' : 'Kostenlos'} ${ic('arrow-right')}</span></div></div>`; }).join('')}</div>`;
     const ints = S.me.interests;
     if (!ints.length) {
       h += `<button class="promo" data-a="sheet" data-k="interests"><img src="img/kraeuterwanderung.jpg" alt=""><div class="grow"><b>Was interessiert dich?</b><div class="muted small">Wähle deine Interessen – wir zeigen dir passende Erlebnisse zuerst.</div></div>${ic('chevron-right')}</button>`;
@@ -273,7 +281,7 @@
       h += shelf(`Weil du „${it.label}“ magst`, null, list);
     });
     const week = all.filter(o => occs(o).some(x => !x.cancelled && x.free > 0 && days(x.d) <= 7));
-    h += shelf('Diese Woche im Allgäu', 'Spontan dabei sein – noch Plätze frei', week, 'week');
+    h += shelf(`Diese Woche ${R.in}`, 'Spontan dabei sein – noch Plätze frei', week, 'week');
     h += shelf('Kostenlos & gemeinsam', 'Offene Treffen von Leuten aus der Region', all.filter(o => o.price === 0), 'free');
     h += shelf('Schon an den Sommer denken', 'Jetzt reservieren für Mai und Juni', all.filter(o => o.season));
     const rest = all.filter(o => !used.has(o.id) && !o.season && o.price > 0);
@@ -299,7 +307,7 @@
     const mc = o => { const n = nextOcc(o); return `<div class="mapcard" data-a="open" data-id="${o.id}" role="button">${thumb(o)}<div class="grow"><b>${esc(o.title)}</b><div class="muted small">${esc(o.place)} · ${n ? when(n) : 'keine Termine'}</div><div class="small" style="margin-top:6px">${priceLine(o)}</div></div></div>`; };
     const h = `<div class="mapview">${mapSvg()}${townLabels()}${pins}
       <div class="maptop"><button class="iconbtn float" data-a="back" aria-label="Zurück">${ic('arrow-left')}</button>
-        <button class="searchpill" data-a="search"><div class="grow"><div class="s1">${plural(list.length, 'Angebot', 'Angebote')}</div><div class="s2">${S.q ? esc(qSummary(S.q)) : 'Ganzes Allgäu · Ort antippen'}</div></div></button></div>
+        <button class="searchpill" data-a="search"><div class="grow"><div class="s1">${plural(list.length, 'Angebot', 'Angebote')}</div><div class="s2">${S.q ? esc(qSummary(S.q)) : `${R.name} · Ort antippen`}</div></div></button></div>
       <span class="maphint">Vereinfachte Übersichtskarte</span>
       ${sel.length ? `<div class="mapcards">${sel.map(mc).join('')}</div>` : `<button class="fab" data-a="back">${ic('list')} Liste</button>`}</div>`;
     return { h, root: true };
@@ -314,7 +322,8 @@
     const sx = list.find(x => x.key === selKey);
     const meet = o.type === 'meet';
     const myB = sx && sx.mine[0];
-    let html = `<div class="gallery"><div class="slides" data-cnt="1">${photos(o)}</div>
+    let html = `<div class="dhead"><button class="iconbtn" data-a="back" aria-label="Zurück">${ic('arrow-left')}</button><div class="t">${esc(o.title)}</div><button class="iconbtn ${fav ? 'on' : ''}" data-a="fav" data-id="${o.id}" aria-label="Merken">${ic('heart')}</button></div>
+      <div class="gallery"><div class="slides" data-cnt="1">${photos(o)}</div>
       <div class="gtop"><button class="iconbtn float" data-a="back" aria-label="Zurück">${ic('arrow-left')}</button>
       <div class="row"><button class="iconbtn float" data-a="share" data-id="${o.id}" aria-label="Teilen">${ic('share')}</button><button class="iconbtn float ${fav ? 'on' : ''}" data-a="fav" data-id="${o.id}" aria-label="Merken">${ic('heart')}</button></div></div>
       ${o.imgs && o.imgs.length ? `<span class="ex">Beispielfoto</span>` : ''}${(o.imgs || []).length > 1 ? `<span class="cnt">1 / ${o.imgs.length}</span>` : ''}</div>`;
@@ -413,7 +422,7 @@
   V.booked = p => {
     const b = S.bookings.find(x => x.id === p.bid); if (!b) return topbar('') + empty('circle-alert', 'Buchung nicht gefunden', '');
     const x = occByKey(b.occ), o = x.o, st = bStatus(b);
-    return `<div class="success"><div class="ok">${ic('check')}</div><h1 class="h1">${o.type === 'meet' ? 'Du bist angemeldet!' : 'Reserviert!'}</h1>
+    return `<div class="success"><div class="ok"><svg class="draw" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="M15 27l7 7 15-15"/></svg></div><h1 class="h1">${o.type === 'meet' ? 'Du bist angemeldet!' : 'Reserviert!'}</h1>
       <p class="muted" style="margin-top:6px">${esc(o.title)}<br>${fDL(x.d)} · ${x.t} Uhr · ${plural(b.persons, 'Person', 'Personen')}</p>
       <div class="box" style="margin-top:22px"><div class="muted small">Dein Buchungscode</div><div class="code">${b.code}</div><div style="margin-top:10px"><span class="pill ${st.c}">${st.l}</span></div></div></div>
       <div class="pad"><h2 class="sec-t">So geht’s weiter</h2>
@@ -476,7 +485,7 @@
   };
 
   /* ----- Nachrichten ----- */
-  const threadName = (t, as) => t.hostId === 'team' ? 'Allgäu Offline Club Team' : as === 'host' ? (S.me.name || 'Gast') : host(t.hostId).first;
+  const threadName = (t, as) => t.hostId === 'team' ? 'Local Moments Team' : as === 'host' ? (S.me.name || 'Gast') : host(t.hostId).first;
   const unreadG = t => t.msgs.slice(t.seenG || 0).some(m => m.by !== 'me');
   const unreadH = t => t.msgs.slice(t.seenH || 0).some(m => m.by === 'me');
   const guestThreads = () => S.threads.slice().sort((a, b) => b.ts - a.ts);
@@ -503,7 +512,7 @@
     const o = t.offerId && offer(t.offerId), x = t.occ && occByKey(t.occ);
     const mine = as === 'host' ? 'host' : 'me';
     const msgs = t.msgs.map(m => m.by === 'sys' || m.by === 'team'
-      ? `<div class="sysmsg">${m.by === 'team' ? '<b>Allgäu Offline Club Team</b><br>' : ''}${esc(m.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}<div class="tiny" style="margin-top:4px">${esc(m.w)}</div></div>`
+      ? `<div class="sysmsg">${m.by === 'team' ? '<b>Local Moments Team</b><br>' : ''}${esc(m.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')}<div class="tiny" style="margin-top:4px">${esc(m.w)}</div></div>`
       : `<div class="msg ${m.by === mine ? 'me' : 'them'}">${esc(m.text)}<div class="w">${esc(m.w)}</div></div>`).join('');
     const sub = o ? `${esc(o.title)}${x ? ' · ' + fD(x.d) + ' · ' + x.t + ' Uhr' : ''}` : '';
     const note = t.hostId === 'team' ? '' : as === 'guest'
@@ -527,6 +536,7 @@
       <div class="plist">
         <div class="ph2">Deine Vorlieben</div>
         <button class="linkrow" data-a="sheet" data-k="interests"><span class="row">${ic('sparkles')} Interessen</span><span class="r">${ints.length ? esc(ints.length > 2 ? ints.slice(0, 2).join(', ') + ' +' + (ints.length - 2) : ints.join(', ')) : 'Auswählen'} ${ic('chevron-right')}</span></button>
+        <button class="linkrow" data-a="langSoon"><span class="row">${ic('message-square')} Sprache</span><span class="r">Deutsch ${ic('chevron-right')}</span></button>
         <button class="linkrow" data-a="sheet" data-k="home"><span class="row">${ic('map-pin')} Heimatort</span><span class="r">${esc(m.home)} ${ic('chevron-right')}</span></button>
         <div class="linkrow"><span class="row">${ic('mail')}<span>Newsletter mit neuen Erlebnissen<br><span class="tiny muted">Freiwillig, jederzeit abbestellbar. Getrennt von Buchungs-Infos.</span></span></span><button class="toggle ${m.news ? 'on' : ''}" data-a="toggleNews" aria-label="Newsletter"></button></div>
         <div class="ph2">Ausprobieren</div>
@@ -551,14 +561,14 @@
   };
   V.legal = p => {
     const T = {
-      impressum: ['Impressum', ['Allgäu Offline Club (Arbeitstitel)', 'Name, Anschrift, Kontakt und ggf. Umsatzsteuer-ID werden vor dem Start ergänzt.']],
+      impressum: ['Impressum', ['Local Moments', 'Name, Anschrift, Kontakt und ggf. Umsatzsteuer-ID werden vor dem Start ergänzt.']],
       datenschutz: ['Datenschutz', ['Kein Tracking ohne deine Einwilligung. Der Newsletter ist eine eigene, freiwillige Einwilligung.', 'Diese Vorschau speichert alle Eingaben nur im Speicher deines Browsers (localStorage). Nichts wird an einen Server gesendet.', 'Gastgeber sehen deine Kontaktdaten nur für Termine, die du bei ihnen gebucht hast.']],
       agb: ['Teilnahmebedingungen', ['Der Vertrag über ein Erlebnis kommt direkt zwischen dir und dem Veranstalter zustande.', PAYTEXT, 'Stornobedingungen legt der Veranstalter fest; sie stehen bei jedem Angebot.', 'Findet ein Termin mangels Mindestteilnehmerzahl nicht statt, entstehen dir keine Kosten.']],
     }[p.k] || ['', []];
     return `${topbar(T[0], '', true)}<div class="pad" style="padding-top:18px"><div class="info warn">${ic('circle-alert')}<div><b>Entwurf.</b> Muss vor dem Start rechtlich geprüft werden.</div></div><div class="sp16"></div><div class="prose">${T[1].map(t => `<p>${esc(t)}</p>`).join('')}</div></div>`;
   };
   V.about = () => `${topbar('Über diese Vorschau', '', true)}<div class="pad prose" style="padding-top:18px">
-    <p><b>Das ist ein klickbarer Prototyp</b> der Plattform „Allgäu Offline Club“: regionale Erlebnisse und kostenlose Treffen finden, reservieren und verwalten.</p>
+    <p><b>Das ist ein klickbarer Prototyp</b> der Plattform „Local Moments“: lokale Erlebnisse und kostenlose Treffen finden, reservieren und verwalten.</p>
     <p><b>Beispielinhalte:</b> Angebote, Gastgeber, Termine und Belegungen sind erfunden. Die Fotos sind Beispielfotos und im Angebot so gekennzeichnet.</p>
     <p><b>Keine Zahlung:</b> ${PAYTEXT}</p>
     <p><b>Kein Versand:</b> Es werden keine E-Mails oder SMS verschickt. Nachrichten bleiben in dieser Vorschau.</p>
@@ -690,7 +700,7 @@
     const n = nextOcc(o);
     return `${topbar('Werbematerial', '', true)}<div class="pad" style="padding-top:16px">
       <p class="muted" style="margin-bottom:14px">So sieht die Vorschau aus, wenn du den Link in WhatsApp, Instagram oder per E-Mail teilst.</p>
-      <div class="sharecard">${o.imgs && o.imgs[0] ? `<img src="${o.imgs[0]}" alt="">` : ''}<div class="c"><div class="tiny" style="font-weight:700;letter-spacing:1px;text-transform:uppercase">Allgäu Offline Club</div><h3>${esc(o.title)}</h3><div class="small">${esc(o.place)}${n ? ' · ' + fD(n.d) : ''} · ${o.price ? eur(o.price) : 'Kostenlos'}</div></div></div>
+      <div class="sharecard">${o.imgs && o.imgs[0] ? `<img src="${o.imgs[0]}" alt="">` : ''}<div class="c"><div class="tiny" style="font-weight:700;letter-spacing:1px;text-transform:uppercase">Local Moments</div><h3>${esc(o.title)}</h3><div class="small">${esc(o.place)}${n ? ' · ' + fD(n.d) : ''} · ${o.price ? eur(o.price) : 'Kostenlos'}</div></div></div>
       <div class="sp16"></div><button class="btn block" data-a="copyLink" data-id="${o.id}">${ic('copy')} Link kopieren</button>
       <p class="tiny muted" style="margin-top:10px">Bild-Download ist in dieser Vorschau nicht verfügbar.</p></div>`;
   };
@@ -841,7 +851,7 @@
       full: true, t: '',
       b: `<div class="sbox"><h3>Was?</h3><div class="chips">${chip('what', '', 'Alles')}${C.interests.map(i => chip('what', i.id, i.label, i.icon)).join('')}${chip('what', 'free', 'Nur kostenlos', 'hand-heart')}</div></div>
         <div class="sbox"><h3>Wann?</h3><div class="chips">${chip('when', '', 'Jederzeit')}${chip('when', 'today', 'Heute')}${chip('when', 'tomorrow', 'Morgen')}${chip('when', 'weekend', 'Dieses Wochenende')}${chip('when', 'week', 'Nächste 7 Tage')}${months.map(m => chip('when', 'm:' + m, whenLabel('m:' + m))).join('')}</div></div>
-        <div class="sbox"><h3>Wo?</h3><div class="chips">${chip('where', '', 'Ganzes Allgäu', 'map')}${places.map(p => chip('where', p, p)).join('')}</div></div>
+        <div class="sbox"><h3>Wo?</h3><div class="chips">${chip('where', '', 'Ganze Region', 'map')}${places.map(p => chip('where', p, p)).join('')}</div></div>
         <div class="sbox"><div class="between"><div><h3 style="margin:0">Wer?</h3><span class="muted small">Personen</span></div>${stepper(q.who, 'qWho', 1, 8)}</div></div>`,
       f: `<button class="u" data-a="qReset">Alles löschen</button><button class="btn" data-a="qApply">${ic('search')} ${plural(visibleOffers().filter(o => matchQ(o, q)).length, 'Angebot', 'Angebote')} anzeigen</button>`,
     };
@@ -858,6 +868,11 @@
     t: 'Deine Interessen',
     b: `<p class="muted small">Wir zeigen dir passende Erlebnisse zuerst. Du kannst das jederzeit ändern.</p><div class="itiles">${C.interests.map(i => `<button class="itile ${S.me.interests.includes(i.id) ? 'on' : ''}" data-a="toggleInt" data-id="${i.id}"><img src="${i.img}" alt=""><span>${i.label}</span><i class="ck">${ic('check')}</i></button>`).join('')}</div>`,
     f: `<span class="small muted">${plural(S.me.interests.length, 'Interesse', 'Interessen')}</span><button class="btn" data-a="closeSheet">Fertig</button>`,
+  });
+  SH.region = () => ({
+    t: 'Region wählen',
+    b: `${C.regions.map(r => `<button class="radio ${r.active ? 'on' : ''}" data-a="${r.active ? 'closeSheet' : 'regionSoon'}" data-v="${esc(r.name)}"><span><b>${esc(r.name)}</b><br><span class="small muted">${esc(r.country)}${r.active ? ` · ${plural(visibleOffers().length, 'Angebot', 'Angebote')}` : ''}</span></span>${r.active ? '<span class="o"></span>' : '<span class="pill">Demnächst</span>'}</button>`).join('')}
+      <div class="sp16"></div><div class="info">${ic('info')}<div>Local Moments ist für weitere Regionen, Länder und Sprachen gebaut. In dieser Demo sind Beispielangebote ${esc(R.in)} hinterlegt.</div></div>`,
   });
   SH.home = () => ({
     t: 'Heimatort',
@@ -918,8 +933,8 @@
      ========================================================= */
   function onboarding() {
     const st = S.ob || 0;
-    if (st === 0) return `<div class="onb"><div class="onb-hero" style="background-image:url(img/hero-wandergruppe.jpg)"><div class="brandname">${ic('mountain')} Allgäu Offline Club</div>
-      <div class="txt"><h1>Echte Erlebnisse im Allgäu.</h1><p>Weinabend, Töpferkurs, Sonnenaufgang am Gipfel – oder einfach neue Leute kennenlernen. Finden, reservieren, hingehen.</p></div></div>
+    if (st === 0) return `<div class="onb"><div class="onb-hero">${['hero-wandergruppe', 'weinverkostung', 'keramik', 'sonnenaufgang-gruppe'].map(n => `<div class="kb" style="background-image:url(img/${n}.jpg)"></div>`).join('')}<div class="brandname">${logo('light')}</div>
+      <div class="txt"><span class="kick"><i></i>Jetzt ${esc(R.in)}</span><h1>Erlebe deine Region neu.</h1><p>Weinabend mit Käse, Töpfern an der Scheibe, Sonnenaufgang am Gipfel – von Menschen aus der Region. In Sekunden gefunden und reserviert.</p></div></div>
       <div class="onb-foot"><button class="btn block" data-a="ob" data-s="1">Los geht’s</button><p class="tiny muted" style="text-align:center;margin-top:10px">Vorschau mit Beispielinhalten und Beispielfotos. Keine echte Zahlung, kein Versand.</p></div></div>`;
     if (st === 1) return `<div class="onb"><div class="progress"><i class="on"></i><i class="on"></i><i></i></div><div class="onb-body"><h1 class="h1">Was macht dir Spaß?</h1><p class="muted" style="margin-top:6px">Wähle, was dich interessiert – wir zeigen dir Passendes zuerst.</p>
       <div class="itiles">${C.interests.map(i => `<button class="itile ${S.me.interests.includes(i.id) ? 'on' : ''}" data-a="toggleInt" data-id="${i.id}"><img src="${i.img}" alt=""><span>${i.label}</span><i class="ck">${ic('check')}</i></button>`).join('')}</div></div>
@@ -955,7 +970,8 @@
     let out = fn(top.p || {});
     if (typeof out === 'string') out = { h: out };
     const showTabs = stk().length === 1 || out.root;
-    let html = `<div class="view ${showTabs ? 'withtabs' : ''}" id="view">${out.h}</div>${out.after || ''}`;
+    let html = `<div class="view ${showTabs ? 'withtabs' : ''} ${navAnim ? 'anim-' + navAnim : ''}" id="view">${out.h}</div>${out.after || ''}`;
+    navAnim = null;
     if (showTabs) html += tabbar();
     if (S.sheet && SH[S.sheet.k]) {
       const s = SH[S.sheet.k](S.sheet.p || {});
@@ -1177,6 +1193,8 @@
       }
       S.sheet = null; S.rj = null; back(); toast('Gespeichert');
     },
+    regionSoon: d => { S.sheet = null; toast(`${d.v} ist in Vorbereitung. Diese Demo zeigt Angebote ${R.in}.`); },
+    langSoon: () => { toast('English version in Vorbereitung – die Plattform ist zweisprachig angelegt.'); },
     resolveReport: d => { const r = S.reports.find(x => x.id === d.id); r.st = 'done'; toast('Als erledigt markiert'); },
   };
 
@@ -1217,7 +1235,9 @@
   $app.addEventListener('input', onInput);
   $app.addEventListener('change', e => { if (e.target.dataset.doc) onInput(e); else if (e.target.dataset.bind && e.target.tagName === 'SELECT') onInput(e); });
   $app.addEventListener('scroll', e => {
-    const s = e.target; if (!s.classList || !s.classList.contains('slides')) return;
+    const s = e.target;
+    if (s.id === 'view') { const d = s.querySelector('.dhead'); if (d) d.classList.toggle('show', s.scrollTop > 250); return; }
+    if (!s.classList || !s.classList.contains('slides')) return;
     const i = Math.round(s.scrollLeft / s.clientWidth), p = s.parentElement;
     p.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === i));
     const c = p.querySelector('.cnt'); if (c) c.textContent = `${i + 1} / ${s.children.length}`;
@@ -1226,7 +1246,7 @@
   let sx = 0, moved = false;
   $app.addEventListener('pointerdown', e => { sx = e.clientX; moved = false; }, true);
   $app.addEventListener('pointermove', e => { if (Math.abs(e.clientX - sx) > 8) moved = true; }, true);
-  $app.addEventListener('click', e => { if (moved && e.target.closest('.slides')) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  $app.addEventListener('click', e => { if (moved && e.target.closest('.slides, .heroscroll, .hscroll')) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
 
   window.__aoc = { get S() { return S; }, render };
   /* Offline-Betrieb und „Zum Home-Bildschirm“, nur wenn die App eigenständig unter https läuft */

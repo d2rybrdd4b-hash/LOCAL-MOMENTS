@@ -36,7 +36,7 @@ Ausgangspunkt ist **Stripe Connect (Express-Konten)** oder **Mollie Connect**. D
 
 - **Provision** (z. B. 5–10 %) als `application_fee_amount` bei Connect. Muss transparent auf Gastgeberbedingungen und Dashboard ausgewiesen werden, nie versteckt beim Teilnehmer.
 - **Gutscheine:** Tabelle `vouchers` (Code, Wert, Restwert, Gültigkeit). Nur sinnvoll mit Onlinezahlung. Gutscheine sind steuerlich Einzweck- oder Mehrzweckgutscheine, das muss steuerlich geklärt werden.
-- **Mitgliedschaft „Offline Club“** für Teilnehmende: z. B. früherer Zugang zu Terminen, Mitgliederabende. Erst wenn eine Community da ist.
+- **Mitgliedschaft „Local Moments Club“** für Teilnehmende: z. B. früherer Zugang zu Terminen, Mitgliederabende. Erst wenn eine Community da ist.
 - **Bewertungen:** nur von Teilnehmenden mit Status `attended` (Anwesenheit wird bereits erfasst), mit Moderation, ohne Sternemanipulation.
 
 ## KI-Funktionen

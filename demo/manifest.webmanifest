@@ -1,7 +1,7 @@
 {
-  "name": "Allgäu Offline Club",
-  "short_name": "Offline Club",
-  "description": "Erlebnisse und Treffen im Allgäu finden und reservieren – Demo-App.",
+  "name": "Local Moments",
+  "short_name": "Local Moments",
+  "description": "Lokale Erlebnisse und Treffen finden und reservieren – Demo-App.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

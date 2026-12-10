@@ -1,6 +1,20 @@
 // Beispielinhalte für die Vorschau. Jedes Foto passt zum Angebot; Termine passen zur Jahreszeit.
 // Termin-Regeln: {w: Wochentag 0=So…6=Sa, k: Woche 0/1/2…} = relativ zu heute, {abs: 'JJJJ-MM-TT'} = festes Datum.
 window.CATALOG = {
+  brand: { name: 'Local Moments' },
+  region: { id: 'allgaeu', name: 'Allgäu', in: 'im Allgäu', country: 'Deutschland' },
+  regions: [
+    { name: 'Allgäu', country: 'Deutschland', active: true },
+    { name: 'Bodensee', country: 'Deutschland · Österreich · Schweiz' },
+    { name: 'Tirol', country: 'Österreich' },
+    { name: 'Südtirol', country: 'Italien' },
+    { name: 'Berner Oberland', country: 'Schweiz' },
+  ],
+  featured: [
+    { id: 'weinabend-fuessen', kick: 'Moment der Woche' },
+    { id: 'keramik-marktoberdorf', kick: 'Mit den Händen' },
+    { id: 'sonnenaufgang-pfronten', kick: 'Schon an den Sommer denken' },
+  ],
   interests: [
     { id: 'wandern', label: 'Wandern & Berge', icon: 'mountain', img: 'img/sonnenaufgang-gruppe.jpg' },
     { id: 'genuss', label: 'Wein & Genuss', icon: 'wine', img: 'img/weinverkostung.jpg' },
