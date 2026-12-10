@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Flag, FolderTree, Handshake, Home, Mail, MapPin, Mountain, ScrollText, ShieldCheck, Trash2, Users } from "lucide-react";
+import { BarChart3, FileText, Flag, FolderTree, Handshake, Home, Mail, MapPin, Mountain, ScrollText, ShieldCheck, Trash2, Users } from "lucide-react";
 
 const ITEMS = [
   { href: "/admin", label: "Übersicht", icon: BarChart3, exact: true },
@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/admin/orte", label: "Orte & Regionen", icon: MapPin, admin: true },
   { href: "/admin/partner", label: "Partner", icon: Handshake, admin: true },
   { href: "/admin/startseite", label: "Startseite", icon: Home, admin: true },
+  { href: "/admin/rechtstexte", label: "Rechtstexte", icon: FileText, admin: true },
   { href: "/admin/benutzer", label: "Benutzer", icon: Users, admin: true },
   { href: "/admin/emails", label: "E-Mail-Versand", icon: Mail, admin: true },
   { href: "/admin/protokoll", label: "Protokoll", icon: ScrollText, admin: true },

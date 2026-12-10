@@ -14,7 +14,7 @@ export function LegalPage({ title, updated, children, draft = true }: { title: s
         </p>
       )}
       <h1 className="text-4xl font-bold">{title}</h1>
-      <p className="mt-2 text-sm text-muted">Stand: {updated}</p>
+      <p className="mt-2 text-sm text-muted">{updated}</p>
       <div className="prose-aoc mt-8">{children}</div>
     </div>
   );

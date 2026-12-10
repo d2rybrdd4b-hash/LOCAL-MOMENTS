@@ -4,7 +4,7 @@ import { categories, hostProfiles, occurrences, offers, places, regions, users }
 
 let n = 0;
 export async function resetDb() {
-  await db.execute(sql`truncate table users, regions, categories, notifications, audit_logs, rate_limits, consents, reports, partners, visit_stats, site_settings restart identity cascade`);
+  await db.execute(sql`truncate table users, regions, categories, notifications, audit_logs, rate_limits, consents, reports, partners, visit_stats, site_settings, legal_documents, legal_acceptances restart identity cascade`);
 }
 
 export async function makeWorld() {

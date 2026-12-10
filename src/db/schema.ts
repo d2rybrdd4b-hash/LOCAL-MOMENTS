@@ -596,6 +596,40 @@ export const siteSettings = pgTable("site_settings", {
   updatedAt: updatedAt(),
 });
 
+// ── Rechtstexte mit Versionen ───────────────────────────────────────────────
+// Jede Veröffentlichung ist eine neue, unveränderliche Version. Die App zeigt immer die neueste.
+// Fehlt ein Eintrag, gilt die Ausgangsfassung aus src/lib/legal.ts als Version 1.
+export const legalDocuments = pgTable(
+  "legal_documents",
+  {
+    id: id(),
+    key: text("key").notNull(),
+    version: integer("version").notNull(),
+    title: text("title").notNull(),
+    // Einfaches Textformat: "## Überschrift", "- Aufzählung", **fett**, [Link](/pfad)
+    body: text("body").notNull(),
+    note: text("note"),
+    // Wesentliche Änderung: angemeldete Nutzer werden informiert und bestätigen die neue Fassung
+    material: boolean("material").notNull().default(false),
+    publishedAt: timestamp("published_at", { withTimezone: true }).notNull().defaultNow(),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex("legal_documents_key_version_idx").on(t.key, t.version)],
+);
+
+// Nachweis, wer welche Fassung wann bestätigt hat (bleibt auch nach Kontolöschung als anonymisierter Nachweis erhalten).
+export const legalAcceptances = pgTable(
+  "legal_acceptances",
+  {
+    id: id(),
+    userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    version: integer("version").notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("legal_acceptances_user_key_version_idx").on(t.userId, t.key, t.version), index("legal_acceptances_key_version_idx").on(t.key, t.version)],
+);
+
 export type User = typeof users.$inferSelect;
 export type HostProfile = typeof hostProfiles.$inferSelect;
 export type Offer = typeof offers.$inferSelect;
@@ -604,3 +638,4 @@ export type Reservation = typeof reservations.$inferSelect;
 export type Category = typeof categories.$inferSelect;
 export type Place = typeof places.$inferSelect;
 export type Region = typeof regions.$inferSelect;
+export type LegalDocument = typeof legalDocuments.$inferSelect;

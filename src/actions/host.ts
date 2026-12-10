@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { hostDocuments, hostProfiles, places } from "@/db/schema";
 import { getHostProfileForUser, requireUser } from "@/lib/auth";
 import { audit } from "@/lib/audit";
+import { recordCurrentAcceptances } from "@/lib/legal";
 import { notifyAdmins } from "@/lib/notify";
 import { rateLimit } from "@/lib/rate-limit";
 import { slugify } from "@/lib/slug";
@@ -184,6 +185,8 @@ export async function submitHostProfile(_: ActionState, fd: FormData): Promise<A
   else if (!docs.some((d) => d.type === "business_registration")) errors.docs = "Es fehlt ein Nachweis deiner Tätigkeit (Gewerbe, Freiberuf oder Verein).";
   if (Object.keys(errors).length) return { errors };
   await db.update(hostProfiles).set({ status: "submitted", submittedAt: new Date(), updatedAt: new Date() }).where(eq(hostProfiles.id, host.id));
+  // Nachweis: welche Fassung der Gastgeberbedingungen akzeptiert wurde
+  await recordCurrentAcceptances(user.id, ["gastgeberbedingungen"]);
   await audit(user.id, "host.submit", "host", host.id);
   await notifyAdmins("admin_host_submitted", `Neue Gastgeber-Bewerbung: ${host.displayName}`, [`${host.displayName} hat das Gastgeberprofil zur Prüfung eingereicht.`, `Nachweise: ${docs.length}`], `/admin/gastgeber/${host.id}`);
   revalidatePath("/gastgeber-werden");

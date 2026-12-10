@@ -1,6 +1,6 @@
 import { eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { consents, hostDocuments, hostProfiles, offers, questions, reservations } from "@/db/schema";
+import { consents, hostDocuments, hostProfiles, legalAcceptances, offers, questions, reservations } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 
 /** Datenauskunft (Art. 15 DSGVO): alle zum Konto gespeicherten Daten als JSON. */
@@ -20,6 +20,7 @@ export async function GET() {
     gastgeberprofil: host ?? null,
     nachweise: host ? (await db.select().from(hostDocuments).where(eq(hostDocuments.hostId, host.id))).map(({ storageKey: _s, ...d }) => d) : [],
     angebote: await db.select().from(offers).where(eq(offers.ownerUserId, user.id)),
+    bestaetigteRechtstexte: (await db.select().from(legalAcceptances).where(eq(legalAcceptances.userId, user.id))).map(({ key, version, acceptedAt }) => ({ dokument: key, version, bestaetigtAm: acceptedAt })),
   };
   return new Response(JSON.stringify(data, null, 2), {
     headers: { "Content-Type": "application/json; charset=utf-8", "Content-Disposition": `attachment; filename="meine-daten.json"`, "Cache-Control": "no-store" },

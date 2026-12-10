@@ -10,6 +10,7 @@ import { sendMailNow } from "@/lib/mail";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientKey } from "@/lib/request";
 import { appUrl, brand } from "@/config/brand";
+import { recordCurrentAcceptances } from "@/lib/legal";
 
 export type AuthState = { error?: string; fields?: Record<string, string>; message?: string } | null;
 
@@ -69,6 +70,8 @@ export async function register(_: AuthState, fd: FormData): Promise<AuthState> {
     .insert(users)
     .values({ email, name: parsed.data.name, passwordHash: await hashPassword(parsed.data.password) })
     .returning();
+  // Nachweis: mit der Registrierung akzeptierte Fassungen
+  await recordCurrentAcceptances(user.id, ["datenschutz", "teilnahmebedingungen", "richtlinien"]);
   await sendVerificationMail(user.id, user.email, user.name);
   await createSession(user.id);
   redirect(safeNext(fd.get("next")) === "/konto" ? "/konto?willkommen=1" : safeNext(fd.get("next")));

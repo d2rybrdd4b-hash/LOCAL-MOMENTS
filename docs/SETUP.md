@@ -91,7 +91,7 @@ Die Antwort enthält eine Zusammenfassung, zum Beispiel `{"expired":0,"confirmed
 
 ## 7. Checkliste vor dem Livegang
 
-- [ ] Rechtstexte anwaltlich geprüft, Platzhalter in `src/config/brand.ts` (`operator`) ausgefüllt und „Entwurf“-Hinweise entfernt
+- [ ] Rechtstexte anwaltlich geprüft, Platzhalter in `src/config/brand.ts` (`operator`) ausgefüllt und „Entwurf“-Hinweise entfernt – geprüfte Fassungen unter `/admin/rechtstexte` als neue Version veröffentlichen
 - [ ] Demo-Daten entfernt (Admin → Demo-Daten) und `NEXT_PUBLIC_SHOW_DEMO_HINTS=false`
 - [ ] SMTP eingerichtet und Testmails an Gmail/GMX/Web.de ohne Spam-Einstufung angekommen
 - [ ] Cron läuft (Log zeigt alle 5 Minuten eine Antwort mit `"ok":true`)
