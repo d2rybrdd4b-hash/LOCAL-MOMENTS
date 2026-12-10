@@ -421,12 +421,45 @@
      ========================================================= */
   const V = {};
 
+  /* Startbühne: Vollbild-Fotos im Wechsel, Claim, Suche – Animation läuft über Neuzeichnungen hinweg weiter */
+  const HERO_T0 = Date.now(), HERO_STEP = 6;
+  let heroIntro = true;
+  const HERO = () => [
+    ['img/splash.jpg', L('Allgäuer Momente', 'Allgäu moments')],
+    ['img/kaeserei.jpg', L('Käse & Genuss', 'Cheese & food')],
+    ['img/gipfel-sonnenaufgang.jpg', L('Gipfelmomente', 'Summit moments')],
+    ['img/toepfern.jpg', L('Mit den Händen', 'Hands-on crafts')],
+  ];
+  function homeHero(region, pill) {
+    const list = HERO(), cyc = list.length * HERO_STEP, el = ((Date.now() - HERO_T0) / 1000) % cyc;
+    const dl = i => `animation-delay:${(i * HERO_STEP - el - 1).toFixed(2)}s;animation-duration:${cyc}s`;
+    const n = guestOffers().filter(o => nextOcc(o)).length;
+    const name = S.me.name ? `${greeting()}, ${esc(S.me.name)}` : ([10, 11, 0, 1, 2].includes(new Date().getMonth()) ? L('Winter im Allgäu', 'Winter in the Allgäu') : L('Sommer im Allgäu', 'Summer in the Allgäu'));
+    const intro = heroIntro && !splashOn ? 'intro' : ''; heroIntro = false;
+    return `<section class="homehero ${intro}">
+      <div class="hh-bg" aria-hidden="true">${list.map((x, i) => `<div class="hh-img" style="background-image:url(${x[0]});${dl(i)}"></div>`).join('')}</div>
+      <div class="hh-shade" aria-hidden="true"></div>
+      <div class="hh-top">${logo('light')}${region}</div>
+      <div class="hh-body">
+        <span class="hh-eye"><i></i>${name}</span>
+        <h1>${L('Das Allgäu, wie es <br><em>nur Einheimische</em> zeigen.', 'The Allgäu the way <br><em>only locals</em> can show it.')}</h1>
+        <p>${L('Kleine Erlebnisse mit echten Gastgeber*innen – vom Käsekeller bis zum Gipfelkreuz.', 'Small experiences with real local hosts – from cheese cellar to summit cross.')}</p>
+        <div class="hh-search">${pill}</div>
+        <div class="hh-foot"><button class="hh-cta" data-a="cat" data-id="week">${ic('calendar-days')}${L(`${n} Erlebnisse buchbar`, `${n} experiences to book`)}${ic('arrow-right')}</button>
+          <span class="hh-caps" aria-hidden="true">${list.map((x, i) => `<span style="${dl(i)}">${esc(x[1])}</span>`).join('')}</span></div>
+        <ul class="hh-trust"><li>${ic('map-pin')}${L('Von Menschen aus der Region', 'By people from the region')}</li><li>${ic('users')}${L('Kleine Gruppen', 'Small groups')}</li><li>${ic('wallet')}${L('Bezahlung vor Ort', 'Pay on site')}</li></ul>
+      </div></section>`;
+  }
+
   V.explore = () => {
     const q = S.q;
-    let h = `<div class="tophead">${logo()}<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(AREA() ? areaName(AREA()) : RG().name)}${ic('chevron-down')}</button></div>
-      <div class="searchwrap"><button class="searchpill" data-a="search">${ic('search')}
+    const home = !q && S.cat === 'foryou';
+    const region = `<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(AREA() ? areaName(AREA()) : RG().name)}${ic('chevron-down')}</button>`;
+    const pill = `<button class="searchpill" data-a="search">${ic('search')}
       <div class="grow"><div class="s1">${q ? L('Deine Suche', 'Your search') : L('Was möchtest du erleben?', 'What would you like to do?')}</div><div class="s2">${q ? esc(qSummary(q)) : L('Überall · Jederzeit · Personen', 'Anywhere · Any time · Guests')}</div></div>
-      <span class="filt" ${q ? `data-a="clearQ" aria-label="${L('Suche löschen', 'Clear search')}"` : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>
+      <span class="filt" ${q ? `data-a="clearQ" aria-label="${L('Suche löschen', 'Clear search')}"` : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>`;
+    let h = home ? homeHero(region, pill) : `<div class="tophead">${logo()}${region}</div>`;
+    h += `<div class="searchwrap ${home ? 'onhome' : ''}">${home ? '' : pill}
       ${q ? '<div style="height:12px"></div>' : `<div class="cats">${CATS().map(c => `<button class="cat ${S.cat === c.id ? 'on' : ''}" data-a="cat" data-id="${c.id}"><img src="img/li/${c.p}.png" alt="">${c.l}</button>`).join('')}</div>`}</div>`;
     if (!q && S.cat === 'foryou') h += forYou();
     else {
@@ -437,7 +470,7 @@
         : empty('@search', L('Nichts gefunden', 'Nothing found'), L('Probiere einen anderen Zeitraum oder Ort.', 'Try a different date or place.'), `<button class="btn out" data-a="clearQ">${L('Suche zurücksetzen', 'Reset search')}</button>`);
     }
     h += '<div style="height:80px"></div>';
-    return { h, after: `<button class="fab" data-a="go" data-v="map">${ic('map')} ${L('Karte', 'Map')}</button>` };
+    return { h, after: `<button class="fab ${home ? 'lazy' : ''}" data-a="go" data-v="map">${ic('map')} ${L('Karte', 'Map')}</button>` };
   };
   function shelf(title, sub, list, more, area) {
     if (!list.length) return '';
@@ -447,14 +480,14 @@
   }
   function forYou() {
     const all = guestOffers();
-    let h = `<div class="pad greet"><h1 class="h1">${greeting()}${S.me.name ? ', ' + esc(S.me.name) : ''}</h1><p class="muted">${L('Was erlebst du als Nächstes?', 'What will you experience next?')}</p></div>`;
+    let h = '';
     const nb = upcoming()[0];
     if (nb) {
       const x = occByKey(nb.occ), st = bStatus(nb);
       h += `<button class="nextbk" data-a="trip" data-id="${nb.id}">${thumb(x.o)}<div class="grow"><div class="k">${L('Deine nächste Buchung', 'Your next booking')}</div><div class="t">${esc(T(x.o, 'title'))}</div><div class="muted small">${when(x)} · ${persons(nb.persons)}</div></div><span class="pill ${st.c}">${st.l}</span></button>`;
     }
     const feat = (C.featured || []).map(f => Object.assign({}, f, { o: offer(f.id) })).filter(f => f.o && visible(f.o) && f.o.imgs.length);
-    if (feat.length) h += `<div class="heroscroll">${feat.map(f => { const n = nextOcc(f.o); return `<div class="herocard" data-a="open" data-id="${f.o.id}" role="button"><img src="${src(f.o.imgs[0])}" alt="">
+    if (feat.length) h += `<div class="pad sectitle"><h3>${L('Momente der Woche', 'Moments of the week')}</h3><p>${L('Von Gastgeber*innen aus der Region – handverlesen', 'From local hosts – hand-picked')}</p></div><div class="heroscroll">${feat.map(f => { const n = nextOcc(f.o); return `<div class="herocard" data-a="open" data-id="${f.o.id}" role="button"><img src="${src(f.o.imgs[0])}" alt="">
       <div class="hc"><span class="kick"><i></i>${esc(en() && EN.featured ? EN.featured[f.id] || f.kick : f.kick)}</span><h2>${esc(T(f.o, 'title'))}</h2><p>${esc(f.o.place)}${n ? ' · ' + when(n) : ''}</p><span class="hprice">${f.o.price ? L('ab ', 'from ') + eur(f.o.price) + L(' p. P.', ' pp') : L('Kostenlos', 'Free')} ${ic('arrow-right')}</span></div></div>`; }).join('')}</div>`;
     const ints = S.me.interests;
     if (!ints.length) h += `<button class="promo" data-a="sheet" data-k="interests"><img src="img/kraeuter-wiese.jpg" alt=""><div class="grow"><b>${L('Was interessiert dich?', 'What are you into?')}</b><div class="muted small">${L('Wähle deine Interessen – wir zeigen dir Passendes zuerst.', 'Pick your interests – we’ll show you matching experiences first.')}</div></div>${ic('chevron-right')}</button>`;
@@ -1395,7 +1428,7 @@
     navAnimNow = false;
     mountMaps();
     const v = document.getElementById('view');
-    if (v) { v.scrollTop = out.scrollEnd ? v.scrollHeight : (top.sc || 0); const d = v.querySelector('.dhead'); if (d) d.classList.toggle('show', v.scrollTop > 250); }
+    if (v) { v.scrollTop = out.scrollEnd ? v.scrollHeight : (top.sc || 0); const d = v.querySelector('.dhead'); if (d) d.classList.toggle('show', v.scrollTop > 250); const fb = $app.querySelector('.fab.lazy'); if (fb) fb.classList.toggle('show', v.scrollTop > 380); }
     if (!syncing) save();
   }
   function toast(m) {
@@ -1712,7 +1745,7 @@
   $app.addEventListener('change', e => { const t = e.target; if (t.dataset.doc || t.dataset.up || (t.dataset.bind && (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'date' || t.type === 'time'))) onInput(e); });
   $app.addEventListener('scroll', e => {
     const s = e.target;
-    if (s.id === 'view') { const d = s.querySelector('.dhead'); if (d) d.classList.toggle('show', s.scrollTop > 250); return; }
+    if (s.id === 'view') { const d = s.querySelector('.dhead'); if (d) d.classList.toggle('show', s.scrollTop > 250); const fb = $app.querySelector('.fab.lazy'); if (fb) fb.classList.toggle('show', s.scrollTop > 380); return; }
     if (!s.classList || !s.classList.contains('slides')) return;
     const i = Math.round(s.scrollLeft / s.clientWidth), p = s.parentElement;
     p.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === i));

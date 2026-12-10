@@ -793,3 +793,81 @@ html.is-console{--rb:calc(56px + var(--sat))}
   html:not(.phone) .hostband .hb-art{right:30px;bottom:auto;top:50%;transform:translateY(-50%);opacity:.12}
   html:not(.phone) .hostband .hb-art svg.i{width:190px;height:190px}
 }
+
+/* ---------- Startbühne (Gast-Startseite) ---------- */
+.homehero{position:relative;isolation:isolate;overflow:hidden;color:#fff;min-height:min(640px,calc(100svh - var(--tab) - var(--rb) - 70px));display:flex;flex-direction:column;border-radius:0 0 28px 28px;background:#14271f}
+.hh-bg{position:absolute;inset:0;z-index:0}
+.hh-img{position:absolute;inset:-2%;background:center/cover no-repeat;opacity:0;animation:hhkb 24s linear infinite;will-change:opacity,transform}
+@keyframes hhkb{0%{opacity:0;transform:scale(1.13)}5%{opacity:1}25%{opacity:1}31%{opacity:0;transform:scale(1.02)}100%{opacity:0;transform:scale(1.02)}}
+.hh-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(10,22,18,.55) 0,rgba(10,22,18,0) 26%,rgba(10,22,18,.05) 42%,rgba(10,22,18,.78) 78%,rgba(10,22,18,.9))}
+.hh-top{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;padding:18px 20px 0}
+.hh-top .regionpill{background:rgba(255,255,255,.16);color:#fff;border:1px solid rgba(255,255,255,.28)}
+.hh-body{position:relative;z-index:2;margin-top:auto;padding:0 20px 22px}
+.hh-eye{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;font-weight:650;letter-spacing:1.6px;text-transform:uppercase;color:rgba(255,255,255,.88)}
+.hh-eye i{width:22px;height:2px;border-radius:2px;background:var(--gold)}
+.homehero h1{font-family:var(--serif);font-weight:500;font-size:38px;line-height:1.04;letter-spacing:-.6px;margin:12px 0 10px;text-shadow:0 2px 24px rgba(0,0,0,.25)}
+.homehero h1 em{font-style:italic;color:#f1dfae}
+.homehero p{font-size:15px;line-height:1.45;color:rgba(255,255,255,.88);max-width:440px;margin:0 0 18px}
+.hh-search .searchpill{box-shadow:0 18px 40px rgba(0,0,0,.35);border:0;padding:10px 10px 10px 18px}
+.hh-search .searchpill .s1{font-size:15px;color:var(--ink)}
+.hh-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.hh-cta{display:inline-flex;align-items:center;gap:8px;color:#fff;font-weight:650;font-size:14px;padding:9px 12px 9px 10px;border-radius:12px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}
+.hh-cta svg.i{width:16px;height:16px}
+.hh-cta svg.i:last-child{color:var(--gold)}
+.hh-caps{position:relative;flex:1;height:18px;text-align:right;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;color:rgba(255,255,255,.7)}
+.hh-caps span{position:absolute;right:0;top:0;white-space:nowrap;opacity:0;animation:hhcap 24s linear infinite}
+@keyframes hhcap{0%{opacity:0;transform:translateY(6px)}5%{opacity:1;transform:none}25%{opacity:1}29%{opacity:0}100%{opacity:0}}
+.hh-trust{list-style:none;display:flex;flex-wrap:wrap;gap:6px 14px;margin:16px 0 0;padding:14px 0 0;border-top:1px solid rgba(255,255,255,.16);font-size:12.5px;color:rgba(255,255,255,.86)}
+.hh-trust li{display:flex;align-items:center;gap:6px}
+.hh-trust svg.i{width:14px;height:14px;color:var(--gold)}
+.searchwrap.onhome{box-shadow:none;padding-top:4px}
+.sectitle{padding-top:26px}
+.sectitle h3{font-family:var(--serif);font-weight:500;font-size:24px;letter-spacing:-.2px}
+.sectitle p{font-size:13px;color:var(--ink2);margin-top:2px}
+.sectitle+.heroscroll{padding-top:12px}
+/* Auftritt beim ersten Öffnen */
+.homehero.intro .hh-eye,.homehero.intro h1,.homehero.intro p,.homehero.intro .hh-search,.homehero.intro .hh-foot,.homehero.intro .hh-trust{animation:hhup .9s cubic-bezier(.2,.8,.2,1) both}
+.homehero.intro h1{animation-delay:.08s}.homehero.intro p{animation-delay:.18s}.homehero.intro .hh-search{animation-delay:.3s}.homehero.intro .hh-foot{animation-delay:.42s}.homehero.intro .hh-trust{animation-delay:.5s}
+.entering .homehero .hh-body>*{animation:hhup 1s cubic-bezier(.2,.8,.2,1) both}
+.entering .homehero h1{animation-delay:.1s!important}.entering .homehero p{animation-delay:.2s!important}.entering .homehero .hh-search{animation-delay:.32s!important}.entering .homehero .hh-foot{animation-delay:.44s!important}.entering .homehero .hh-trust{animation-delay:.52s!important}
+@keyframes hhup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.hh-img{animation:none}.hh-img:first-child{opacity:1}.hh-caps span{animation:none}.hh-caps span:first-child{opacity:1}.homehero *{animation-duration:.01s!important}}
+@media (min-width:900px){
+  html:not(.phone) .homehero{min-height:520px;margin:16px 20px 0;border-radius:28px}
+  html:not(.phone) .hh-top{padding:26px 34px 0}
+  html:not(.phone) .hh-body{padding:0 34px 30px;max-width:780px}
+  html:not(.phone) .homehero h1{font-size:58px;letter-spacing:-1.2px}
+  html:not(.phone) .homehero p{font-size:17px;max-width:520px}
+  html:not(.phone) .hh-search{max-width:620px}
+  html:not(.phone) .hh-foot{max-width:620px}
+  html:not(.phone) .sectitle h3{font-size:28px}
+}
+
+/* ---------- Highlight-Karten: stabil auf iPhone/iPad (Safari) ----------
+   Text und Preis lagen auf derselben Ebene wie das per translateZ hochgestufte Foto;
+   beim Wischen im Karussell bzw. beim Antippen (:active-Skalierung) und durch den
+   Unschärfe-Filter verlor Safari diese Ebene zeitweise. Jetzt: eigene Stapelebene je Karte,
+   feste Reihenfolge Foto < Verlauf < Text, kein backdrop-filter, keine Skalierung beim Wischen. */
+.herocard{isolation:isolate;z-index:0;transform:translateZ(0);-webkit-mask-image:-webkit-radial-gradient(white,black);transition:none}
+.herocard img{z-index:0;transform:none;backface-visibility:visible}
+.herocard::after{z-index:1}
+.herocard .hc{z-index:2;transform:translateZ(0)}
+.herocard .kick{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(14,28,24,.55)}
+.herocard:active{transform:translateZ(0)}
+.card:active .ph{transform:none}
+@media (hover:hover){.herocard:hover img{transform:scale(1.03);transition:transform .6s}}
+.heroscroll{-webkit-transform:translateZ(0)}
+.hh-search .searchpill{color:var(--ink)}
+.hh-search .searchpill>svg.i{color:var(--brand)}
+@media (max-width:600px){
+  .homehero h1{font-size:33px}
+  .homehero h1 br{display:none}
+  .hh-caps{display:none}
+  .hh-trust{gap:6px 12px;font-size:12px}
+}
+.hh-shade{background:linear-gradient(180deg,rgba(10,22,18,.5) 0,rgba(10,22,18,.12) 22%,rgba(10,22,18,.28) 40%,rgba(10,22,18,.72) 62%,rgba(10,22,18,.9))}
+.hh-eye{text-shadow:0 1px 10px rgba(0,0,0,.45)}
+.homehero p{text-shadow:0 1px 12px rgba(0,0,0,.35)}
+.fab.lazy{opacity:0;pointer-events:none;transition:opacity .25s}
+.fab.lazy.show{opacity:1;pointer-events:auto}
+@media (min-width:900px){html:not(.phone) .hh-shade{background:linear-gradient(90deg,rgba(10,22,18,.82) 0,rgba(10,22,18,.55) 45%,rgba(10,22,18,.1) 80%),linear-gradient(180deg,rgba(10,22,18,.35) 0,rgba(10,22,18,0) 30%,rgba(10,22,18,.5))}}
