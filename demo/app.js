@@ -425,29 +425,22 @@
   const HERO_T0 = Date.now(), HERO_STEP = 6;
   let heroIntro = true;
   const HERO = () => [
-    ['img/splash.jpg', L('Allgäuer Momente', 'Allgäu moments')],
-    ['img/kaeserei.jpg', L('Käse & Genuss', 'Cheese & food')],
-    ['img/gipfel-sonnenaufgang.jpg', L('Gipfelmomente', 'Summit moments')],
-    ['img/toepfern.jpg', L('Mit den Händen', 'Hands-on crafts')],
+    ['img/splash.jpg'], ['img/kaeserei.jpg'], ['img/gipfel-sonnenaufgang.jpg'], ['img/drechseln.jpg'],
   ];
   function homeHero(region, pill) {
     const list = HERO(), cyc = list.length * HERO_STEP, el = ((Date.now() - HERO_T0) / 1000) % cyc;
     const dl = i => `animation-delay:${(i * HERO_STEP - el - 1).toFixed(2)}s;animation-duration:${cyc}s`;
     const n = guestOffers().filter(o => nextOcc(o)).length;
-    const name = S.me.name ? `${greeting()}, ${esc(S.me.name)}` : ([10, 11, 0, 1, 2].includes(new Date().getMonth()) ? L('Winter im Allgäu', 'Winter in the Allgäu') : L('Sommer im Allgäu', 'Summer in the Allgäu'));
     const intro = heroIntro && !splashOn ? 'intro' : ''; heroIntro = false;
     return `<section class="homehero ${intro}">
       <div class="hh-bg" aria-hidden="true">${list.map((x, i) => `<div class="hh-img" style="background-image:url(${x[0]});${dl(i)}"></div>`).join('')}</div>
       <div class="hh-shade" aria-hidden="true"></div>
       <div class="hh-top">${logo('light')}${region}</div>
       <div class="hh-body">
-        <span class="hh-eye"><i></i>${name}</span>
-        <h1>${L('Das Allgäu, wie es <br><em>nur Einheimische</em> zeigen.', 'The Allgäu the way <br><em>only locals</em> can show it.')}</h1>
-        <p>${L('Kleine Erlebnisse mit echten Gastgeber*innen – vom Käsekeller bis zum Gipfelkreuz.', 'Small experiences with real local hosts – from cheese cellar to summit cross.')}</p>
+        <h1>${S.me.name ? `${greeting()}, ${esc(S.me.name)}.` : L('Erlebnisse im Allgäu –<br>mit Menschen von hier.', 'Experiences in the Allgäu –<br>with people from here.')}</h1>
+        <p>${L('Käse machen, Holz drechseln, auf den Gipfel gehen: in kleinen Gruppen, bei Gastgeber*innen aus der Region.', 'Make cheese, turn wood, climb a summit: in small groups, with hosts from the region.')}</p>
         <div class="hh-search">${pill}</div>
-        <div class="hh-foot"><button class="hh-cta" data-a="cat" data-id="week">${ic('calendar-days')}${L(`${n} Erlebnisse buchbar`, `${n} experiences to book`)}${ic('arrow-right')}</button>
-          <span class="hh-caps" aria-hidden="true">${list.map((x, i) => `<span style="${dl(i)}">${esc(x[1])}</span>`).join('')}</span></div>
-        <ul class="hh-trust"><li>${ic('map-pin')}${L('Von Menschen aus der Region', 'By people from the region')}</li><li>${ic('users')}${L('Kleine Gruppen', 'Small groups')}</li><li>${ic('wallet')}${L('Bezahlung vor Ort', 'Pay on site')}</li></ul>
+        <p class="hh-facts"><button data-a="cat" data-id="week">${L(`${n} Erlebnisse buchbar`, `${n} experiences to book`)}</button><span>${L('Bezahlung vor Ort', 'Pay on site')}</span></p>
       </div></section>`;
   }
 

@@ -861,7 +861,6 @@ html.is-console{--rb:calc(56px + var(--sat))}
 .hh-search .searchpill>svg.i{color:var(--brand)}
 @media (max-width:600px){
   .homehero h1{font-size:33px}
-  .homehero h1 br{display:none}
   .hh-caps{display:none}
   .hh-trust{gap:6px 12px;font-size:12px}
 }
@@ -881,3 +880,28 @@ html.is-console{--rb:calc(56px + var(--sat))}
 .ph>.slides{position:absolute;inset:0;height:auto}
 .ph>.badge,.ph>.heart,.ph>.dots{z-index:2}
 @media (min-width:900px){html:not(.phone) .hostband{max-width:none;margin:40px max(20px,calc((100% - 900px)/2)) 0}}
+
+/* ---------- Einheitliche Typografie ----------
+   Zwei Schriften, klare Rollen: Überschriften in Newsreader (500, aufrecht), alles andere in der Systemschrift. */
+h1,h2,h3,.h1,.h2,.sec-t{font-family:var(--serif);font-weight:500;font-style:normal;letter-spacing:-.2px}
+.dt h1{font-size:28px;line-height:1.15;font-weight:500;letter-spacing:-.3px}
+.bh-t h1{font-size:28px;line-height:1.15;font-weight:500;letter-spacing:-.2px}
+.onb-hero .txt h1{font-weight:500;letter-spacing:-.4px}
+.sbox h3,.empty h2,.sharecard .c h3{font-weight:500}
+.chartcard h3,.sub3{font-family:var(--font);font-weight:600;letter-spacing:0}
+.herocard h2{font-weight:500}
+em{font-style:normal}
+
+/* Startbühne: ruhiger, klar gegliedert */
+.homehero h1{font-size:36px;line-height:1.1;letter-spacing:-.4px;margin:0 0 12px;max-width:560px;text-shadow:0 1px 18px rgba(0,0,0,.3)}
+.homehero p{font-size:15.5px;line-height:1.5;max-width:470px;margin:0 0 20px}
+.hh-body{padding-bottom:24px}
+.hh-facts{display:flex;flex-wrap:wrap;align-items:center;gap:0;margin:14px 0 0!important;font-size:13px;color:rgba(255,255,255,.85)}
+.hh-facts>*{display:inline-flex;align-items:center}
+.hh-facts>*+*::before{content:"";width:3px;height:3px;border-radius:50%;background:rgba(255,255,255,.6);margin:0 10px}
+.hh-facts button{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.5)}
+.homehero.intro .hh-facts{animation:hhup .9s .42s cubic-bezier(.2,.8,.2,1) both}
+@media (max-width:600px){.homehero h1{font-size:32px}}
+@media (min-width:900px){html:not(.phone) .homehero h1{font-size:50px;letter-spacing:-.8px}}
+.plist .ph2{font-family:var(--serif);font-weight:500;font-size:22px;letter-spacing:-.2px}
+.notes h2,.shelf .head h3,.mb-head h3,.hostband h3,.sectitle h3{font-weight:500}
