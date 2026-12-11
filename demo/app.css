@@ -499,7 +499,7 @@ svg.chart{width:100%;height:auto;display:block;margin-bottom:6px}
 .splash.out{transform:translateY(-101%);box-shadow:0 30px 60px rgba(11,26,23,.35);pointer-events:none}
 .splash .sp-brand{transition:transform 1s cubic-bezier(.76,0,.24,1),opacity .6s ease}
 .splash.out .sp-brand{transform:translateY(60px);opacity:0}
-.sp-img{position:absolute;inset:-3%;background:url(img/splash.jpg) 36% center/cover no-repeat;animation:spreveal 1.4s cubic-bezier(.2,.7,.2,1) both,spdrift 4.5s 1.4s ease-out both}
+.sp-img{position:absolute;inset:-3%;background:url(img/hero/splash-1800.webp) 36% center/cover no-repeat;animation:spreveal 1.4s cubic-bezier(.2,.7,.2,1) both,spdrift 4.5s 1.4s ease-out both}
 @keyframes spreveal{from{transform:scale(1.22);opacity:0}to{transform:scale(1.07);opacity:1}}
 @keyframes spdrift{from{transform:scale(1.07)}to{transform:scale(1)}}
 .sp-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(255,255,255,.66) 0,rgba(255,255,255,.3) 30%,rgba(0,0,0,0) 50%,rgba(0,0,0,0) 72%,rgba(0,0,0,.35) 100%);animation:fade 1.2s .2s both}
@@ -998,3 +998,22 @@ em{font-style:normal}
 .cbitem a{color:var(--brand)}
 @media (min-width:900px){html:not(.phone) .photopick.sm{grid-template-columns:repeat(6,1fr)}}
 .occ .row{flex-wrap:wrap;gap:8px}
+/* Umkreis-Suche */
+.locgps{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:#fff;font-size:15px}
+.locgps>svg.i{width:22px;height:22px;flex:none;color:var(--ink)}
+.locgps.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.rchips .cnt{font-size:12px;opacity:.6;font-variant-numeric:tabular-nums}
+.lochint{margin:4px 16px 14px}
+.lochint .linkbtn{display:inline;margin-left:4px}
+.linkbtn{background:none;border:0;padding:0;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;font-size:inherit;cursor:pointer}
+/* Startbilder: erst zeigen, wenn dekodiert; leichter Zoom; Splash in WebP */
+.hh-img:not(.ld){visibility:hidden}
+@keyframes hhkb{0%{opacity:0;transform:scale(1.07)}5%{opacity:1}25%{opacity:1}31%{opacity:0;transform:scale(1.01)}100%{opacity:0;transform:scale(1.01)}}
+.sp-img{background-image:url(img/hero/splash-1800.webp)}
+@media (max-width:600px){.sp-img{background-image:url(img/hero/splash-1000.webp)}}
+@media (prefers-reduced-motion:reduce){
+  @keyframes hhkb{0%{opacity:0}5%{opacity:1}25%{opacity:1}31%{opacity:0}100%{opacity:0}}
+  .sp-img{animation:none!important}
+  .homehero.intro *,.entering .homehero .hh-body>*{animation:none!important}
+}
+.regionpill{white-space:nowrap;max-width:62vw;overflow:hidden;text-overflow:ellipsis}

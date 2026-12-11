@@ -161,7 +161,20 @@
   const visibleOffers = () => allOffers().filter(visible);
   const AREA = () => (C.areas || []).find(a => a.id === S.area);
   const areaName = a => (en() && a.id === 'ost' ? 'Füssen & East Allgäu' : a.name);
-  const guestOffers = () => { const a = AREA(); return a ? visibleOffers().filter(o => a.places.includes(o.place)) : visibleOffers(); };
+  // Umkreis: Ort oder (nur auf Wunsch) GPS-Standort + Radius. Entfernung wird nur auf dem Gerät berechnet.
+  const XGEO = { 'Seeg': [47.654, 10.607], 'Hopfen am See': [47.603, 10.677], 'Lechbruck': [47.701, 10.8], 'Obergünzburg': [47.845, 10.418], 'Altusried': [47.806, 10.215], 'Oy-Mittelberg': [47.633, 10.425], 'Oberstaufen': [47.556, 10.023], 'Fischen': [47.457, 10.271], 'Rettenberg': [47.574, 10.296], 'Balderschwang': [47.468, 10.093], 'Riezlern (Kleinwalsertal)': [47.358, 10.188] };
+  const PGEO = () => Object.assign({}, XGEO, C.places);
+  const RADII = [5, 10, 25, 50];
+  const LOC = () => (S.loc && (S.loc.geo || PGEO()[S.loc.place]) ? S.loc : null);
+  const locCenter = () => { const l = LOC(); return l ? (l.geo || PGEO()[l.place]) : null; };
+  const kmBetween = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  const kmOf = o => { const c = locCenter(); return c ? kmBetween(c, geoOf(o)) : null; };
+  const kmTxt = o => { const k = kmOf(o); return k == null ? '' : k < 1 ? L('unter 1 km', 'under 1 km') : `${Math.round(k)} km`; };
+  const locName = () => { const l = LOC(); return !l ? '' : l.geo ? L('Dein Standort', 'Your location') : l.place; };
+  const locIn = () => { const l = LOC(); return !l ? RG().in : l.geo ? L('in deiner Nähe', 'near you') : L(`rund um ${l.place}`, `around ${l.place}`); };
+  const inRadius = o => { const l = LOC(); return !l || !l.r || kmOf(o) <= l.r; };
+  const homeTop = () => { S.mapSel = null; };
+  const guestOffers = () => { const l = LOC(); if (l) return visibleOffers().filter(inRadius).sort((a, b) => kmOf(a) - kmOf(b)); const a = AREA(); return a ? visibleOffers().filter(o => a.places.includes(o.place)) : visibleOffers(); };
 
   const areaOf = o => (C.areas || []).find(a => a.places.includes(o.place));
   const soonOf = o => { const a = areaOf(o); return a && a.from ? a : null; };
@@ -230,7 +243,7 @@
         ${badge ? `<span class="badge">${badge}</span>` : ''}
         ${noAct ? '' : `<button class="heart ${fav ? 'on' : ''}" data-a="fav" data-id="${o.id}" aria-label="${L('Merken', 'Save')}">${ic('heart')}</button>`}</div>
       <div class="meta"><div class="l1"><span>${esc(T(o, 'title'))}</span><span class="new">${L('Neu', 'New')}</span></div>
-        <div class="l2">${esc(o.place)} · ${durTxt(o.dur)} · ${L('mit', 'with')} ${esc(h.first)}</div>
+        <div class="l2">${esc(o.place)}${LOC() ? ' · ' + kmTxt(o) : ''} · ${durTxt(o.dur)} · ${L('mit', 'with')} ${esc(h.first)}</div>
         <div class="l2">${n ? when(n) : L('Zurzeit keine freien Termine', 'No dates available right now')}</div>
         <div class="l3">${priceLine(o)}</div></div></div>`;
   }
@@ -344,6 +357,9 @@
       m.map.on('zoomend', () => DRAW.pins(m));
       m.map.on('click', () => { if (S.mapSel) { S.mapSel = null; render(); } });
     }
+    const c = locCenter(), lr = LOC() && LOC().r, lk = c ? c.join() + ':' + lr : '';
+    if (m.lk !== lk) { m.lk = lk; m.sig = null; if (m.circ) { m.circ.remove(); m.circ = null; } if (c && lr) m.circ = LF().circle(c, { radius: lr * 1000, color: '#17332d', weight: 1.5, opacity: .55, fillColor: '#c9a35c', fillOpacity: .08, interactive: false }).addTo(m.map); }
+    if (m.sig !== sig && m.circ) { m.sig = sig; const dLa = lr / 111, dLo = lr / (111 * Math.cos(c[0] * Math.PI / 180)); m.map.fitBounds([[c[0] - dLa, c[1] - dLo], [c[0] + dLa, c[1] + dLo]], { paddingTopLeft: [24, 110], paddingBottomRight: [24, 70] }); }
     if (m.sig !== sig) { m.sig = sig; if (list.length) m.map.fitBounds(LF().latLngBounds(list.map(geoOf)), { paddingTopLeft: [24, 110], paddingBottomRight: [24, 70], maxZoom: 12 }); else m.map.setView([47.62, 10.5], 9); }
     DRAW.pins(m);
   };
@@ -437,15 +453,21 @@
   /* Startbühne: Vollbild-Fotos im Wechsel, Claim, Suche – Animation läuft über Neuzeichnungen hinweg weiter */
   const HERO_T0 = Date.now(), HERO_STEP = 6;
   let heroIntro = true;
-  const HERO = () => [
-    ['img/splash.jpg'], ['img/kaeserei.jpg'], ['img/gipfel-sonnenaufgang.jpg'], ['img/drechseln.jpg'],
-  ];
+  // Kleine WebP-Varianten (1000 px fürs Handy, 1800 px für Tablet/Desktop); eine Ebene wird erst sichtbar, wenn ihr Bild fertig dekodiert ist.
+  const HERO_W = matchMedia('(max-width: 600px)').matches ? 1000 : 1800;
+  const HERO = () => ['splash', 'kaeserei', 'gipfel-sonnenaufgang', 'drechseln'].map(n => [`img/hero/${n}-${HERO_W}.webp`]);
+  const heroReady = new Set();
+  HERO().forEach(([src], i) => setTimeout(() => {
+    const im = new Image(); im.src = src;
+    const done = () => { heroReady.add(src); document.querySelectorAll('.hh-img').forEach(e => { if (e.dataset.src === src) e.classList.add('ld'); }); };
+    (im.decode ? im.decode() : Promise.reject()).then(done, () => { im.onload = done; if (im.complete) done(); });
+  }, i ? 600 + i * 400 : 0));
   function homeHero(region, pill) {
     const list = HERO(), cyc = list.length * HERO_STEP, el = ((Date.now() - HERO_T0) / 1000) % cyc;
     const dl = i => `animation-delay:${(i * HERO_STEP - el - 1).toFixed(2)}s;animation-duration:${cyc}s`;
     const intro = heroIntro && !splashOn ? 'intro' : ''; heroIntro = false;
     return `<section class="homehero ${intro}">
-      <div class="hh-bg" aria-hidden="true">${list.map((x, i) => `<div class="hh-img" style="background-image:url(${x[0]});${dl(i)}"></div>`).join('')}</div>
+      <div class="hh-bg" aria-hidden="true" data-keep>${list.map((x, i) => `<div class="hh-img ${heroReady.has(x[0]) ? 'ld' : ''}" data-src="${x[0]}" style="background-image:url(${x[0]});${dl(i)}"></div>`).join('')}</div>
       <div class="hh-shade" aria-hidden="true"></div>
       <div class="hh-top">${logo('light')}${region}</div>
       <div class="hh-body">
@@ -458,7 +480,7 @@
   V.explore = () => {
     const q = S.q;
     const home = !q && S.cat === 'foryou';
-    const region = `<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(AREA() ? areaName(AREA()) : RG().name)}${ic('chevron-down')}</button>`;
+    const region = `<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(LOC() ? locName() + (LOC().r ? ' · ' + LOC().r + ' km' : '') : AREA() ? areaName(AREA()) : RG().name)}${ic('chevron-down')}</button>`;
     const pill = `<button class="searchpill" data-a="search">${ic('search')}
       <div class="grow"><div class="s1">${q ? L('Deine Suche', 'Your search') : L('Was möchtest du erleben?', 'What would you like to do?')}</div><div class="s2">${q ? esc(qSummary(q)) : L('Überall · Jederzeit · Personen', 'Anywhere · Any time · Guests')}</div></div>
       <span class="filt" ${q ? `data-a="clearQ" aria-label="${L('Suche löschen', 'Clear search')}"` : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>`;
@@ -494,7 +516,9 @@
     const ints = S.me.interests, feat = (C.featured || []).map(f => f.id);
     const rank = o => (ints.some(i => tagMatch(o, i)) ? 0 : 2) + (feat.includes(o.id) ? 0 : 1);
     const byDate = (a, b) => rank(a) - rank(b) || nextOcc(a).d - nextOcc(b).d;
-    const IN = AREA() ? 'in ' + areaName(AREA()) : RG().in;
+    const IN = LOC() ? locIn() : AREA() ? 'in ' + areaName(AREA()) : RG().in;
+    const l = LOC();
+    if (l && l.r && all.length < 6) { const nx = RADII.find(r => r > l.r); h += `<div class="info lochint">${ic('map-pin')}<div>${all.length ? L(`Im Umkreis von ${l.r} km gibt es gerade ${offersN(all.length)}.`, `There ${all.length === 1 ? 'is' : 'are'} ${offersN(all.length)} within ${l.r} km right now.`) : L(`Im Umkreis von ${l.r} km ist gerade nichts los.`, `Nothing on within ${l.r} km right now.`)} <button class="linkbtn" data-a="setRadius" data-v="${nx || 0}">${nx ? L(`Auf ${nx} km erweitern`, `Widen to ${nx} km`) : L('Ganze Region zeigen', 'Show whole region')}</button></div></div>`; }
     const paid = all.filter(o => o.price > 0 && nextOcc(o));
     let week = paid.filter(o => occs(o).some(x => !x.cancelled && x.free > 0 && days(x.d) <= 7));
     if (week.length >= 3) h += shelf(L(`Diese Woche ${IN}`, `This week ${IN}`), L('Noch Plätze frei – spontan dabei sein', 'Spots still available – join spontaneously'), week.sort(byDate).slice(0, 10), 'week');
@@ -561,7 +585,7 @@
       : `${mapSvg()}${townLabels()}<div class="mapcards">${list.map(mc).join('')}</div>`;
     const h = `<div class="mapview">${base}
       <div class="maptop"><button class="iconbtn float" data-a="back" aria-label="${L('Zurück', 'Back')}">${ic('arrow-left')}</button>
-        <button class="searchpill" data-a="search"><div class="grow"><div class="s1">${offersN(list.length)}</div><div class="s2">${S.q ? esc(qSummary(S.q)) : `${esc(RG().name)} · ${L('Preis antippen', 'tap a price')}`}</div></div></button></div>
+        <button class="searchpill" data-a="search"><div class="grow"><div class="s1">${offersN(list.length)}</div><div class="s2">${S.q ? esc(qSummary(S.q)) : `${esc(LOC() ? locName() + (LOC().r ? ' · ' + LOC().r + ' km' : '') : RG().name)} · ${L('Preis antippen', 'tap a price')}`}</div></div></button></div>
       ${sel ? `<div class="mapcards one">${mc(sel)}</div>` : hasL() ? `<button class="fab" data-a="back">${ic('list')} ${L('Liste', 'List')}</button>` : ''}</div>`;
     return { h, root: true };
   };
@@ -803,7 +827,7 @@
   };
   const LEGAL = () => ({
     impressum: [L('Impressum', 'Legal notice'), [L('Local Moments', 'Local Moments'), L('Betreiber, Anschrift, Kontakt und ggf. Umsatzsteuer-ID werden vor dem Marktstart ergänzt.', 'Operator, address, contact and VAT ID (if any) will be added before market launch.')]],
-    datenschutz: [L('Datenschutz', 'Privacy'), [L('Kein Tracking ohne deine Einwilligung. Der Newsletter ist eine eigene, freiwillige Einwilligung.', 'No tracking without your consent. The newsletter is a separate, voluntary consent.'), L('In der Beta werden alle Eingaben nur auf deinem Gerät gespeichert. Nichts wird an einen Server gesendet.', 'In the beta, everything you enter is stored on your device only. Nothing is sent to a server.'), L('Gastgeber sehen deine Kontaktdaten nur für Termine, die du bei ihnen gebucht hast.', 'Hosts only see your contact details for dates you booked with them.'), L('Nachweise von Gastgeber*innen (z. B. Ausweisfoto) werden nur zur Prüfung verwendet, verschlüsselt auf Servern in der EU gespeichert und das Ausweisfoto spätestens 30 Tage nach der Prüfung gelöscht. Rechtsgrundlage und Auftragsverarbeiter werden vor dem Start ergänzt.', 'Host documents (e.g. ID photo) are used only for verification, stored encrypted on servers in the EU, and the ID photo is deleted no later than 30 days after the review. Legal basis and processors will be added before launch.')]],
+    datenschutz: [L('Datenschutz', 'Privacy'), [L('Kein Tracking ohne deine Einwilligung. Der Newsletter ist eine eigene, freiwillige Einwilligung.', 'No tracking without your consent. The newsletter is a separate, voluntary consent.'), L('Standort: Nur wenn du „Meinen Standort verwenden“ antippst, fragt dein Browser um Erlaubnis. Der Standort wird auf etwa 1 km gerundet, nur auf deinem Gerät für die Umkreis-Suche verwendet und nicht an uns übertragen. Du kannst jederzeit stattdessen einen Ort wählen.', 'Location: only when you tap “Use my location” does your browser ask for permission. The location is rounded to about 1 km, used on your device only for the radius search and never sent to us. You can pick a town instead at any time.'), L('In der Beta werden alle Eingaben nur auf deinem Gerät gespeichert. Nichts wird an einen Server gesendet.', 'In the beta, everything you enter is stored on your device only. Nothing is sent to a server.'), L('Gastgeber sehen deine Kontaktdaten nur für Termine, die du bei ihnen gebucht hast.', 'Hosts only see your contact details for dates you booked with them.'), L('Nachweise von Gastgeber*innen (z. B. Ausweisfoto) werden nur zur Prüfung verwendet, verschlüsselt auf Servern in der EU gespeichert und das Ausweisfoto spätestens 30 Tage nach der Prüfung gelöscht. Rechtsgrundlage und Auftragsverarbeiter werden vor dem Start ergänzt.', 'Host documents (e.g. ID photo) are used only for verification, stored encrypted on servers in the EU, and the ID photo is deleted no later than 30 days after the review. Legal basis and processors will be added before launch.')]],
     agb: [L('Teilnahmebedingungen', 'Terms of participation'), [L('Der Vertrag über ein Erlebnis kommt direkt zwischen dir und dem Veranstalter zustande.', 'The contract for an experience is made directly between you and the host.'), PAYTEXT(), L('Stornobedingungen legt der Veranstalter fest; sie stehen bei jedem Angebot.', 'Hosts set their own cancellation terms; they are shown on every listing.'), L('Findet ein Termin mangels Mindestteilnehmerzahl nicht statt, entstehen dir keine Kosten.', 'If a date doesn’t go ahead because the minimum group size isn’t reached, you pay nothing.')]],
     gastgeber: [L('Gastgeber-Vereinbarung', 'Host agreement'), [L('Gastgeber bieten ihre Erlebnisse in eigener Verantwortung an und sind für Genehmigungen, Versicherung und Steuern zuständig.', 'Hosts offer their experiences under their own responsibility and are responsible for permits, insurance and taxes.'), L('In der Startphase ist die Nutzung kostenlos. Treffen bleiben immer kostenlos. Für bezahlte Angebote ist später ein faires Modell geplant (z. B. ein kleines Monatsabo oder eine geringe Vermittlungsprovision); es wird rechtzeitig vorher angekündigt. Gäste zahlen direkt beim Gastgeber.', 'Use is free during the launch phase. Meetups always stay free. For paid listings a fair model is planned later (e.g. a small monthly plan or a low booking commission); it will be announced well in advance. Guests pay the host directly.'), L('Jedes Angebot wird vor der Veröffentlichung geprüft.', 'Every listing is reviewed before it goes live.')]],
     richtlinien: [L('Community-Richtlinien', 'Community guidelines'), [L('Respektvoll, sicher und ohne Druck: keine Diskriminierung, keine Werbung in kostenlosen Treffen, ehrliche Angaben.', 'Respectful, safe and pressure-free: no discrimination, no advertising at free meetups, honest information.'), L('Gemeldete Inhalte prüft das Team innerhalb von 48 Stunden.', 'The team reviews reported content within 48 hours.')]],
@@ -1315,15 +1339,25 @@
     f: `<span class="small muted">${pl(S.me.interests.length, 'Interesse', 'Interessen', 'interest', 'interests')}</span><button class="btn" data-a="closeSheet">${L('Fertig', 'Done')}</button>`,
   });
   SH.home = () => ({ t: L('Heimatort', 'Home town'), b: Object.keys(C.places).sort().map(p => `<button class="radio ${S.me.home === p ? 'on' : ''}" data-a="setHome" data-v="${p}"><span>${p}</span><span class="o"></span></button>`).join('') });
-  SH.region = () => ({
-    t: L('Wo möchtest du etwas erleben?', 'Where would you like to go?'),
-    b: `<h3 class="sub3" style="margin-top:0">${L('Allgäu', 'Allgäu')}</h3>
-      <button class="radio ${!S.area ? 'on' : ''}" data-a="setArea" data-v=""><span><b>${L('Ganzes Allgäu', 'All of the Allgäu')}</b><br><span class="small muted">${offersN(visibleOffers().length)}</span></span><span class="o"></span></button>
-      ${(C.areas || []).map(a => { const n = visibleOffers().filter(o => a.places.includes(o.place)).length; return `<button class="radio ${S.area === a.id ? 'on' : ''}" data-a="setArea" data-v="${a.id}"><span><b>${esc(areaName(a))}</b>${a.start ? ` <span class="pill gold">${L('Startgebiet', 'Launch area')}</span>` : ` <span class="pill">${L('Vorschau · ab ', 'Preview · from ')}${en() ? 'summer 2027' : esc(a.soon)}</span>`}<br><span class="small muted">${esc(a.places.slice(0, 4).join(', '))}${a.places.length > 4 ? ' …' : ''} · ${offersN(n)}</span></span><span class="o"></span></button>`; }).join('')}
+  SH.region = () => {
+    const l = LOC(), pg = PGEO(), start = ['Füssen', 'Kempten'];
+    const towns = start.concat(Object.keys(pg).filter(p => !start.includes(p) && visibleOffers().some(o => o.place === p)).sort((x, y) => x.localeCompare(y, 'de')));
+    const cnt = r => visibleOffers().filter(o => !r || kmBetween(locCenter(), geoOf(o)) <= r).length;
+    return {
+      t: L('Wo möchtest du etwas erleben?', 'Where would you like to go?'),
+      b: `<button class="locgps ${l && l.geo ? 'on' : ''}" data-a="useGps">${ic('navigation')}<span><b>${L('Meinen Standort verwenden', 'Use my location')}</b><br><span class="small muted">${L('Dein Browser fragt einmal um Erlaubnis', 'Your browser asks for permission once')}</span></span></button>
+      ${l ? `<h3 class="sub3">${L('Umkreis', 'Radius')}</h3>
+      <div class="chips rchips">${RADII.map(r => `<button class="chip ${l.r === r ? 'on' : ''}" data-a="setRadius" data-v="${r}">${r} km <span class="cnt">${cnt(r)}</span></button>`).join('')}<button class="chip ${!l.r ? 'on' : ''}" data-a="setRadius" data-v="0">${L('Ganze Region', 'Whole region')}</button></div>
+      <p class="small muted" style="margin:10px 2px 0">${offersN(cnt(l.r))} ${l.r ? L(`im Umkreis von ${l.r} km`, `within ${l.r} km`) : L('im ganzen Allgäu, nach Entfernung', 'across the Allgäu, by distance')}</p>` : ''}
+      <h3 class="sub3">${L('Oder einen Ort wählen', 'Or pick a town')}</h3>
+      <div class="chips">${towns.map(p => `<button class="chip ${l && !l.geo && l.place === p ? 'on' : ''}" data-a="setLocPlace" data-v="${esc(p)}">${esc(p)}</button>`).join('')}</div>
+      <button class="radio ${!l ? 'on' : ''}" data-a="clearLoc" style="margin-top:16px"><span><b>${L('Ganzes Allgäu', 'All of the Allgäu')}</b><br><span class="small muted">${offersN(visibleOffers().length)}</span></span><span class="o"></span></button>
       <h3 class="sub3">${L('Weitere Regionen', 'More regions')}</h3>
       ${C.regions.filter(r => !r.active).map(r => { const nm = en() && EN.regionNames && EN.regionNames[r.name] || r.name, ct = en() && EN.regions ? EN.regions[r.name] || r.country : r.country; return `<button class="radio" data-a="regionSoon" data-v="${esc(nm)}"><span><b>${esc(nm)}</b><br><span class="small muted">${esc(ct)}</span></span><span class="pill">${L('Demnächst', 'Coming soon')}</span></button>`; }).join('')}
-      <div class="sp16"></div><div class="info">${ic('info')}<div>${L('Wir starten bewusst klein: zuerst in Füssen & Ostallgäu und in Kempten, damit dort jede Woche etwas los ist. Das Oberallgäu folgt, weitere Regionen danach.', 'We’re starting small on purpose: first in Füssen & East Allgäu and in Kempten, so there’s something on every week. The Oberallgäu follows, then more regions.')}</div></div>`,
-  });
+      <div class="sp16"></div><div class="info">${ic('lock')}<div>${L('Dein Standort bleibt auf diesem Gerät. Die Entfernung wird nur hier berechnet und nicht an uns übertragen. Ohne Freigabe funktioniert alles über die Ortswahl.', 'Your location stays on this device. Distances are calculated here only and never sent to us. Without permission, everything works via the town picker.')}</div></div>`,
+      f: `<button class="btn" style="flex:1" data-a="closeSheet">${l ? L(`${offersN(cnt(l.r))} anzeigen`, `Show ${offersN(cnt(l.r))}`) : L('Fertig', 'Done')}</button>`,
+    };
+  };
   SH.cancelBk = p => {
     const b = S.bookings.find(x => x.id === p.id), x = occByKey(b.occ), o = x.o;
     return {
@@ -1395,7 +1429,19 @@
   /* =========================================================
      INTRO (kurzes Hero-Bild beim Öffnen)
      ========================================================= */
-  let splashOn = !CONSOLE && !/[?&](nosplash|show)/.test(location.search), splashTimer = null;
+  // App-Sitzung (nur dieses Gerät): Intro einmal pro Tag; nach 30 Min. Pause wieder oben auf der Startseite.
+  const UIK = 'lm-ui', IDLE_MS = 30 * 60 * 1000, dayKey = () => new Date().toDateString();
+  const ui = (() => { try { return JSON.parse(localStorage.getItem(UIK)) || {}; } catch (e) { return {}; } })();
+  const uiSave = () => { try { localStorage.setItem(UIK, JSON.stringify(ui)); } catch (e) { /* egal */ } };
+  const touchSeen = () => { if (!CONSOLE) { ui.seen = Date.now(); uiSave(); } };
+  function freshStart() {
+    S.stacks = {}; S.sheet = null; S.q = null; S.cat = 'foryou'; S.mapSel = null;
+    if (S.mode === 'guest') S.tab.guest = 'explore';
+    heroIntro = true;
+  }
+  const idleTooLong = () => !CONSOLE && ui.seen && Date.now() - ui.seen > IDLE_MS;
+  let splashOn = !CONSOLE && !/[?&](nosplash|show)/.test(location.search) && ui.splashDay !== dayKey(), splashTimer = null;
+  if (splashOn) { ui.splashDay = dayKey(); uiSave(); }
   const splash = () => `<div class="splash" data-a="skipSplash" aria-hidden="true"><div class="sp-img"></div><div class="sp-shade"></div><div class="sp-glow"></div>
     <div class="sp-brand"><div class="sp-mark"><svg viewBox="0 6 64 54" aria-hidden="true"><ellipse class="sp-ring" cx="32" cy="47" rx="15" ry="3.2"/><path class="sp-arc" d="M9 53.5Q32 41 55 53.5Q32 46.2 9 53.5Z"/><g class="sp-pinwrap"><path class="sp-pin" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM22.2 30.5L28 23.5L30.6 26.4L34.6 21L41.8 30.5Z"/></g></svg></div><div class="sp-name">Local Moments</div><div class="sp-claim">${esc(claim())}</div></div></div>`;
   const SPLASH_MS = 3300; // Intro-Dauer bis zum Ausblenden
@@ -1427,6 +1473,7 @@
   // DOM-Abgleich statt komplettem Neuaufbau: unveränderte Elemente (v. a. Bilder) bleiben stehen,
   // damit nichts flackert, neu lädt oder Animationen neu startet.
   function morph(from, to) {
+    if (from.nodeType === 1 && to.nodeType === 1 && from.hasAttribute('data-keep') && to.hasAttribute('data-keep')) return; // läuft weiter (z. B. Foto-Wechsel der Startbühne)
     if (from.nodeType !== to.nodeType || from.nodeName !== to.nodeName) { from.replaceWith(to); return; }
     if (from.nodeType === 3 || from.nodeType === 8) { if (from.nodeValue !== to.nodeValue) from.nodeValue = to.nodeValue; return; }
     if (from.nodeType !== 1) return;
@@ -1641,6 +1688,19 @@
     },
     ackLegal: d => { const c = lcur(d.k); if (!c) return; S.ack[d.k] = c.v; S.acks.push({ k: d.k, v: c.v, at: Date.now(), as: S.mode === 'host' ? 'host' : 'guest' }); toast(L('Danke – bestätigt.', 'Thanks – confirmed.')); },
     setArea: d => { S.area = d.v || ''; S.sheet = null; S.cat = 'foryou'; },
+    setLocPlace: d => { S.loc = { place: d.v, r: (S.loc && S.loc.r !== undefined) ? S.loc.r : 10 }; S.area = ''; S.cat = 'foryou'; homeTop(); },
+    setRadius: d => { if (S.loc) S.loc.r = +d.v; homeTop(); },
+    clearLoc: () => { S.loc = null; S.area = ''; S.sheet = null; homeTop(); },
+    useGps: () => {
+      if (!navigator.geolocation) { toast(L('Standort ist hier nicht verfügbar – wähle einfach einen Ort.', 'Location isn’t available here – just pick a town.')); return; }
+      toast(L('Standort wird ermittelt …', 'Finding your location …')); render();
+      return new Promise(res => navigator.geolocation.getCurrentPosition(pos => {
+        const g = [+pos.coords.latitude.toFixed(2), +pos.coords.longitude.toFixed(2)];
+        if (g[0] < 47.2 || g[0] > 48.15 || g[1] < 9.75 || g[1] > 11.15) toast(L('Du bist gerade außerhalb des Allgäus. Wähle einen Ort, um dich umzusehen.', 'You’re outside the Allgäu right now. Pick a town to look around.'));
+        else { S.loc = { geo: g, r: (S.loc && S.loc.r !== undefined) ? S.loc.r : 10 }; S.area = ''; S.cat = 'foryou'; homeTop(); toast(L('Standort übernommen', 'Location set')); }
+        render(); res();
+      }, () => { toast(L('Standort nicht freigegeben – kein Problem, wähle einfach einen Ort.', 'Location not shared – no problem, just pick a town.')); render(); res(); }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 }));
+    },
     regionSoon: d => { S.sheet = null; toast(L(`${d.v}: in Vorbereitung.`, `${d.v}: coming soon.`)); },
     /* Gastgeber werden */
     startBecome: d => {
@@ -1861,7 +1921,17 @@
 
   window.__lm = { get S() { return S; }, render, MAPS };
   try { if ('serviceWorker' in navigator && location.protocol === 'https:' && window.top === window.self) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* ohne Offline-Modus */ }
+  if (!CONSOLE) {
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) { saveScroll(); save(); touchSeen(); return; }
+      if (idleTooLong()) { freshStart(); navAnim = null; render(); const v = document.getElementById('view'); if (v) v.scrollTop = 0; }
+      touchSeen();
+    });
+    window.addEventListener('pagehide', () => { saveScroll(); save(); touchSeen(); });
+  }
   const start = () => {
+    if (idleTooLong()) freshStart();
+    touchSeen();
     const sh = !CONSOLE && new URLSearchParams(location.search).get('show');
     if (sh && LEGAL()[sh]) { S.mode = 'guest'; S.sheet = null; stk().push({ v: 'legal', p: { k: sh } }); }
     render(); if (splashOn) splashTimer = setTimeout(endSplash, SPLASH_MS); };
