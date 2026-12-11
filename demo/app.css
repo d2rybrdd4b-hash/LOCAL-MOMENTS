@@ -953,3 +953,24 @@ em{font-style:normal}
 .startlink{display:flex;justify-content:flex-start;text-align:left;width:calc(100% - 40px);line-height:1.3}
 .startlink svg.i{flex:none;width:22px;height:22px;padding:4px;box-sizing:border-box;stroke-width:2.4}
 .tchip{padding:8px 13px}
+
+/* ---------- Partner-Laufleiste ---------- */
+.pstrip{margin:34px 0 0;padding:16px 0 12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:#f6f2ea;text-align:center}
+.pst-head{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--ink3);margin-bottom:12px}
+.pst-head em{font-style:normal;letter-spacing:.2px;text-transform:none;font-size:11px;opacity:.8}
+.pst-run{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.pst-track{display:flex;width:max-content;animation:pstrun 46s linear infinite}
+.pst-dup{display:flex}
+.pst-run:hover .pst-track{animation-play-state:paused}
+@keyframes pstrun{to{transform:translateX(-50%)}}
+.plg{display:inline-flex;align-items:center;gap:9px;margin:0 22px;color:#5e5a50;opacity:.82;white-space:nowrap}
+.plg-m{position:relative;width:34px;height:34px;flex:none}
+.plg-m svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.4}
+.plg-m svg.i{inset:9px;width:16px;height:16px;stroke-width:1.6}
+.plg-t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.1;text-align:left}
+.plg-t b{font-family:var(--serif);font-weight:600;font-size:14px;letter-spacing:.2px}
+.plg-t span{font-size:10px;letter-spacing:1.1px;text-transform:uppercase;margin-top:2px;opacity:.8}
+.pst-cta{display:inline-flex;align-items:center;gap:5px;margin-top:12px;font-size:12.5px;font-weight:600;color:var(--brand)}
+.pst-cta svg.i{width:14px;height:14px}
+@media (prefers-reduced-motion:reduce){.pst-track{animation:none}.pst-run{overflow-x:auto}}
+@media (min-width:900px){html:not(.phone) .pstrip{margin-inline:20px;border:1px solid var(--line);border-radius:14px}}

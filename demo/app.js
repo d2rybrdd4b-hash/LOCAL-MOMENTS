@@ -498,7 +498,7 @@
     if (week.length >= 3) h += shelf(L(`Diese Woche ${IN}`, `This week ${IN}`), L('Noch Plätze frei – spontan dabei sein', 'Spots still available – join spontaneously'), week.sort(byDate).slice(0, 10), 'week');
     else h += shelf(L(`Als Nächstes ${IN}`, `Coming up ${IN}`), L('Die nächsten freien Termine', 'The next available dates'), paid.sort((a, b) => nextOcc(a).d - nextOcc(b).d).slice(0, 10));
     // 2) Kostenlose Treffen  3) Nach Thema
-    h += meetBlock(all) + themeTiles(all) + hostBand() + footLinks();
+    h += meetBlock(all) + themeTiles(all) + hostBand() + partnerBlock() + footLinks();
     return h;
   }
   function themeTiles(all) {
@@ -525,16 +525,31 @@
       <ul>${pts.map(t => `<li>${ic('check')}<span>${t}</span></li>`).join('')}</ul>${btn}</div>
       <div class="hb-art" aria-hidden="true">${ic('store')}</div></section>`;
   }
+  /* Partner-Leiste ganz unten: schmale Laufleiste mit Platzhalter-Logos (frei erfunden) + kleiner Link „Partner werden“ */
+  const PH_PARTNERS = [
+    ['Bergkäserei Alpenblick', L('Käserei', 'Dairy'), 'mountain', 'circle'],
+    ['Brauerei Hopfengold', L('Brauerei', 'Brewery'), 'beer', 'shield'],
+    ['Hotel Seeblick', L('Hotel', 'Hotel'), 'house', 'square'],
+    ['Hofladen Wiesengrün', L('Hofladen', 'Farm shop'), 'leaf', 'ring'],
+    ['Bergsport Gipfelglück', L('Bergschule', 'Mountain school'), 'route', 'hex'],
+    ['Rösterei Bohnenwerk', L('Kaffeerösterei', 'Coffee roaster'), 'coffee', 'circle'],
+    ['Edelbrennerei Enzian', L('Brennerei', 'Distillery'), 'wine', 'shield'],
+    ['Werkstatt Ast & Span', L('Holzhandwerk', 'Woodcraft'), 'hammer', 'square'],
+    ['Gasthof zur Linde', L('Gasthof', 'Inn'), 'utensils', 'ring'],
+    ['Sennalpe am Sonnenhang', L('Alpe', 'Alpine farm'), 'sun', 'hex'],
+  ];
+  const PH_SHAPE = { circle: '<circle cx="20" cy="20" r="18"/>', ring: '<circle cx="20" cy="20" r="18"/><circle cx="20" cy="20" r="14.5"/>', square: '<rect x="2.5" y="2.5" width="35" height="35" rx="9"/>', shield: '<path d="M20 2.5 36 8v11c0 9.5-7 16-16 18.5C11 35 4 28.5 4 19V8z"/>', hex: '<path d="M20 2 36 11v18l-16 9-16-9V11z"/>' };
+  const phLogo = ([name, kind, icon, shape]) => `<span class="plg"><span class="plg-m"><svg viewBox="0 0 40 40" aria-hidden="true">${PH_SHAPE[shape]}</svg>${ic(icon)}</span><span class="plg-t"><b>${esc(name)}</b><span>${esc(kind)}</span></span></span>`;
   function partnerBlock() {
-    const ps = (C.partners || []).filter(p => !(p.fill && S.hideFill));
-    return `<section class="partners"><span class="eyebrow">${L('Möglich gemacht von', 'Made possible by')}</span>
-      ${ps.length ? `<div class="plogos">${ps.map(p => `<div class="plogo ${p.tier === 'main' ? 'main' : ''}"><span class="pmono">${esc(p.mono)}</span><b>${esc(p.name)}</b><span>${esc(L(p.kind, p.kindEn || p.kind))}</span></div>`).join('')}</div>
-      ${ps.some(p => p.fill) ? `<p class="tiny muted pnote">${L('Beispielpartner der Demo – frei erfunden.', 'Sample partners in this demo – fictional.')}</p>` : ''}` : ''}
-      <p class="pintro">${L('Local Moments wird von regionalen Partnern getragen – ohne Werbebanner und ohne Datenhandel. Treffen bleiben so für alle kostenlos.', 'Local Moments is supported by regional partners – no ad banners, no selling of data. That keeps meetups free for everyone.')}</p>
-      <button class="btn out sm" data-a="go" data-v="partner">${ic('hand-heart')} ${L('Partner werden', 'Become a partner')}</button></section>`;
+    const real = (C.partners || []).filter(p => !p.fill);
+    const items = real.length ? real.map(p => phLogo([p.name, L(p.kind, p.kindEn || p.kind), 'store', 'circle'])) : S.hideFill ? [] : PH_PARTNERS.map(phLogo);
+    return `<section class="pstrip" aria-label="${L('Partner und Unterstützer', 'Partners and supporters')}">
+      ${items.length ? `<div class="pst-head"><span>${L('Partner & Unterstützer', 'Partners & supporters')}</span>${real.length ? '' : `<em>${L('Platzhalter – Beispiel-Logos', 'Placeholders – sample logos')}</em>`}</div>
+      <div class="pst-run"><div class="pst-track">${items.join('')}<span class="pst-dup" aria-hidden="true">${items.join('')}</span></div></div>` : ''}
+      <button class="pst-cta" data-a="go" data-v="partner">${L('Partner werden', 'Become a partner')} ${ic('arrow-right')}</button></section>`;
   }
   function footLinks() {
-    return `<footer class="footlinks">${logo()}<div>${[['about', L('Über uns', 'About')], ['partner', L('Partner werden', 'Partners')], ['legal|impressum', L('Impressum', 'Imprint')], ['legal|datenschutz', L('Datenschutz', 'Privacy')]].map(([v, l]) => { const [vv, k] = v.split('|'); return `<button data-a="go" data-v="${vv}"${k ? ` data-k="${k}"` : ''}>${l}</button>`; }).join('')}<button data-a="install">${L('App installieren', 'Install app')}</button></div><p class="tiny muted">© 2026 Local Moments · ${L('Beta', 'Beta')}</p></footer>`;
+    return `<footer class="footlinks">${logo()}<div>${[['about', L('Über uns', 'About')], ['legal|impressum', L('Impressum', 'Imprint')], ['legal|datenschutz', L('Datenschutz', 'Privacy')]].map(([v, l]) => { const [vv, k] = v.split('|'); return `<button data-a="go" data-v="${vv}"${k ? ` data-k="${k}"` : ''}>${l}</button>`; }).join('')}<button data-a="install">${L('App installieren', 'Install app')}</button></div><p class="tiny muted">© 2026 Local Moments · ${L('Beta', 'Beta')}</p></footer>`;
   }
 
   V.map = () => {
