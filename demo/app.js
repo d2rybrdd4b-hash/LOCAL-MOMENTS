@@ -381,7 +381,7 @@
   const MARK = '<svg class="mark" viewBox="5 9 54 46" aria-hidden="true"><path class="m-pin" fill="currentColor" fill-rule="evenodd" d="M32 47.5C25.2 39.4 19 33 19 24.2a13 13 0 0 1 26 0C45 33 38.8 39.4 32 47.5ZM22.2 30.5L28 23.5L30.6 26.4L34.6 21L41.8 30.5Z"/><path class="m-arc" fill="#c6a46a" d="M9 53.5Q32 41 55 53.5Q32 46.2 9 53.5Z"/></svg>';
   const logo = cls => `<span class="logo ${cls || ''}">${MARK}<b>Local Moments</b><em>Beta</em></span>`;
   const claim = () => (en() && EN.claim) || C.brand.claim;
-  const greeting = () => { const h = new Date().getHours(); return h < 11 ? L('Guten Morgen', 'Good morning') : h < 18 ? L('Hallo', 'Hello') : L('Guten Abend', 'Good evening'); };
+  const greeting = () => { const h = new Date().getHours(); return h >= 5 && h < 11 ? L('Guten Morgen', 'Good morning') : h >= 11 && h < 18 ? L('Guten Tag', 'Good afternoon') : L('Guten Abend', 'Good evening'); };
   const topbar = (title, right, line) => `<div class="topbar ${line ? 'line' : ''}"><button class="iconbtn" data-a="back" aria-label="${L('Zurück', 'Back')}">${ic('chevron-left')}</button><div class="t">${esc(title || '')}</div>${right || '<span class="spacer"></span>'}</div>`;
   const empty = (icon, t, p, btn) => `<div class="empty">${icon[0] === '@' ? `<img class="eimg" src="img/li/${({ chat: 'community', heart: 'bookmark', host: 'gastgeber', ticket: 'events' })[icon.slice(1)] || icon.slice(1)}.png" alt="">` : `<div class="ei">${ic(icon)}</div>`}<h2>${t}</h2><p>${p}</p>${btn || ''}</div>`;
   const avatar = (h, cls) => `<div class="avatar ${cls || ''} ${h.id === 'me' ? 'c2' : h.status === 'community' ? 'c1' : ''}">${h.photo && src(h.photo) ? `<img src="${src(h.photo)}" alt="">` : initial(h.first || h.name)}${h.status === 'approved' ? `<span class="chk">${ic('check')}</span>` : ''}</div>`;
@@ -430,18 +430,16 @@
   function homeHero(region, pill) {
     const list = HERO(), cyc = list.length * HERO_STEP, el = ((Date.now() - HERO_T0) / 1000) % cyc;
     const dl = i => `animation-delay:${(i * HERO_STEP - el - 1).toFixed(2)}s;animation-duration:${cyc}s`;
-    const n = guestOffers().filter(o => nextOcc(o)).length;
     const intro = heroIntro && !splashOn ? 'intro' : ''; heroIntro = false;
     return `<section class="homehero ${intro}">
       <div class="hh-bg" aria-hidden="true">${list.map((x, i) => `<div class="hh-img" style="background-image:url(${x[0]});${dl(i)}"></div>`).join('')}</div>
       <div class="hh-shade" aria-hidden="true"></div>
       <div class="hh-top">${logo('light')}${region}</div>
       <div class="hh-body">
-        <h1>${S.me.name ? `${greeting()}, ${esc(S.me.name)}.` : L('Erlebnisse im Allgäu –<br>mit Menschen von hier.', 'Experiences in the Allgäu –<br>with people from here.')}</h1>
-        <p>${L('Käse machen, Holz drechseln, auf den Gipfel gehen: in kleinen Gruppen, bei Gastgeber*innen aus der Region.', 'Make cheese, turn wood, climb a summit: in small groups, with hosts from the region.')}</p>
+        <h1>${greeting()}${S.me.name ? ', ' + esc(S.me.name) : ''}</h1>
         <div class="hh-search">${pill}</div>
-        <p class="hh-facts"><button data-a="cat" data-id="week">${L(`${n} Erlebnisse buchbar`, `${n} experiences to book`)}</button><span>${L('Bezahlung vor Ort', 'Pay on site')}</span></p>
-      </div></section>`;
+      </div>
+      <button class="hh-down" data-a="heroDown">${L('Entdecken', 'Explore')}${ic('chevron-down')}</button></section>`;
   }
 
   V.explore = () => {
@@ -1554,6 +1552,7 @@
       Object.assign(S.me, { name: e.name.trim(), email: (e.email || '').trim(), phone: (e.phone || '').trim() });
       S.pe = null; back(); toast(L('Profil gespeichert', 'Profile saved'));
     },
+    heroDown: () => { const v = document.getElementById('view'), t = $app.querySelector('.searchwrap.onhome'); if (v && t) v.scrollTo({ top: t.offsetTop, behavior: 'smooth' }); return Promise.resolve(); },
     skipSplash: () => { endSplash(); return Promise.resolve(); },
     resetDo: () => { splashOn = true; clearTimeout(splashTimer); splashTimer = setTimeout(endSplash, SPLASH_MS); const lang = S.lang; try { localStorage.removeItem(KEY); } catch (e) { /* egal */ } S = fresh(); S.lang = lang; try { if (idb) idb.transaction('photos', 'readwrite').objectStore('photos').clear(); } catch (e) { /* egal */ } },
     mode: d => {

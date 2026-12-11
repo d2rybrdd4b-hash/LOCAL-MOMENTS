@@ -905,3 +905,21 @@ em{font-style:normal}
 @media (min-width:900px){html:not(.phone) .homehero h1{font-size:50px;letter-spacing:-.8px}}
 .plist .ph2{font-family:var(--serif);font-weight:500;font-size:22px;letter-spacing:-.2px}
 .notes h2,.shelf .head h3,.mb-head h3,.hostband h3,.sectitle h3{font-weight:500}
+
+/* Startbühne, reduziert: Bilder sprechen lassen – nur Begrüßung, Suche, Hinweis „Entdecken“ */
+.homehero{min-height:calc(100svh - var(--tab) - var(--rb) - 28px);max-height:820px}
+.hh-shade{background:linear-gradient(180deg,rgba(10,22,18,.45) 0,rgba(10,22,18,0) 22%,rgba(10,22,18,0) 52%,rgba(10,22,18,.62) 82%,rgba(10,22,18,.72))}
+.hh-body{padding:0 20px 76px}
+.homehero h1{font-size:34px;line-height:1.1;margin:0 0 18px;letter-spacing:-.3px}
+.hh-down{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;display:flex;flex-direction:column;align-items:center;gap:2px;color:rgba(255,255,255,.88);font-size:12.5px;font-weight:500;letter-spacing:.3px;padding:6px 14px}
+.hh-down svg.i{width:18px;height:18px;animation:hhbob 2.4s ease-in-out infinite}
+@keyframes hhbob{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+.homehero.intro h1{animation:hhup .9s .1s cubic-bezier(.2,.8,.2,1) both}
+.homehero.intro .hh-search{animation:hhup .9s .25s cubic-bezier(.2,.8,.2,1) both}
+.homehero.intro .hh-down{animation:fade 1s .8s both}
+@media (prefers-reduced-motion:reduce){.hh-down svg.i{animation:none}}
+@media (min-width:900px){
+  html:not(.phone) .homehero{min-height:560px;max-height:none}
+  html:not(.phone) .hh-body{padding:0 40px 84px;max-width:720px}
+  html:not(.phone) .homehero h1{font-size:52px}
+}
