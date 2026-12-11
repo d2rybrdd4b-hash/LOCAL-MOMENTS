@@ -242,10 +242,21 @@
     { id: 'kultur', l: L('Kultur', 'Culture'), p: 'musik' }, { id: 'yoga', l: L('Yoga', 'Yoga'), p: 'yoga' }, { id: 'familie', l: L('Familie', 'Family'), p: 'familie' },
     { id: 'free', l: L('Treffen', 'Meetups'), p: 'community' },
   ];
+  /* Startseite: wenige, verständliche Themen statt vieler Kategorie-Symbole (Feinfilter in der Suche) */
+  const THEMES = () => [
+    { id: 'foryou', l: L('Alle', 'All') },
+    { id: 't-genuss', l: L('Genuss', 'Food & drink'), tags: ['genuss', 'kochen', 'huette'], img: 'img/kaeserei.jpg' },
+    { id: 't-draussen', l: L('Draußen', 'Outdoors'), tags: ['wandern', 'natur', 'rad'], img: 'img/bergtour-gruppe.jpg' },
+    { id: 't-handwerk', l: L('Handwerk', 'Crafts'), tags: ['kreativ'], img: 'img/toepfern-2.jpg' },
+    { id: 't-kultur', l: L('Kultur & Yoga', 'Culture & yoga'), tags: ['kultur', 'yoga'], img: 'img/gitarre.jpg' },
+    { id: 'free', l: L('Treffen', 'Meetups') },
+  ];
+  const theme = id => THEMES().find(t => t.id === id);
   const interest = id => C.interests.find(i => i.id === id);
   const intLabel = i => (en() && EN.interests && EN.interests[i.id]) || i.label;
   function tagMatch(o, t) {
     if (t === 'free') return o.price === 0;
+    if (t && t.startsWith('t-')) { const th = theme(t); return !!th && th.tags.some(x => o.tags.includes(x)); }
     if (t === 'week') return occs(o).some(x => !x.cancelled && days(x.d) <= 7);
     if (t === 'gemeinschaft') return o.type === 'meet' || o.tags.includes(t);
     return o.tags.includes(t);
@@ -451,11 +462,11 @@
       <span class="filt" ${q ? `data-a="clearQ" aria-label="${L('Suche löschen', 'Clear search')}"` : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>`;
     let h = home ? homeHero(region, pill) : `<div class="tophead">${logo()}${region}</div>`;
     h += `<div class="searchwrap ${home ? 'onhome' : ''}">${home ? '' : pill}
-      ${q ? '<div style="height:12px"></div>' : `<div class="cats">${CATS().map(c => `<button class="cat ${S.cat === c.id ? 'on' : ''}" data-a="cat" data-id="${c.id}"><img src="img/li/${c.p}.png" alt="">${c.l}</button>`).join('')}</div>`}</div>`;
+      ${q ? '<div style="height:12px"></div>' : `<div class="tchips" role="tablist">${THEMES().map(c => `<button class="tchip ${S.cat === c.id ? 'on' : ''}" role="tab" aria-selected="${S.cat === c.id}" data-a="cat" data-id="${c.id}">${c.l}</button>`).join('')}</div>`}</div>`;
     if (!q && S.cat === 'foryou') h += forYou();
     else {
       const list = results();
-      const label = q ? L('Ergebnisse', 'Results') : CATS().find(c => c.id === S.cat).l;
+      const label = q ? L('Ergebnisse', 'Results') : (theme(S.cat) || CATS().find(c => c.id === S.cat) || { l: '' }).l;
       h += `<div class="pad" style="padding-top:18px"><div class="muted small">${offersN(list.length)} · ${esc(label)}</div></div>`;
       h += list.length ? `<div class="list">${list.map(o => card(o)).join('')}</div>`
         : empty('@search', L('Nichts gefunden', 'Nothing found'), L('Probiere einen anderen Zeitraum oder Ort.', 'Try a different date or place.'), `<button class="btn out" data-a="clearQ">${L('Suche zurücksetzen', 'Reset search')}</button>`);
@@ -477,37 +488,30 @@
       const x = occByKey(nb.occ), st = bStatus(nb);
       h += `<button class="nextbk" data-a="trip" data-id="${nb.id}">${thumb(x.o)}<div class="grow"><div class="k">${L('Deine nächste Buchung', 'Your next booking')}</div><div class="t">${esc(T(x.o, 'title'))}</div><div class="muted small">${when(x)} · ${persons(nb.persons)}</div></div><span class="pill ${st.c}">${st.l}</span></button>`;
     }
-    const feat = (C.featured || []).map(f => Object.assign({}, f, { o: offer(f.id) })).filter(f => f.o && visible(f.o) && f.o.imgs.length);
-    if (feat.length) h += `<div class="pad sectitle"><h3>${L('Momente der Woche', 'Moments of the week')}</h3><p>${L('Von Gastgeber*innen aus der Region – handverlesen', 'From local hosts – hand-picked')}</p></div><div class="heroscroll">${feat.map(f => { const n = nextOcc(f.o); return `<div class="herocard" data-a="open" data-id="${f.o.id}" role="button"><img src="${src(f.o.imgs[0])}" alt="">
-      <div class="hc"><span class="kick"><i></i>${esc(en() && EN.featured ? EN.featured[f.id] || f.kick : f.kick)}</span><h2>${esc(T(f.o, 'title'))}</h2><p>${esc(f.o.place)}${n ? ' · ' + when(n) : ''}</p><span class="hprice">${f.o.price ? L('ab ', 'from ') + eur(f.o.price) + L(' p. P.', ' pp') : L('Kostenlos', 'Free')} ${ic('arrow-right')}</span></div></div>`; }).join('')}</div>`;
-    const ints = S.me.interests;
-    if (!ints.length) h += `<button class="promo" data-a="sheet" data-k="interests"><img src="img/kraeuter-wiese.jpg" alt=""><div class="grow"><b>${L('Was interessiert dich?', 'What are you into?')}</b><div class="muted small">${L('Wähle deine Interessen – wir zeigen dir Passendes zuerst.', 'Pick your interests – we’ll show you matching experiences first.')}</div></div>${ic('chevron-right')}</button>`;
-    const used = new Set();
-    ints.forEach(id => {
-      const it = interest(id); if (!it) return;
-      const list = all.filter(o => tagMatch(o, id) && nextOcc(o));
-      if (!list.length) return;
-      list.forEach(o => used.add(o.id));
-      h += shelf(L(`Weil du „${intLabel(it)}“ magst`, `Because you like “${intLabel(it)}”`), null, list);
-    });
-    const week = all.filter(o => occs(o).some(x => !x.cancelled && x.free > 0 && days(x.d) <= 7));
+    // 1) Diese Woche – eine Reihe; Interessen und Empfehlungen bestimmen nur die Reihenfolge
+    const ints = S.me.interests, feat = (C.featured || []).map(f => f.id);
+    const rank = o => (ints.some(i => tagMatch(o, i)) ? 0 : 2) + (feat.includes(o.id) ? 0 : 1);
+    const byDate = (a, b) => rank(a) - rank(b) || nextOcc(a).d - nextOcc(b).d;
     const IN = AREA() ? 'in ' + areaName(AREA()) : RG().in;
-    h += shelf(L(`Diese Woche ${IN}`, `This week ${IN}`), L('Spontan dabei sein – noch Plätze frei', 'Join spontaneously – spots still available'), week, 'week');
-    if (!AREA()) (C.areas || []).filter(a => a.start).forEach(a => {
-      const list = all.filter(o => a.places.includes(o.place) && o.price > 0 && !o.season && nextOcc(o));
-      h += shelf(L(`In ${areaName(a)}`, `In ${areaName(a)}`), L('Startgebiet – jetzt buchbar', 'Launch area – bookable now'), list, null, a.id);
-    });
-    h += shelf(L('Schon an den Sommer denken', 'Plan ahead for summer'), L('Jetzt reservieren für Mai bis Juli – das Oberallgäu kommt im Sommer 2027 dazu', 'Reserve now for May to July – the Oberallgäu joins in summer 2027'), all.filter(o => (o.season || soonOf(o)) && o.price > 0));
-    const rest = all.filter(o => !used.has(o.id) && !o.season && !soonOf(o) && o.price > 0);
-    if (ints.length && rest.length) h += shelf(L('Auch beliebt in der Region', 'Also popular nearby'), null, rest);
-    h += meetBlock(all) + hostBand() + partnerBlock() + footLinks();
+    const paid = all.filter(o => o.price > 0 && nextOcc(o));
+    let week = paid.filter(o => occs(o).some(x => !x.cancelled && x.free > 0 && days(x.d) <= 7));
+    if (week.length >= 3) h += shelf(L(`Diese Woche ${IN}`, `This week ${IN}`), L('Noch Plätze frei – spontan dabei sein', 'Spots still available – join spontaneously'), week.sort(byDate).slice(0, 10), 'week');
+    else h += shelf(L(`Als Nächstes ${IN}`, `Coming up ${IN}`), L('Die nächsten freien Termine', 'The next available dates'), paid.sort((a, b) => nextOcc(a).d - nextOcc(b).d).slice(0, 10));
+    // 2) Kostenlose Treffen  3) Nach Thema
+    h += meetBlock(all) + themeTiles(all) + hostBand() + footLinks();
     return h;
   }
+  function themeTiles(all) {
+    const list = THEMES().filter(t => t.tags).map(t => Object.assign({ n: all.filter(o => tagMatch(o, t.id) && nextOcc(o)).length }, t)).filter(t => t.n);
+    if (!list.length) return '';
+    return `<section class="shelf"><div class="head"><div><h3>${L('Nach Thema entdecken', 'Explore by theme')}</h3></div></div>
+      <div class="ttiles">${list.map(t => `<button class="ttile" data-a="cat" data-id="${t.id}"><img src="${t.img}" alt="" loading="lazy" decoding="async"><span class="tt"><b>${t.l}</b><span>${offersN(t.n)}</span></span></button>`).join('')}</div></section>`;
+  }
   function meetBlock(all) {
-    const list = all.filter(o => o.price === 0 && nextOcc(o));
-    return `<section class="meetblock"><div class="mb-head"><span class="eyebrow">${L('Community', 'Community')}</span><h3>${L('Treffen in deiner Nähe', 'Meetups near you')}</h3><p>${L('Kostenlos, offen für alle – einfach dazukommen und Leute kennenlernen.', 'Free and open to everyone – just come along and meet people.')}</p></div>
+    const list = all.filter(o => o.price === 0 && nextOcc(o)).sort((a, b) => nextOcc(a).d - nextOcc(b).d);
+    return `<section class="shelf meetshelf"><div class="head"><div><h3>${L('Kostenlose Treffen', 'Free meetups')}</h3><p>${L('Offen für alle – einfach dazukommen', 'Open to everyone – just come along')}</p></div>${list.length ? `<button data-a="cat" data-id="free">${L('Alle', 'See all')}</button>` : ''}</div>
       ${list.length ? `<div class="hscroll">${list.map(o => card(o)).join('')}</div>` : ''}
-      <button class="startmeet" data-a="startBecome" data-t="privat"><span class="sm-ic">${ic('plus')}</span><span class="grow"><b>${L('Starte dein eigenes Treffen', 'Start your own meetup')}</b><span>${L('Spaziergang, Spieleabend, Musikrunde – ohne Gewerbe, kostenlos, auf Wunsch mit Hutkasse.', 'Walk, game night, music session – no business needed, free, optionally with a tip jar.')}</span></span>${ic('chevron-right')}</button></section>`;
+      <button class="startlink" data-a="startBecome" data-t="privat">${ic('plus')}${L('Eigenes Treffen starten – kostenlos, ohne Gewerbe', 'Start your own meetup – free, no business needed')}</button></section>`;
   }
   function hostBand() {
     const hs = meHost().status;
@@ -657,7 +661,7 @@
       <div class="facts">
         <div class="fact">${ic('calendar-check')}<div><b>${L('Deine Buchung ist gespeichert', 'Your booking is saved')}</b><span>${L('Du findest sie jederzeit unter „Buchungen“.', 'You’ll always find it under “Bookings”.')}</span></div></div>
         ${o.price ? `<div class="fact">${ic('wallet')}<div><b>${L('Bezahlung vor Ort', 'Pay on site')}: ${eur(b.total)}</b><span>${PAYTEXT()}</span></div></div>` : ''}
-        <div class="fact">${ic('message-square')}<div><b>${L('Fragen?', 'Questions?')}</b><span>${L(`Schreib ${esc(host(o.host).first)} direkt unter „Nachrichten“.`, `Message ${esc(host(o.host).first)} directly under “Messages”.`)}</span></div></div>
+        <div class="fact">${ic('message-square')}<div><b>${L('Fragen?', 'Questions?')}</b><span>${L(`Schreib ${esc(host(o.host).first)} direkt unter „Buchungen › Nachrichten“.`, `Message ${esc(host(o.host).first)} directly under “Bookings › Messages”.`)}</span></div></div>
         <div class="fact">${ic('map-pin')}<div><b>${esc(T(o, 'mp'))}</b><span>${esc(o.addr)}</span></div></div>
       </div><div class="sp24"></div>
       <button class="btn block" data-a="trip" data-id="${b.id}" data-fresh="1">${L('Buchung ansehen', 'View booking')}</button><div class="sp8"></div>
@@ -674,7 +678,9 @@
   V.trips = () => {
     const up = upcoming(), other = S.bookings.filter(b => !up.includes(b)).sort((a, b) => b.at - a.at);
     const list = S.tripSeg === 'up' ? up : other;
+    const un = S.threads.filter(unreadG).length;
     const h = `<div class="pagehead"><h1 class="h1">${L('Buchungen', 'Bookings')}</h1></div>
+      <button class="msgrow" data-a="go" data-v="inbox">${ic('message-square')}<span class="grow"><b>${L('Nachrichten', 'Messages')}</b><span>${un ? L(`${un} ungelesen`, `${un} unread`) : L('Mit Gastgeber*innen und dem Team', 'With hosts and the team')}</span></span>${un ? `<span class="dot">${un}</span>` : ''}${ic('chevron-right')}</button>
       <div class="seg"><button class="${S.tripSeg === 'up' ? 'on' : ''}" data-a="tripSeg" data-s="up">${L('Bevorstehend', 'Upcoming')}${up.length ? ` (${up.length})` : ''}</button><button class="${S.tripSeg === 'past' ? 'on' : ''}" data-a="tripSeg" data-s="past">${L('Vergangen & storniert', 'Past & cancelled')}</button></div>`;
     if (!list.length) return h + (S.tripSeg === 'up' ? empty('@ticket', L('Noch nichts geplant', 'Nothing planned yet'), L('Wenn du ein Erlebnis reservierst oder dich zu einem Treffen anmeldest, siehst du es sofort hier.', 'When you reserve an experience or join a meetup, it shows up here right away.'), `<button class="btn" data-a="home">${L('Jetzt entdecken', 'Explore now')}</button>`) : empty('calendar', L('Keine Einträge', 'Nothing here'), L('Hier erscheinen vergangene und stornierte Buchungen.', 'Past and cancelled bookings appear here.')));
     return h + `<div class="pad">${list.map(b => {
@@ -726,7 +732,7 @@
   }
   V.inbox = () => {
     const list = guestThreads();
-    return `<div class="pagehead"><h1 class="h1">${L('Nachrichten', 'Messages')}</h1></div>` + (list.length ? threadList(list, 'guest')
+    return (stk().length > 1 ? topbar(L('Nachrichten', 'Messages'), '', true) : `<div class="pagehead"><h1 class="h1">${L('Nachrichten', 'Messages')}</h1></div>`) + (list.length ? threadList(list, 'guest')
       : empty('@chat', L('Noch keine Nachrichten', 'No messages yet'), L('Nach einer Buchung kannst du hier direkt mit der Gastgeberin oder dem Gastgeber schreiben.', 'After booking you can message your host directly here.')));
   };
   V.thread = p => {
@@ -747,7 +753,7 @@
     const m = S.me, hs = meHost().status;
     const hostPromo = hs === 'approved'
       ? `<button class="promo" data-a="mode" data-m="host" data-as="me"><div class="avatar c2">${initial(m.name)}</div><div class="grow"><b>${L('Dein Gastgeber-Bereich', 'Your host area')}</b><div class="muted small">${L('Angebote, Termine und Gäste verwalten', 'Manage experiences, dates and guests')}</div></div>${ic('chevron-right')}</button>`
-      : hs === 'submitted' ? `<button class="promo" data-a="go" data-v="hostStatus"><img src="img/drechseln.jpg" alt=""><div class="grow"><b>${L('Bewerbung in Prüfung', 'Application in review')}</b><div class="muted small">${L('Wir melden uns unter „Nachrichten“.', 'We’ll get back to you under “Messages”.')}</div></div>${ic('chevron-right')}</button>`
+      : hs === 'submitted' ? `<button class="promo" data-a="go" data-v="hostStatus"><img src="img/drechseln.jpg" alt=""><div class="grow"><b>${L('Bewerbung in Prüfung', 'Application in review')}</b><div class="muted small">${L('Wir melden uns unter „Buchungen › Nachrichten“.', 'We’ll get back to you under “Bookings › Messages”.')}</div></div>${ic('chevron-right')}</button>`
         : `<button class="promo" data-a="startBecome"><img src="img/drechseln.jpg" alt=""><div class="grow"><b>${hs === 'rejected' ? L('Bewerbung erneut einreichen', 'Reapply as a host') : L('Werde Gastgeber*in', 'Become a host')}</b><div class="muted small">${L('Teile dein Können – vom Töpferkurs bis zur Bergtour.', 'Share your skills – from pottery to mountain tours.')}</div></div>${ic('chevron-right')}</button>`;
     const ints = m.interests.map(i => interest(i)).filter(Boolean).map(intLabel);
     return `<div class="pagehead"><h1 class="h1">${L('Profil', 'Profile')}</h1></div>
@@ -906,7 +912,7 @@
       <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.rules" ${b.rules ? 'checked' : ''}><span>${L('Ich akzeptiere die', 'I accept the')} <button class="u" data-a="go" data-v="legal" data-k="gastgeber">${L('Gastgeber-Vereinbarung', 'host agreement')}</button> ${L('und die', 'and the')} <button class="u" data-a="go" data-v="legal" data-k="richtlinien">${L('Community-Richtlinien', 'community guidelines')}</button>.</span></label>
       <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.true" ${b.true ? 'checked' : ''}><span>${L('Meine Angaben sind korrekt, und ich darf die Angebote rechtlich durchführen.', 'My details are correct and I am legally allowed to offer these experiences.')}</span></label>
       <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.privacy" ${b.privacy ? 'checked' : ''}><span>${L('Ich bin einverstanden, dass meine Angaben und Nachweise zur Prüfung verarbeitet werden (siehe', 'I agree that my details and documents are processed for the review (see')} <button class="u" data-a="go" data-v="legal" data-k="datenschutz">${L('Datenschutz', 'privacy')}</button>).</span></label>
-      <div class="info" style="margin-top:10px">${ic('clock')}<div>${L('Wir prüfen Bewerbungen normalerweise innerhalb von 3 Werktagen und melden uns unter „Nachrichten“.', 'We usually review applications within 3 working days and reply under “Messages”.')}</div></div>`;
+      <div class="info" style="margin-top:10px">${ic('clock')}<div>${L('Wir prüfen Bewerbungen normalerweise innerhalb von 3 Werktagen und melden uns unter „Buchungen › Nachrichten“.', 'We usually review applications within 3 working days and reply under “Bookings › Messages”.')}</div></div>`;
     }
     return `${topbar(L(`Schritt ${b.step} von ${steps}`, `Step ${b.step} of ${steps}`), `<button class="iconbtn" data-a="back" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button>`)}
       <div class="progress" style="padding-top:0">${Array.from({ length: steps }, (_, i) => `<i class="${i < b.step ? 'on' : ''}"></i>`).join('')}</div>
@@ -918,7 +924,7 @@
     const step = (done, curr, t, s) => `<div class="fact"><div class="avatar sm" style="background:${done ? 'var(--ok)' : curr ? 'var(--warn)' : '#cfcfcf'}">${ic(done ? 'check' : curr ? 'hourglass' : 'circle-check')}</div><div><b>${t}</b><span>${s}</span></div></div>`;
     return `${topbar(L('Deine Bewerbung', 'Your application'), '', true)}<div class="pad" style="padding-top:18px"><div class="facts">
       ${step(true, false, L('Eingereicht', 'Submitted'), L('Danke! Deine Angaben sind da.', 'Thanks! We’ve received your details.'))}
-      ${step(hs === 'approved', hs === 'submitted', L('Prüfung durch das Team', 'Review by the team'), hs === 'rejected' ? L('Leider abgelehnt – Details unter „Nachrichten“.', 'Unfortunately declined – details under “Messages”.') : L('Wir schauen uns Angaben und Nachweise an.', 'We check your details and documents.'))}
+      ${step(hs === 'approved', hs === 'submitted', L('Prüfung durch das Team', 'Review by the team'), hs === 'rejected' ? L('Leider abgelehnt – Details unter „Buchungen › Nachrichten“.', 'Unfortunately declined – details under “Bookings › Messages”.') : L('Wir schauen uns Angaben und Nachweise an.', 'We check your details and documents.'))}
       ${step(false, hs === 'approved', L('Erstes Angebot anlegen', 'Create your first experience'), L('Nach der Freigabe kannst du Angebote erstellen.', 'Once approved you can create experiences.'))}</div>
       <div class="sp24"></div><div class="info brand">${ic('info')}<div>${L('Freigaben erteilt der Betreiber – oben über „Betreiber“ erreichbar.', 'Approvals are granted by the operator – switch to “Operator” at the top.')}</div></div></div>`;
   };
@@ -1346,12 +1352,12 @@
      RENDERN
      ========================================================= */
   const TABS = () => ({
-    guest: [['explore', L('Entdecken', 'Explore'), 'search'], ['favs', L('Merkliste', 'Saved'), 'heart'], ['trips', L('Buchungen', 'Bookings'), 'calendar-check'], ['inbox', L('Nachrichten', 'Messages'), 'message-square'], ['profile', L('Profil', 'Profile'), 'user-round']],
+    guest: [['explore', L('Entdecken', 'Explore'), 'search'], ['favs', L('Merkliste', 'Saved'), 'heart'], ['trips', L('Buchungen', 'Bookings'), 'calendar-check'], ['profile', L('Profil', 'Profile'), 'user-round']],
     host: [['today', L('Heute', 'Today'), 'house'], ['hcal', L('Kalender', 'Calendar'), 'calendar-days'], ['hoffers', L('Angebote', 'Listings'), 'store'], ['hmsgs', L('Nachrichten', 'Messages'), 'message-square'], ['hmenu', L('Menü', 'Menu'), 'settings']],
     admin: [['aover', L('Übersicht', 'Overview'), 'layout-dashboard'], ['aqueue', L('Freigaben', 'Approvals'), 'badge-check'], ['alegal', L('Rechtliches', 'Legal'), 'file-text'], ['areports', L('Meldungen', 'Reports'), 'flag'], ['alog', L('Protokoll', 'Log'), 'history']],
   });
   function badgeFor(t) {
-    if (t === 'inbox') return S.threads.filter(unreadG).length;
+    if (t === 'inbox' || t === 'trips') return S.threads.filter(unreadG).length;
     if (t === 'hmsgs') return hostThreads().filter(unreadH).length;
     if (t === 'aqueue') return hostsAll().filter(h => h.status === 'submitted').length + allOffers().filter(o => oStatus(o) === 'pending').length;
     if (t === 'areports') return S.reports.filter(r => r.st === 'open').length;
@@ -1399,6 +1405,7 @@
   };
   function render() {
     document.documentElement.lang = S.lang;
+    if (S.tab.guest === 'inbox') { S.tab.guest = 'trips'; S.stacks['guest:trips'] = [{ v: 'trips', p: {} }, { v: 'inbox', p: {} }]; }
     const top = cur();
     const fn = V[top.v] || V[S.tab[S.mode]];
     let out = fn(top.p || {});

@@ -923,3 +923,33 @@ em{font-style:normal}
   html:not(.phone) .hh-body{padding:0 40px 84px;max-width:720px}
   html:not(.phone) .homehero h1{font-size:52px}
 }
+
+/* ---------- Startseite: Themen-Chips, drei Abschnitte ---------- */
+.searchwrap.onhome{padding:12px 16px 12px;box-shadow:0 1px 0 var(--line)}
+.tchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 4px}
+.tchips::-webkit-scrollbar{display:none}
+.tchip{flex:none;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13.5px;font-weight:500;white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+.tchip.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.searchwrap:not(.onhome) .tchips{padding-top:12px;padding-bottom:12px}
+.meetshelf{margin-top:8px}
+.startlink{display:inline-flex;align-items:center;gap:8px;margin:14px 20px 0;color:var(--brand);font-size:14px;font-weight:600}
+.startlink svg.i{width:16px;height:16px;padding:3px;border-radius:50%;background:var(--goldSoft,#f3e9d4)}
+.ttiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px}
+.ttile{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;isolation:isolate;text-align:left;color:#fff;background:var(--soft)}
+.ttile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+.ttile::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(10,22,18,.72))}
+.ttile .tt{position:absolute;left:12px;right:12px;bottom:10px;z-index:2;display:flex;flex-direction:column}
+.ttile b{font-family:var(--serif);font-weight:500;font-size:19px;line-height:1.1}
+.ttile .tt span{font-size:12px;opacity:.88;margin-top:2px}
+.msgrow{display:flex;align-items:center;gap:12px;width:calc(100% - 40px);margin:4px 20px 14px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;text-align:left}
+.msgrow>svg.i:first-child{color:var(--brand);width:22px;height:22px}
+.msgrow b{display:block;font-size:15px}
+.msgrow .grow span{display:block;font-size:12.5px;color:var(--ink2);margin-top:1px}
+.msgrow .dot{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--heart,#d4513b);color:#fff;font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+@media (min-width:900px){
+  html:not(.phone) .ttiles{grid-template-columns:repeat(4,1fr);gap:14px}
+  html:not(.phone) .msgrow{max-width:680px}
+}
+.startlink{display:flex;justify-content:flex-start;text-align:left;width:calc(100% - 40px);line-height:1.3}
+.startlink svg.i{flex:none;width:22px;height:22px;padding:4px;box-sizing:border-box;stroke-width:2.4}
+.tchip{padding:8px 13px}
