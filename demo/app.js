@@ -155,6 +155,8 @@
     return Object.assign({}, h, { status: S.hostSt[id] || h.status });
   }
   const hostOk = h => h.status === 'approved' || h.status === 'community';
+  const meIsHost = () => ['approved', 'community'].includes(meHost().status);
+  const hasLive = id => allOffers().some(o => o.host === id && oStatus(o) === 'published');
   const visible = o => oStatus(o) === 'published' && hostOk(host(o.host)) && !(o.fill && S.hideFill);
   const visibleOffers = () => allOffers().filter(visible);
   const AREA = () => (C.areas || []).find(a => a.id === S.area);
@@ -405,7 +407,7 @@
     return `<label class="field ${o.err ? 'err' : ''}"><span>${label}</span>${inp}${o.hint ? `<small>${o.hint}</small>` : ''}${err}</label>`;
   }
   const stepper = (val, a, min, max) => `<div class="stepper"><button data-a="${a}" data-d="-1" ${val <= min ? 'disabled' : ''} aria-label="${L('Weniger', 'Fewer')}">${ic('minus')}</button><b>${val}</b><button data-a="${a}" data-d="1" ${val >= max ? 'disabled' : ''} aria-label="${L('Mehr', 'More')}">${ic('plus')}</button></div>`;
-  const statusPill = st => ({ published: `<span class="pill ok">${L('Online', 'Live')}</span>`, pending: `<span class="pill warn">${L('In Prüfung', 'In review')}</span>`, rejected: `<span class="pill bad">${L('Abgelehnt', 'Declined')}</span>`, paused: `<span class="pill">${L('Pausiert', 'Paused')}</span>`, suspended: `<span class="pill bad">${L('Gesperrt', 'Suspended')}</span>` }[st] || '');
+  const statusPill = st => ({ published: `<span class="pill ok">${L('Online', 'Live')}</span>`, pending: `<span class="pill warn">${L('In Prüfung', 'In review')}</span>`, rejected: `<span class="pill bad">${L('Abgelehnt', 'Declined')}</span>`, paused: `<span class="pill">${L('Pausiert', 'Paused')}</span>`, review: `<span class="pill warn">${L('Gemeldet – pausiert', 'Reported – paused')}</span>`, suspended: `<span class="pill bad">${L('Gesperrt', 'Suspended')}</span>` }[st] || '');
   function occPill(x) {
     if (x.cancelled) return `<span class="pill bad">${L('Abgesagt', 'Called off')}</span>`;
     if (x.d < today()) return `<span class="pill">${L('Vergangen', 'Past')}</span>`;
@@ -515,7 +517,7 @@
   }
   function hostBand() {
     const hs = meHost().status;
-    const btn = hs === 'approved' ? `<button class="btn" data-a="mode" data-m="host" data-as="me">${L('Zu deinem Gastgeber-Bereich', 'Go to your host area')}</button>`
+    const btn = meIsHost() ? `<button class="btn" data-a="mode" data-m="host" data-as="me">${L('Zu deinem Gastgeber-Bereich', 'Go to your host area')}</button>`
       : hs === 'submitted' ? `<button class="btn" data-a="go" data-v="hostStatus">${L('Status deiner Bewerbung', 'Your application status')}</button>`
         : `<button class="btn" data-a="startBecome">${L('Gastgeber werden', 'Become a host')}</button>`;
     const pts = [L('Keine Provision in der Startphase', 'No commission during the launch phase'), L('Bezahlung direkt bei dir – vor Ort', 'Guests pay you directly, on site'), L('Persönlich geprüft und betreut', 'Personally verified and supported')];
@@ -604,8 +606,9 @@
     }).join('')}</div>` : `<p class="muted">${L('Zurzeit sind keine Termine geplant.', 'No dates are planned right now.')}</p>`;
     html += `<div class="hr"></div><h2 class="sec-t">${L('Treffpunkt', 'Meeting point')}</h2>
       <div class="mapbox">${hasL() ? `<div class="maphost" data-map="detail" data-id="${o.id}"></div>` : mapSvg(o.place) + townLabels(o.place)}</div>
-      <p style="margin-top:12px"><b>${esc(T(o, 'mp'))}</b><br><span class="muted">${esc(o.addr)}</span></p>
-      <p style="margin-top:8px"><a class="u" href="${mapsUrl(o.addr)}" target="_blank" rel="noopener">${L('In Google Maps öffnen', 'Open in Google Maps')}</a></p>
+      ${o.type === 'meet' ? `<p style="margin-top:12px"><b>${esc(T(o, 'mp'))}</b><br><span class="muted">${esc(o.place)}</span></p><p class="small muted" style="margin-top:6px">${ic('lock')} ${L('Die genaue Adresse sehen angemeldete Teilnehmende in ihrer Buchung.', 'Signed-up participants see the exact address in their booking.')}</p>`
+        : `<p style="margin-top:12px"><b>${esc(T(o, 'mp'))}</b><br><span class="muted">${esc(o.addr)}</span></p>
+      <p style="margin-top:8px"><a class="u" href="${mapsUrl(o.addr)}" target="_blank" rel="noopener">${L('In Google Maps öffnen', 'Open in Google Maps')}</a></p>`}
       <div class="hr"></div><h2 class="sec-t">${L('Gut zu wissen', 'Good to know')}</h2>`;
     if (!meet) html += `<div class="info brand" style="margin-bottom:14px">${ic('wallet')}<div><b>${L('Bezahlung vor Ort', 'Pay on site')}</b><br>${PAYTEXT()}<br><span class="small">${L('Möglich', 'Accepted')}: ${esc(T(o, 'pay'))}</span></div></div>`;
     html += `<div class="facts"><div class="fact">${ic('calendar-check')}<div><b>${L('Stornierung', 'Cancellation')}</b><span>${esc(T(o, 'cancel'))}</span></div></div>
@@ -766,7 +769,7 @@
   /* ----- Profil ----- */
   V.profile = () => {
     const m = S.me, hs = meHost().status;
-    const hostPromo = hs === 'approved'
+    const hostPromo = meIsHost()
       ? `<button class="promo" data-a="mode" data-m="host" data-as="me"><div class="avatar c2">${initial(m.name)}</div><div class="grow"><b>${L('Dein Gastgeber-Bereich', 'Your host area')}</b><div class="muted small">${L('Angebote, Termine und Gäste verwalten', 'Manage experiences, dates and guests')}</div></div>${ic('chevron-right')}</button>`
       : hs === 'submitted' ? `<button class="promo" data-a="go" data-v="hostStatus"><img src="img/drechseln.jpg" alt=""><div class="grow"><b>${L('Bewerbung in Prüfung', 'Application in review')}</b><div class="muted small">${L('Wir melden uns unter „Buchungen › Nachrichten“.', 'We’ll get back to you under “Bookings › Messages”.')}</div></div>${ic('chevron-right')}</button>`
         : `<button class="promo" data-a="startBecome"><img src="img/drechseln.jpg" alt=""><div class="grow"><b>${hs === 'rejected' ? L('Bewerbung erneut einreichen', 'Reapply as a host') : L('Werde Gastgeber*in', 'Become a host')}</b><div class="muted small">${L('Teile dein Können – vom Töpferkurs bis zur Bergtour.', 'Share your skills – from pottery to mountain tours.')}</div></div>${ic('chevron-right')}</button>`;
@@ -774,7 +777,7 @@
     return `<div class="pagehead"><h1 class="h1">${L('Profil', 'Profile')}</h1></div>
       <button class="profilecard" data-a="go" data-v="editProfile"><div class="avatar lg c2">${initial(m.name)}</div><div class="grow"><b style="font-size:20px">${esc(m.name || L('Gast', 'Guest'))}</b><div class="muted small">${esc(m.email || L('E-Mail hinzufügen', 'Add email'))}</div><div class="u small" style="margin-top:4px">${L('Profil bearbeiten', 'Edit profile')}</div></div></button>
       ${hostPromo}
-      ${hs === 'approved' ? '' : `<div class="demobox"><span class="demotag">${L('Nur in der Demo', 'Demo only')}</span><button class="demorow" data-a="mode" data-m="host" data-as="stefanie">${ic('store')}<span class="grow"><b>${L('Gastgeber-Ansicht zeigen', 'Show the host view')}</b><span>${L('So sieht es für Gastgeber aus – Beispiel: Stefanie, Weinabend in Füssen', 'What hosts see – example: Stefanie, wine evening in Füssen')}</span></span>${ic('chevron-right')}</button></div>`}
+      ${meIsHost() ? '' : `<div class="demobox"><span class="demotag">${L('Nur in der Demo', 'Demo only')}</span><button class="demorow" data-a="mode" data-m="host" data-as="stefanie">${ic('store')}<span class="grow"><b>${L('Gastgeber-Ansicht zeigen', 'Show the host view')}</b><span>${L('So sieht es für Gastgeber aus – Beispiel: Stefanie, Weinabend in Füssen', 'What hosts see – example: Stefanie, wine evening in Füssen')}</span></span>${ic('chevron-right')}</button></div>`}
       <div class="plist">
         <div class="ph2">${L('Deine Vorlieben', 'Your preferences')}</div>
         <button class="linkrow" data-a="sheet" data-k="interests"><span class="row">${ic('sparkles')} ${L('Interessen', 'Interests')}</span><span class="r">${ints.length ? esc(ints.length > 2 ? ints.slice(0, 2).join(', ') + ' +' + (ints.length - 2) : ints.join(', ')) : L('Auswählen', 'Choose')} ${ic('chevron-right')}</span></button>
@@ -856,83 +859,102 @@
     if (food) l.push(['hyg', L('Belehrung Lebensmittelhygiene', 'Food hygiene certificate'), L('Für Angebote mit Essen und Getränken (§ 43 IfSG)', 'For experiences with food and drinks'), false]);
     return l;
   };
+  const callbackBtn = () => `<button class="cbrow" data-a="sheet" data-k="callback">${ic('phone')}<span class="grow"><b>${L('Lieber persönlich?', 'Prefer to talk?')}</b><span>${L('Wir rufen dich an und richten dein Angebot gemeinsam mit dir ein.', 'We’ll call you and set up your listing together.')}</span></span>${ic('chevron-right')}</button>`;
+  const later = () => `<button class="u small" data-a="bhLater">${L('Später weitermachen', 'Continue later')}</button>`;
+
+  /* ----- Gastgeber werden (bezahlte Angebote): erst das Erlebnis, dann die Papiere – 3 Schritte ----- */
   V.become = () => {
-    const b = S.bh, e = b.err || {}, steps = 5;
+    const b = S.bh; if (!b || !b.v2) return topbar('') + empty('circle-alert', L('Nichts geöffnet', 'Nothing open'), '', `<button class="btn" data-a="startBecome">${L('Neu starten', 'Start again')}</button>`);
+    const e = b.err || {}, steps = 3;
     if (b.step === 0) return `${topbar('', `<button class="iconbtn" data-a="back" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button>`)}
-      ${b.type === 'privat' ? `<div class="bhero"><img src="img/spieleabend.jpg" alt=""><div class="bh-t"><span class="kick"><i></i>${L('Treffen starten', 'Start a meetup')}</span><h1>${L('Lade Menschen aus deiner Gegend ein.', 'Invite people from your area.')}</h1></div></div>
+      <div class="bhero"><img src="img/drechseln.jpg" alt=""><div class="bh-t"><span class="kick"><i></i>${L('Für Gastgeber*innen', 'For hosts')}</span><h1>${L('Teile, was du kannst.', 'Share what you love.')}</h1></div></div>
       <div class="pad" style="padding-top:22px">
-        <p class="lead">${L('Spaziergang, Spieleabend, Musikrunde oder Lauftreff: Als Privatperson brauchst du kein Gewerbe. Dein Treffen ist kostenlos – auf Wunsch mit freiwilliger Hutkasse. Wir prüfen kurz, wer du bist, damit sich alle sicher fühlen.', 'Walk, game night, music session or running group: as a private person you need no business. Your meetup is free – optionally with a voluntary tip jar. We briefly verify who you are so everyone feels safe.')}</p>` : `<div class="bhero"><img src="img/drechseln.jpg" alt=""><div class="bh-t"><span class="kick"><i></i>${L('Für Gastgeber*innen', 'For hosts')}</span><h1>${L('Teile, was du kannst – mit Gästen aus aller Welt.', 'Share what you love – with guests from around the world.')}</h1></div></div>
-      <div class="pad" style="padding-top:22px">`}
-        ${b.type === 'privat' ? '' : `<p class="lead">${L('Ob Handwerk, Kurs, Tour oder Genuss: Auf Local Moments finden Urlauber*innen und Einheimische dein Angebot und reservieren in Sekunden. Du behältst die volle Kontrolle über Termine, Preise und Gruppengröße.', 'Crafts, classes, tours or food: on Local Moments, visitors and locals find your experience and reserve in seconds. You stay in full control of dates, prices and group size.')}</p>`}
-        <div class="benefits">
-          ${b.type === 'privat' ? `<div>${ic('hand-heart')}<b>${L('Immer kostenlos', 'Always free')}</b><span>${L('Treffen kosten nichts – weder für dich noch für Gäste. Eine Hutkasse ist freiwillig; kassiert wird ausschließlich vor Ort.', 'Meetups cost nothing – neither for you nor for guests. A tip jar is voluntary and only handled on site.')}</span></div>` : ''}<div${b.type === 'privat' ? ' hidden' : ''}>${ic('wallet')}<b>${L('Kostenlos in der Startphase', 'Free during launch')}</b><span>${L('Gäste zahlen direkt bei dir – bar, per Karte oder Überweisung. Treffen bleiben immer kostenlos; für bezahlte Angebote kommt später ein faires Modell, rechtzeitig angekündigt.', 'Guests pay you directly – cash, card or transfer. Meetups always stay free; a fair model for paid listings will follow later, announced well in advance.')}</span></div>
-          <div>${ic('users')}<b>${L('Neue Gäste aus der Region', 'New guests from the region')}</b><span>${L('Hotels und Gastgeber empfehlen Local Moments ihren Urlaubsgästen.', 'Hotels and hosts recommend Local Moments to their visitors.')}</span></div>
-          <div>${ic('calendar-days')}<b>${L('Alles in einer App', 'Everything in one app')}</b><span>${L('Termine, Teilnehmerlisten, Mindestteilnehmerzahl und Nachrichten an einem Ort.', 'Dates, participant lists, minimum group sizes and messages in one place.')}</span></div>
-          <div>${ic('shield-check')}<b>${L('Geprüfte Gemeinschaft', 'A verified community')}</b><span>${L('Jede*r Gastgeber*in und jedes Angebot wird vor der Veröffentlichung geprüft.', 'Every host and every listing is reviewed before going live.')}</span></div>
+        <p class="lead">${L('Kurs, Führung, Verkostung oder Werkstatt-Besuch: Gäste reservieren bei dir und zahlen vor Ort. Keine Provision in der Startphase.', 'Class, tour, tasting or workshop visit: guests reserve with you and pay on site. No commission during the launch phase.')}</p>
+        <h2 class="sec-t" style="margin-top:22px">${L('So geht’s – in 3 Schritten', 'How it works – 3 steps')}</h2>
+        <div class="steps3">
+          <div><i>1</i><b>${L('Dein Erlebnis', 'Your experience')}</b><span>${L('Titel, Foto, Preis – mit Vorschau.', 'Title, photo, price – with preview.')}</span></div>
+          <div><i>2</i><b>${L('Du & deine Tätigkeit', 'You & your business')}</b><span>${L('Kontakt und Gewerbe-Angaben.', 'Contact and business details.')}</span></div>
+          <div><i>3</i><b>${L('Nachweise', 'Documents')}</b><span>${L('Handyfoto genügt. Dann prüfen wir.', 'A phone photo is enough. Then we review.')}</span></div>
         </div>
-        <h2 class="sec-t" style="margin-top:26px">${L('So funktioniert’s', 'How it works')}</h2>
-        <ol class="howto"><li><b>${L('Bewerben', 'Apply')}</b><span>${L('Angaben zu dir, deinem Angebot und deiner Tätigkeit – dauert etwa 10 Minuten.', 'Details about you, your experience and your business – takes about 10 minutes.')}</span></li><li><b>${L('Prüfung', 'Review')}</b><span>${L('Wir prüfen deine Nachweise, meist innerhalb von 3 Werktagen, und melden uns per Nachricht.', 'We check your documents, usually within 3 working days, and reply by message.')}</span></li><li><b>${L('Angebot anlegen', 'Create listings')}</b><span>${L('Fotos, Beschreibung, Preis und Termine eintragen – nach kurzer Prüfung bist du online.', 'Add photos, description, price and dates – after a short review you’re live.')}</span></li></ol>
-        <h2 class="sec-t" style="margin-top:26px">${L('Das brauchst du', 'What you need')}</h2>
-        <ul class="bul"><li>${ic('check')}${L('Personalausweis oder Reisepass', 'ID card or passport')}</li><li>${ic('check')}${L('Für bezahlte Angebote: Gewerbeanmeldung oder Nachweis der Freiberuflichkeit', 'For paid experiences: business registration or proof of freelance status')}</li><li>${ic('check')}${L('Empfohlen: Haftpflichtversicherung und ggf. Qualifikationsnachweise', 'Recommended: liability insurance and relevant qualifications')}</li><li>${ic('check')}${L('Ein paar gute Fotos – zur Not helfen unsere Beispielbilder', 'A few good photos – our example images help if needed')}</li></ul>
-        <h2 class="sec-t" style="margin-top:26px">${L('Häufige Fragen', 'FAQ')}</h2>
-        ${[[L('Was kostet mich das?', 'What does it cost?'), L('In der Startphase nichts – keine Grundgebühr, keine Provision. Treffen bleiben dauerhaft kostenlos, auf Wunsch mit freiwilliger Hutkasse. Für bezahlte Angebote planen wir später ein faires Modell, etwa ein kleines Monatsabo oder eine geringe Provision von höchstens 10 %. Wir kündigen es rechtzeitig an, und du entscheidest dann, ob du bleibst. Getragen wird die Plattform vor allem von regionalen Partnern.', 'Nothing during launch – no fees, no commission. Meetups stay free for good, optionally with a voluntary tip jar. For paid listings we plan a fair model later, such as a small monthly plan or a low commission of at most 10%. We’ll announce it well in advance and you decide whether to stay. The platform is mainly supported by regional partners.')],
-          [L('Wie bekomme ich mein Geld?', 'How do I get paid?'), L('Direkt von deinen Gästen vor Ort. Über die Plattform wird keine Zahlung abgewickelt.', 'Directly from your guests on site. No payments are processed through the platform.')],
-          [L('Wer legt Preise und Stornobedingungen fest?', 'Who sets prices and cancellation terms?'), L('Du. Du bestimmst Preis, Gruppengröße, Mindestteilnehmerzahl und bis wann Gäste kostenlos stornieren können.', 'You do. You set the price, group size, minimum participants and free-cancellation window.')],
-          [L('Brauche ich ein Gewerbe?', 'Do I need a registered business?'), L('Für bezahlte Angebote ja – oder eine freiberufliche Tätigkeit. Privatpersonen können kostenlose, nicht kommerzielle Treffen anbieten.', 'For paid experiences, yes – or freelance status. Private persons can offer free, non-commercial meetups.')],
-          [L('Wer ist für Versicherung und Steuern zuständig?', 'Who handles insurance and taxes?'), L('Du als Veranstalter*in. Wir empfehlen eine Haftpflichtversicherung und bei Fragen zur Umsatzsteuer eine Steuerberatung.', 'You, as the organiser. We recommend liability insurance and tax advice for VAT questions.')],
-          [L('Kann ich jederzeit pausieren?', 'Can I pause any time?'), L('Ja. Angebote lassen sich mit einem Tipp pausieren oder wieder online stellen.', 'Yes. Listings can be paused or put back online with one tap.')]].map(([q, a]) => `<details class="faq"><summary>${q}${ic('chevron-down')}</summary><p>${a}</p></details>`).join('')}
+        <p class="small muted" style="margin-top:12px">${L('Zwischenstände werden gespeichert – du kannst jederzeit später weitermachen.', 'Your progress is saved – continue any time.')}</p>
+        <div class="sp16"></div>${callbackBtn()}
+        <p class="small muted" style="margin-top:16px">${L('Nur ein kostenloses Treffen? Dafür brauchst du kein Gewerbe:', 'Just a free meetup? No business needed:')} <button class="u" data-a="startMeet">${L('Treffen starten', 'Start a meetup')}</button></p>
         <div class="sp24"></div></div>
-      <div class="footbar"><span class="small muted grow">${L('ca. 10 Minuten · kostenlos', 'approx. 10 minutes · free')}</span><button class="btn" data-a="bhStep" data-d="1">${L('Bewerbung starten', 'Start application')}</button></div>`;
+      <div class="footbar"><span class="small muted grow">${L('ca. 5 Minuten · kostenlos', 'approx. 5 minutes · free')}</span><button class="btn" data-a="bhStep" data-d="1">${L('Los geht’s', 'Let’s go')}</button></div>`;
     let body = '';
-    if (b.step === 1) body = `<h1 class="h2">${L('Über dich', 'About you')}</h1><p class="muted" style="margin:6px 0 18px">${L('Name, Foto und Kurzprofil sehen Gäste später auf deinem Profil. Kontaktdaten bleiben privat.', 'Guests see your name, photo and profile. Contact details stay private.')}</p>
-      <div class="pphoto">${b.photo && src(b.photo) ? `<img src="${src(b.photo)}" alt="">` : `<span>${ic('user-round')}</span>`}<div><b>${L('Profilfoto', 'Profile photo')}</b><div class="small muted">${L('Ein freundliches Foto von dir schafft Vertrauen.', 'A friendly photo of you builds trust.')}</div><div class="row" style="margin-top:8px"><label class="btn sm out filebtn">${ic('image')} ${L('Kamera', 'Camera')}<input type="file" accept="image/*" capture="user" data-up="bh"></label><label class="btn sm ghost filebtn">${ic('upload')} ${L('Galerie', 'Gallery')}<input type="file" accept="image/*" data-up="bh"></label></div></div></div>
+    if (b.step === 1) {
+      const pv = { id: 'preview', type: 'exp', host: 'me', title: b.title || L('Dein Erlebnis', 'Your experience'), tags: [b.tags[0] || 'kreativ'], place: b.place || 'Füssen', price: Math.round(Number(String(b.price).replace(',', '.')) * 100) || 0, dur: 120, min: 2, max: 8, imgs: b.imgs.slice(), cover: { icon: (interest(b.tags[0]) || { icon: 'sparkles' }).icon }, dates: [] };
+      body = `<h1 class="h2">${L('Dein Erlebnis', 'Your experience')}</h1><p class="muted" style="margin:6px 0 18px">${L('Ein erster Entwurf genügt – Termine und Details ergänzt du nach der Freigabe.', 'A first draft is enough – you add dates and details after approval.')}</p>
+      ${field(L('Titel', 'Title'), 'bh.title', b.title, { ph: L('z. B. Holzschale drechseln in der Werkstatt', 'e.g. Turn a wooden bowl in the workshop'), err: e.title, max: 70 })}
+      <div class="field ${e.tags ? 'err' : ''}"><span>${L('Thema', 'Theme')}</span><div class="chips">${C.interests.filter(i => i.id !== 'gemeinschaft').map(i => `<button class="chip ${b.tags.includes(i.id) ? 'on' : ''}" data-a="bhToggle" data-k="tags" data-v="${i.id}">${ic(i.icon)}${intLabel(i)}</button>`).join('')}</div>${e.tags ? `<span class="e">${L('Bitte ein Thema wählen.', 'Please choose a theme.')}</span>` : ''}</div>
+      ${field(L('Was erleben Gäste? (2–3 Sätze)', 'What will guests experience? (2–3 sentences)'), 'bh.bio', b.bio, { area: true, max: 400, err: e.bio })}
+      <div class="two">${field(L('Preis pro Person (€)', 'Price per person (€)'), 'bh.price', b.price, { type: 'number', mode: 'decimal', err: e.price })}${field(L('Ort', 'Town'), 'bh.place', b.place, { opts: Object.keys(C.places).sort() })}</div>
+      <div class="field"><span>${L('Titelbild', 'Cover photo')} <span class="tiny muted">${L('– eigenes Foto später, vorerst ein Beispielbild', '– your own photo later, an example for now')}</span></span><div class="photopick sm">${EXAMPLES.slice(0, 12).map(x => `<button class="${b.imgs[0] === x ? 'on' : ''}" data-a="bhImg" data-v="${x}"><img src="${x}" alt="" loading="lazy">${b.imgs[0] === x ? `<i>${ic('check')}</i>` : ''}</button>`).join('')}</div></div>
+      <h3 class="sub3">${L('So sieht es für Gäste aus', 'What guests will see')}</h3><div class="pvcard">${card(pv, true)}</div>`;
+    }
+    if (b.step === 2) body = `<h1 class="h2">${L('Du & deine Tätigkeit', 'You & your business')}</h1><p class="muted" style="margin:6px 0 18px">${L('Kontaktdaten bleiben privat. Gäste sehen nur deinen Vornamen.', 'Contact details stay private. Guests only see your first name.')}</p>
       <div class="two">${field(L('Vorname', 'First name'), 'bh.first', b.first, { ac: 'given-name', err: e.first })}${field(L('Nachname', 'Last name'), 'bh.last', b.last, { ac: 'family-name', err: e.last })}</div>
       ${field(L('E-Mail', 'Email'), 'bh.email', b.email, { type: 'email', mode: 'email', ac: 'email', err: e.email })}
-      ${field(L('Handynummer', 'Mobile number'), 'bh.phone', b.phone, { type: 'tel', mode: 'tel', ac: 'tel', err: e.phone, hint: L('Nur für Rückfragen des Teams und kurzfristige Änderungen.', 'Only for questions from the team and last-minute changes.') })}
-      ${field(L('Ort', 'Town'), 'bh.place', b.place, { opts: Object.keys(C.places).sort() })}
-      ${field(L('Website oder Instagram (optional)', 'Website or Instagram (optional)'), 'bh.web', b.web, { ph: L('z. B. www.meine-werkstatt.de', 'e.g. www.my-workshop.com') })}`;
-    if (b.step === 2) body = `<h1 class="h2">${L('Dein Angebot', 'Your experiences')}</h1><p class="muted" style="margin:6px 0 18px">${L('Erzähl uns, was du Gästen zeigen möchtest. Konkrete Angebote legst du nach der Freigabe an.', 'Tell us what you’d like to share. You’ll create specific listings after approval.')}</p>
-      <div class="field ${e.tags ? 'err' : ''}"><span>${L('Bereiche (mehrere möglich)', 'Categories (choose any)')}</span><div class="chips">${C.interests.map(i => `<button class="chip ${b.tags.includes(i.id) ? 'on' : ''}" data-a="bhToggle" data-k="tags" data-v="${i.id}">${ic(i.icon)}${intLabel(i)}</button>`).join('')}</div>${e.tags ? `<span class="e">${e.tags}</span>` : ''}</div>
-      ${field(L('Was bietest du an? (kurz)', 'What do you offer? (short)'), 'bh.role', b.role, { ph: L('z. B. Drechselkurse, Kräuterwanderungen, Weinproben', 'e.g. wood-turning classes, herb walks, wine tastings'), err: e.role })}
-      ${field(L('Erfahrung & Qualifikationen', 'Experience & qualifications'), 'bh.exp', b.exp, { area: true, ph: L('z. B. Meisterbrief seit 2005, 10 Jahre Kurserfahrung', 'e.g. master craftsman since 2005, 10 years of teaching'), err: e.exp })}
-      ${field(L('Über dich – für Gäste', 'About you – for guests'), 'bh.bio', b.bio, { area: true, ph: L('Was machst du, und was erwartet Gäste bei dir?', 'What do you do, and what can guests expect?'), max: 600, err: e.bio })}
-      <div class="field ${e.langs ? 'err' : ''}"><span>${L('Sprachen', 'Languages')}</span><div class="chips">${LANGS().map(([k, l]) => `<button class="chip ${b.langs.includes(k) ? 'on' : ''}" data-a="bhToggle" data-k="langs" data-v="${k}">${l}</button>`).join('')}</div>${e.langs ? `<span class="e">${e.langs}</span>` : ''}</div>
-      ${field(L('Wie oft möchtest du anbieten?', 'How often would you like to host?'), 'bh.freq', b.freq, { opts: FREQ(), err: e.freq })}`;
-    if (b.step === 3) body = `<h1 class="h2">${L('Deine Tätigkeit', 'Your business')}</h1><p class="muted" style="margin:6px 0 16px">${L('Davon hängt ab, welche Nachweise wir brauchen und ob du bezahlte Angebote einstellen kannst.', 'This determines which documents we need and whether you can offer paid experiences.')}</p>
-      ${TYPES().map(([v, l, t]) => `<button class="radio ${b.type === v ? 'on' : ''}" data-a="bhType" data-v="${v}"><span><b>${l}</b><br><span class="small muted">${t}</span></span><span class="o"></span></button>`).join('')}
-      <div class="sp16"></div>
-      ${b.type !== 'privat' ? `${field(b.type === 'verein' ? L('Name des Vereins', 'Name of the association') : L('Firmenname (falls vorhanden)', 'Business name (if any)'), 'bh.company', b.company, { err: e.company })}
-      ${field(L('Geschäftsanschrift', 'Business address'), 'bh.addr', b.addr, { ph: L('Straße, PLZ Ort', 'Street, postcode, town'), err: e.addr })}
-      ${b.type !== 'verein' ? field(L('Umsatzsteuer', 'VAT status'), 'bh.vat', b.vat, { opts: VAT(), err: e.vat, hint: L('Wichtig für spätere Rechnungen. Im Zweifel hilft deine Steuerberatung.', 'Relevant for future invoices. Ask your tax adviser if unsure.') }) : ''}
-      ${field(L('Steuernummer oder USt-IdNr. (optional)', 'Tax number or VAT ID (optional)'), 'bh.taxid', b.taxid, { ph: L('z. B. 125/123/12345 oder DE123456789', 'e.g. 125/123/12345 or DE123456789'), hint: L('Kannst du auch später nachreichen. Wir brauchen sie erst, wenn Provision oder gesetzliche Meldepflichten für Plattformen greifen.', 'You can add it later. We only need it once commission or legal platform reporting duties apply.') })}` : `<div class="info">${ic('info')}<div>${L('Als Privatperson kannst du kostenlose, nicht kommerzielle Treffen anbieten – z. B. Spaziergänge, Spieleabende oder Musikrunden.', 'As a private person you can offer free, non-commercial meetups – e.g. walks, game nights or music sessions.')}</div></div>`}
-      <div class="info brand" style="margin-top:12px">${ic('shield-check')}<div>${L('Du bietest deine Erlebnisse in eigener Verantwortung an – inklusive Genehmigungen, Versicherung und Steuern. Der Vertrag kommt direkt zwischen dir und deinen Gästen zustande.', 'You offer your experiences under your own responsibility – including permits, insurance and taxes. The contract is made directly between you and your guests.')}</div></div>`;
-    if (b.step === 4) body = `<h1 class="h2">${L('Nachweise', 'Documents')}</h1><p class="muted" style="margin:6px 0 16px">${L('Damit Gäste sicher sein können, prüfen wir jede Bewerbung. Fotos mit dem Handy genügen.', 'To keep guests safe, we review every application. Phone photos are fine.')}</p>
-      ${DOCS(b).map(([k, l, hint, req]) => `<div class="doc">${ic('file-text')}<div class="grow"><b>${l}</b> ${req ? `<span class="tiny" style="color:var(--bad)">${L('Pflicht', 'Required')}</span>` : `<span class="tiny muted">${L('optional', 'optional')}</span>`}<div class="small muted">${b.docs[k] ? esc(b.docs[k]) : hint}</div></div>${b.docs[k] ? `<span class="pill ok">${ic('check')} ${L('Gewählt', 'Added')}</span>` : ''}</div>
-        <div class="row" style="padding:8px 0 6px"><label class="btn sm out filebtn">${ic('upload')} ${L('Datei wählen', 'Choose file')}<input type="file" data-doc="${k}" accept=".pdf,image/*"></label><label class="btn sm ghost filebtn">${ic('image')} ${L('Foto aufnehmen', 'Take photo')}<input type="file" data-doc="${k}" accept="image/*" capture="environment"></label></div>`).join('')}
+      ${field(L('Handynummer', 'Mobile number'), 'bh.phone', b.phone, { type: 'tel', mode: 'tel', ac: 'tel', err: e.phone, hint: L('Nur für Rückfragen des Teams.', 'Only for questions from the team.') })}
+      <div class="field"><span>${L('Du bietest an als …', 'You offer as …')}</span>${TYPES().filter(t => t[0] !== 'privat').map(([v, l, t]) => `<button class="radio ${b.type === v ? 'on' : ''}" data-a="bhType" data-v="${v}"><span><b>${l}</b><br><span class="small muted">${t}</span></span><span class="o"></span></button>`).join('')}</div>
+      ${field(b.type === 'verein' ? L('Name des Vereins', 'Name of the association') : L('Firmenname (falls vorhanden)', 'Business name (if any)'), 'bh.company', b.company, { err: e.company })}
+      ${field(L('Geschäftsanschrift', 'Business address'), 'bh.addr', b.addr, { ph: L('Straße, PLZ Ort', 'Street, postcode, town'), err: e.addr, hint: L('Pflichtangabe für gewerbliche Anbieter (Gäste müssen wissen, mit wem sie einen Vertrag schließen).', 'Required for businesses (guests need to know who they contract with).') })}
+      ${b.type !== 'verein' ? field(L('Umsatzsteuer', 'VAT status'), 'bh.vat', b.vat, { opts: VAT(), hint: L('Optional – im Zweifel „Weiß ich noch nicht“.', 'Optional – if unsure choose “Not sure yet”.') }) : ''}`;
+    if (b.step === 3) body = `<h1 class="h2">${L('Nachweise & absenden', 'Documents & submit')}</h1><p class="muted" style="margin:6px 0 16px">${L('Fotos mit dem Handy genügen. Optionale Nachweise kannst du auch später nachreichen.', 'Phone photos are fine. Optional documents can be added later.')}</p>
+      ${DOCS(b).map(([k, l, hint, req]) => `<div class="doc">${ic('file-text')}<div class="grow"><b>${l}</b> ${req ? `<span class="tiny" style="color:var(--bad)">${L('Pflicht', 'Required')}</span>` : `<span class="tiny muted">${L('optional', 'optional')}</span>`}<div class="small muted">${b.docs[k] ? `${ic('check')} ${esc(b.docs[k])}` : esc(hint)}</div>
+        <div class="row" style="padding:8px 0 6px"><label class="btn sm out filebtn">${ic('upload')} ${L('Datei wählen', 'Choose file')}<input type="file" data-doc="${k}" accept=".pdf,image/*"></label><label class="btn sm ghost filebtn">${ic('image')} ${L('Foto aufnehmen', 'Take photo')}<input type="file" data-doc="${k}" accept="image/*" capture="environment"></label></div></div></div>`).join('')}
       ${e.docs ? `<p class="small" style="color:var(--bad);margin-top:8px">${e.docs}</p>` : ''}
-      <div class="info brand" style="margin-top:14px">${ic('shield-check')}<div><b>${L('So schützen wir deine Nachweise', 'How we protect your documents')}</b><ul class="small" style="margin:6px 0 0 16px;padding:0">
-        <li>${L('Nur für die Prüfung deiner Identität und Tätigkeit – nie für Werbung, nie für Gäste sichtbar.', 'Used only to verify your identity and business – never for marketing, never visible to guests.')}</li>
-        <li>${L('Verschlüsselte Übertragung, Speicherung ausschließlich auf Servern in der EU (DSGVO).', 'Encrypted transfer, stored only on servers in the EU (GDPR).')}</li>
-        <li>${L('Zugriff nur durch das Prüfteam. Das Ausweisfoto löschen wir spätestens 30 Tage nach der Prüfung – gespeichert bleibt nur der Vermerk „geprüft“.', 'Only the review team has access. We delete the ID photo no later than 30 days after the review – only the note “verified” is kept.')}</li>
-        <li>${L('Beim Ausweis darfst du Angaben schwärzen, die wir nicht brauchen (z. B. Zugangs- und Seriennummer).', 'On your ID you may black out details we don’t need (e.g. access and serial number).')}</li></ul></div></div>
-      <p class="tiny muted" style="margin-top:10px">${L('Beta-Vorschau: Dateien werden noch nicht hochgeladen, sie bleiben auf diesem Gerät.', 'Beta preview: files are not uploaded yet; they stay on this device.')}</p>`;
-    if (b.step === 5) {
-      const tp = TYPES().find(t => t[0] === b.type), ed = st => `<button class="u small" data-a="bhGo" data-s="${st}">${L('Ändern', 'Edit')}</button>`;
-      body = `<h1 class="h2">${L('Prüfen & absenden', 'Review & submit')}</h1><div class="sp16"></div>
-      <div class="box"><div class="between"><div class="row">${avatar({ first: b.first, id: 'me', photo: b.photo })}<div><b>${esc(b.first)} ${esc(b.last)}</b><div class="muted small">${esc(b.role)} · ${esc(b.place)}</div></div></div>${ed(1)}</div>
-        <p class="small muted" style="margin-top:10px">${esc(b.email)} · ${esc(b.phone)}${b.web ? ' · ' + esc(b.web) : ''}</p></div>
-      <div class="box" style="margin-top:10px"><div class="between"><b>${L('Angebot', 'Experiences')}</b>${ed(2)}</div><p class="small" style="margin-top:6px">${b.tags.map(t => esc(intLabel(interest(t)))).join(' · ')}</p><p class="small" style="margin-top:6px">${esc(b.bio)}</p><p class="small muted" style="margin-top:6px">${L('Sprachen', 'Languages')}: ${esc(langNames(b.langs))} · ${esc((FREQ().find(f => f[0] === b.freq) || ['', ''])[1])}</p></div>
-      <div class="box" style="margin-top:10px"><div class="between"><b>${L('Tätigkeit & Nachweise', 'Business & documents')}</b>${ed(3)}</div><p class="small" style="margin-top:6px">${tp[1]}${b.company ? ' · ' + esc(b.company) : ''}</p><p class="small muted">${DOCS(b).filter(([k]) => b.docs[k]).map(d => d[1]).join(', ') || '–'}</p></div>
+      <p class="small muted" style="margin-top:12px">${ic('shield-check')} ${L('Nur das Prüfteam sieht deine Nachweise. Das Ausweisfoto löschen wir spätestens 30 Tage nach der Prüfung; gespeichert bleibt nur der Vermerk „geprüft“. Beta: Dateien bleiben auf diesem Gerät.', 'Only the review team sees your documents. We delete the ID photo no later than 30 days after review; only the note “verified” is kept. Beta: files stay on this device.')}</p>
       <div class="sp16"></div>
-      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.rules" ${b.rules ? 'checked' : ''}><span>${L('Ich akzeptiere die', 'I accept the')} <button class="u" data-a="go" data-v="legal" data-k="gastgeber">${L('Gastgeber-Vereinbarung', 'host agreement')}</button> ${L('und die', 'and the')} <button class="u" data-a="go" data-v="legal" data-k="richtlinien">${L('Community-Richtlinien', 'community guidelines')}</button>.</span></label>
-      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.true" ${b.true ? 'checked' : ''}><span>${L('Meine Angaben sind korrekt, und ich darf die Angebote rechtlich durchführen.', 'My details are correct and I am legally allowed to offer these experiences.')}</span></label>
-      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.privacy" ${b.privacy ? 'checked' : ''}><span>${L('Ich bin einverstanden, dass meine Angaben und Nachweise zur Prüfung verarbeitet werden (siehe', 'I agree that my details and documents are processed for the review (see')} <button class="u" data-a="go" data-v="legal" data-k="datenschutz">${L('Datenschutz', 'privacy')}</button>).</span></label>
-      <div class="info" style="margin-top:10px">${ic('clock')}<div>${L('Wir prüfen Bewerbungen normalerweise innerhalb von 3 Werktagen und melden uns unter „Buchungen › Nachrichten“.', 'We usually review applications within 3 working days and reply under “Bookings › Messages”.')}</div></div>`;
-    }
-    return `${topbar(L(`Schritt ${b.step} von ${steps}`, `Step ${b.step} of ${steps}`), `<button class="iconbtn" data-a="back" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button>`)}
+      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="bh.rules" ${b.rules ? 'checked' : ''}><span>${L('Ich akzeptiere die', 'I accept the')} <button class="u" data-a="go" data-v="legal" data-k="gastgeber">${L('Gastgeber-Vereinbarung', 'host agreement')}</button>${L(', bestätige meine Angaben und dass meine Nachweise zur Prüfung verarbeitet werden (', ', confirm my details and agree that my documents are processed for the review (')}<button class="u" data-a="go" data-v="legal" data-k="datenschutz">${L('Datenschutz', 'privacy')}</button>).</span></label>
+      <div class="info" style="margin-top:10px">${ic('clock')}<div>${L('Wir prüfen meist innerhalb von 3 Werktagen und melden uns unter „Buchungen › Nachrichten“. Dein Entwurf wird danach als erstes Angebot übernommen.', 'We usually review within 3 working days and reply under “Bookings › Messages”. Your draft then becomes your first listing.')}</div></div>`;
+    return `${topbar(L(`Schritt ${b.step} von ${steps}`, `Step ${b.step} of ${steps}`), `<button class="iconbtn" data-a="bhLater" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button>`)}
       <div class="progress" style="padding-top:0">${Array.from({ length: steps }, (_, i) => `<i class="${i < b.step ? 'on' : ''}"></i>`).join('')}</div>
       <div class="pad" style="padding-top:22px">${body}<div class="sp24"></div></div>
-      <div class="footbar"><button class="u" data-a="bhStep" data-d="-1">${L('Zurück', 'Back')}</button><span class="grow"></span><button class="btn" data-a="bhStep" data-d="1">${b.step === steps ? L('Bewerbung absenden', 'Submit application') : L('Weiter', 'Next')}</button></div>`;
+      <div class="footbar"><button class="u" data-a="bhStep" data-d="-1">${L('Zurück', 'Back')}</button><span class="grow"></span>${b.step < steps ? later() + '<span style="width:12px"></span>' : ''}<button class="btn" data-a="bhStep" data-d="1">${b.step === steps ? L('Absenden', 'Submit') : L('Weiter', 'Next')}</button></div>`;
+  };
+
+  /* ----- Treffen starten (kostenlos, privat): direkt anlegen, kurz bestätigen – 2 Schritte ----- */
+  const mnNeedsId = m => m.home || m.kids || Number(m.max) > 15;
+  V.meetNew = () => {
+    const m = S.mn; if (!m) return topbar('') + empty('circle-alert', L('Nichts geöffnet', 'Nothing open'), '', `<button class="btn" data-a="startMeet">${L('Neu starten', 'Start again')}</button>`);
+    const e = m.err || {};
+    let body = '';
+    if (m.step === 1) body = `<h1 class="h2">${L('Dein Treffen', 'Your meetup')}</h1><p class="muted" style="margin:6px 0 18px">${L('Kostenlos und ohne Gewerbe. Das erste Treffen schauen wir uns kurz an, danach geht alles sofort online.', 'Free, no business needed. We take a quick look at your first meetup – after that everything goes live right away.')}</p>
+      ${field(L('Was habt ihr vor?', 'What’s the plan?'), 'mn.title', m.title, { ph: L('z. B. Sonntagsspaziergang zum Lechfall', 'e.g. Sunday walk to the Lech falls'), err: e.title, max: 70 })}
+      <div class="two">${field(L('Datum', 'Date'), 'mn.date', m.date, { type: 'date', err: e.date })}${field(L('Uhrzeit', 'Time'), 'mn.t', m.t, { type: 'time' })}</div>
+      <div class="two">${field(L('Ort', 'Town'), 'mn.place', m.place, { opts: Object.keys(C.places).sort() })}${field(L('Max. Personen', 'Max. people'), 'mn.max', m.max, { type: 'number', mode: 'numeric' })}</div>
+      ${field(L('Treffpunkt', 'Meeting point'), 'mn.mp', m.mp, { ph: L('z. B. Café am Marktplatz, Parkplatz Wanderstart', 'e.g. café on the market square, trailhead car park'), err: e.mp, hint: L('Am besten ein öffentlicher Ort. Die genaue Adresse sehen nur angemeldete Teilnehmende.', 'Ideally a public place. Only signed-up participants see the exact address.') })}
+      ${field(L('Ein, zwei Sätze dazu (optional)', 'A sentence or two (optional)'), 'mn.desc', m.desc, { area: true, max: 300 })}
+      <div class="field"><span>${L('Bild', 'Picture')}</span><div class="photopick sm">${MEET_IMGS.map(x => `<button class="${m.img === x ? 'on' : ''}" data-a="mnImg" data-v="${x}"><img src="${x}" alt="" loading="lazy">${m.img === x ? `<i>${ic('check')}</i>` : ''}</button>`).join('')}</div></div>
+      <label class="check"><input type="checkbox" data-bind="mn.tip" ${m.tip ? 'checked' : ''}><span>${L('Freiwillige Hutkasse (kassiert wird nur vor Ort)', 'Voluntary tip jar (only collected on site)')}</span></label>
+      <div class="field" style="margin-top:14px"><span>${L('Trifft etwas davon zu?', 'Does any of this apply?')}</span>
+        <label class="check"><input type="checkbox" data-bind="mn.home" ${m.home ? 'checked' : ''}><span>${L('Findet bei mir zu Hause statt', 'Takes place at my home')}</span></label>
+        <label class="check"><input type="checkbox" data-bind="mn.kids" ${m.kids ? 'checked' : ''}><span>${L('Richtet sich an Kinder', 'Aimed at children')}</span></label>
+        ${mnNeedsId(m) ? `<div class="info" style="margin-top:6px">${ic('shield-check')}<div>${L('Dann bitten wir dich im nächsten Schritt kurz um ein Ausweisfoto – zum Schutz deiner Gäste.', 'Then we’ll briefly ask for a photo of your ID in the next step – to protect your guests.')}</div></div>` : ''}</div>
+      <div class="sp16"></div>${callbackBtn()}`;
+    if (m.step === 2) body = `<h1 class="h2">${L('Kurz zu dir', 'About you')}</h1><p class="muted" style="margin:6px 0 18px">${L('Gäste sehen nur deinen Vornamen. E-Mail und Handy bleiben privat.', 'Guests only see your first name. Email and phone stay private.')}</p>
+      ${field(L('Vorname', 'First name'), 'mn.first', m.first, { ac: 'given-name', err: e.first })}
+      ${field(L('E-Mail', 'Email'), 'mn.email', m.email, { type: 'email', mode: 'email', ac: 'email', err: e.email })}
+      <div class="two">${field(L('Handynummer', 'Mobile number'), 'mn.phone', m.phone, { type: 'tel', mode: 'tel', ac: 'tel', err: e.phone })}${field(L('Bestätigungscode', 'Confirmation code'), 'mn.code', m.code, { mode: 'numeric', ph: '1234', err: e.code })}</div>
+      <p class="tiny muted" style="margin:-6px 0 12px">${L('Beta: Es wird noch keine SMS verschickt. Für die Demo gilt der Code 1234.', 'Beta: no text message is sent yet. For the demo, use code 1234.')}</p>
+      ${mnNeedsId(m) ? `<div class="doc">${ic('file-text')}<div class="grow"><b>${L('Ausweisfoto', 'Photo of your ID')}</b> <span class="tiny" style="color:var(--bad)">${L('nötig, weil', 'needed because')} ${[m.home && L('bei dir zu Hause', 'at your home'), m.kids && L('für Kinder', 'for children'), Number(m.max) > 15 && L('über 15 Personen', 'over 15 people')].filter(Boolean).join(', ')}</span><div class="small muted">${S.mn.idDoc ? `${ic('check')} ${esc(S.mn.idDoc)}` : L('Nur für die Prüfung, nach spätestens 30 Tagen gelöscht.', 'Only for the review, deleted after 30 days at most.')}</div>
+        <div class="row" style="padding:8px 0 6px"><label class="btn sm out filebtn">${ic('image')} ${L('Foto aufnehmen', 'Take photo')}<input type="file" data-mndoc="1" accept="image/*" capture="environment"></label></div>${e.id ? `<span class="e">${e.id}</span>` : ''}</div></div>` : ''}
+      <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="mn.rules" ${m.rules ? 'checked' : ''}><span>${L('Ich halte mich an die', 'I follow the')} <button class="u" data-a="sheet" data-k="meetRules">${L('Regeln für Treffen', 'meetup rules')}</button>: ${L('kostenlos, respektvoll, Absagen rechtzeitig in der App.', 'free, respectful, cancellations in good time in the app.')}</span></label>`;
+    return `${topbar(L(`Schritt ${m.step} von 2`, `Step ${m.step} of 2`), `<button class="iconbtn" data-a="back" aria-label="${L('Schließen', 'Close')}">${ic('x')}</button>`)}
+      <div class="progress" style="padding-top:0"><i class="on"></i><i class="${m.step > 1 ? 'on' : ''}"></i></div>
+      <div class="pad" style="padding-top:22px">${body}<div class="sp24"></div></div>
+      <div class="footbar">${m.step > 1 ? `<button class="u" data-a="mnStep" data-d="-1">${L('Zurück', 'Back')}</button>` : ''}<span class="grow"></span><button class="btn" data-a="mnStep" data-d="1">${m.step === 2 ? L('Treffen einreichen', 'Submit meetup') : L('Weiter', 'Next')}</button></div>`;
+  };
+  const MEET_IMGS = ['img/spieleabend.jpg', 'img/wanderin-portrait.jpg', 'img/gitarre.jpg', 'img/kraeuter-wiese.jpg', 'img/yoga-wiese.jpg', 'img/barista.jpg', 'img/mtb-trail.jpg', 'img/familie-kraeuter.jpg'];
+  V.meetDone = p => {
+    const o = offer(p.id), live = o && oStatus(o) === 'published';
+    return `${topbar('', '', true)}<div class="pad success" style="padding-top:30px;text-align:center">
+      <div class="ok" style="margin:0 auto 16px"><svg class="draw" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div>
+      <div class="box"><h1 class="h2">${live ? L('Dein Treffen ist online', 'Your meetup is live') : L('Danke – fast geschafft!', 'Thanks – almost done!')}</h1>
+      <p class="muted" style="margin-top:8px">${live ? L('Gäste können sich ab sofort anmelden.', 'Guests can sign up right away.') : L('Wir schauen uns dein erstes Treffen kurz an – meist noch am selben Tag. Du bekommst eine Nachricht unter „Buchungen › Nachrichten“. Weitere Treffen gehen danach sofort online.', 'We’ll take a quick look at your first meetup – usually the same day. You’ll get a message under “Bookings › Messages”. Further meetups go live right away after that.')}</p>
+      <div class="sp24"></div><button class="btn block" data-a="home">${L('Zur Startseite', 'Back to home')}</button>
+      <p class="tiny muted" style="margin-top:12px">${L('Demo: Die Freigabe erteilst du im Betreiber-Cockpit unter „Freigaben“.', 'Demo: approve it in the operator cockpit under “Approvals”.')}</p></div></div>`;
   };
   V.hostStatus = () => {
     const hs = meHost().status;
@@ -1036,7 +1058,7 @@
       : empty('@chat', L('Keine Nachrichten', 'No messages'), L('Wenn Gäste reservieren oder dir schreiben, siehst du es hier.', 'When guests reserve or message you, you’ll see it here.')));
   };
   V.hmenu = () => {
-    const h = host(S.hostAs), meOk = meHost().status === 'approved';
+    const h = host(S.hostAs), meOk = meIsHost();
     return `<div class="pagehead"><h1 class="h1">${L('Menü', 'Menu')}</h1></div>
       <button class="modeswitch" data-a="mode" data-m="guest">${ic('arrow-left-right')}<span class="grow"><b>${L('Zum Gast-Modus wechseln', 'Switch to guest mode')}</b><span>${L('Erlebnisse entdecken und buchen', 'Discover and book experiences')}</span></span>${ic('chevron-right')}</button>
       <button class="profilecard" data-a="go" data-v="hostp" data-id="${h.id}">${avatar(h, 'lg')}<div class="grow"><b style="font-size:19px">${esc(h.name)}</b><div class="muted small">${esc(HT(h, 'role'))}</div><div class="u small" style="margin-top:4px">${L('Öffentliches Profil ansehen', 'View public profile')}</div></div></button>
@@ -1142,10 +1164,12 @@
   const fillN = () => C.offers.filter(o => o.fill).length;
   V.aover = () => {
     const s = statsNow(), sel = S.barSel;
+    const cbs = (S.callbacks || []).filter(c => c.st === 'open');
     const hq = hostsAll().filter(h => h.status === 'submitted').length, oq = allOffers().filter(o => oStatus(o) === 'pending').length, rq = S.reports.filter(r => r.st === 'open').length;
     const tags = Object.entries(s.byTag).sort((a, b) => b[1] - a[1]), tmax = tags[0][1];
     const tile = (v, l, sub) => `<div class="kpi"><b>${v}</b><span>${l}</span>${sub ? `<em>${sub}</em>` : ''}</div>`;
     return `<div class="pagehead"><h1 class="h1">${L('Übersicht', 'Overview')}</h1><p class="muted">${RG().name} · ${L('letzte 30 Tage', 'last 30 days')}</p></div><div class="pad">
+      ${cbs.length ? `<div class="cblist"><b>${ic('phone')} ${L('Rückruf-Wünsche', 'Callback requests')} (${cbs.length})</b>${cbs.map(c => `<div class="cbitem"><div class="grow"><b>${esc(c.name)}</b> · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a><div class="small muted">${{ vm: L('vormittags', 'mornings'), nm: L('nachmittags', 'afternoons'), ab: L('abends', 'evenings') }[c.time] || ''} · ${esc(c.w)}${c.note ? ' · ' + esc(c.note) : ''}</div></div><button class="btn sm ghost" data-a="cbDone" data-id="${c.id}">${L('Erledigt', 'Done')}</button></div>`).join('')}</div>` : ''}
       ${hq + oq + rq ? `<div class="todo">${hq ? `<button data-a="tabTo" data-t="aqueue" data-s="hosts">${ic('badge-check')}<b>${hq}</b> ${L('Bewerbung(en) prüfen', 'application(s) to review')}</button>` : ''}${oq ? `<button data-a="tabTo" data-t="aqueue" data-s="offers">${ic('store')}<b>${oq}</b> ${L('Angebot(e) freigeben', 'listing(s) to approve')}</button>` : ''}${rq ? `<button data-a="tabTo" data-t="areports">${ic('flag')}<b>${rq}</b> ${L('Meldung(en) offen', 'open report(s)')}</button>` : ''}</div>` : `<div class="info ok">${ic('circle-check')}<div>${L('Alles erledigt – keine offenen Freigaben.', 'All done – nothing waiting for approval.')}</div></div>`}
       <div class="kpis">${tile(big(s.b30), L('Buchungen', 'Bookings'))}${tile(big(s.guests), L('Gäste', 'Guests'))}${tile(eur(s.revenue).replace(/,00/, ''), L('Umsatz der Gastgeber', 'Host revenue'), L('vor Ort bezahlt', 'paid on site'))}${tile(s.util + ' %', L('Auslastung', 'Occupancy'), L('nächste 30 Tage', 'next 30 days'))}${tile(s.hosts, L('Aktive Gastgeber', 'Active hosts'))}${tile(s.live, L('Angebote online', 'Live listings'))}</div>
       <div class="chartcard"><h3>${L('Buchungen pro Woche', 'Bookings per week')}</h3>${barChart(s.weeks, s.labels, sel)}<p class="tiny muted">${L('Antippen für Werte.', 'Tap a bar for its value.')} ${sel != null ? `<b>${s.labels[sel]}: ${s.weeks[sel]} ${L('Buchungen', 'bookings')}</b>` : ''}</p></div>
@@ -1258,7 +1282,7 @@
     return `<div class="pagehead"><h1 class="h1">${L('Meldungen', 'Reports')}</h1></div><div class="pad">` + (list.length ? list.map(r => {
       const o = offer(r.offerId);
       return `<div class="occ"><div class="between"><b>${esc(o ? T(o, 'title') : '–')}</b>${r.st === 'open' ? `<span class="pill bad">${L('Offen', 'Open')}</span>` : `<span class="pill">${L('Erledigt', 'Resolved')}</span>`}</div><div class="small muted">${esc(txt(r.reason))} · ${esc(r.w)}</div>${r.text ? `<p class="small" style="margin-top:6px">„${esc(r.text)}“</p>` : ''}
-        ${r.st === 'open' ? `<div class="row" style="margin-top:10px"><button class="btn sm out" data-a="go" data-v="aoffer" data-id="${r.offerId}">${L('Angebot prüfen', 'Review listing')}</button><button class="btn sm ghost" data-a="resolveReport" data-id="${r.id}">${L('Erledigt', 'Resolve')}</button></div>` : ''}</div>`;
+        ${r.st === 'open' ? `<div class="row" style="margin-top:10px"><button class="btn sm out" data-a="go" data-v="aoffer" data-id="${r.offerId}">${L('Angebot prüfen', 'Review listing')}</button><button class="btn sm ghost" data-a="resolveReport" data-id="${r.id}">${L('Wieder freigeben', 'Restore')}</button><button class="btn sm ghost" style="color:var(--bad)" data-a="blockReport" data-id="${r.id}">${L('Sperren', 'Suspend')}</button></div>` : ''}</div>`;
     }).join('') : empty('flag', L('Keine Meldungen', 'No reports'), L('Gäste können Angebote über „Angebot melden“ in der Detailansicht melden.', 'Guests can report listings via “Report this listing” on the detail page.'))) + '</div>';
   };
 
@@ -1309,6 +1333,23 @@
     };
   };
   const REASONS = () => [both('Falsche oder irreführende Angaben', 'False or misleading information'), both('Unangemessene Inhalte', 'Inappropriate content'), both('Sicherheitsbedenken', 'Safety concerns'), both('Sieht nach Betrug aus', 'Looks like a scam'), both('Etwas anderes', 'Something else')];
+  SH.callback = () => {
+    const c = S.cb || (S.cb = { name: S.me.name || '', phone: S.me.phone || '', time: 'vm', note: '' });
+    const t = (v, l) => `<button class="chip ${c.time === v ? 'on' : ''}" data-a="cbTime" data-v="${v}">${l}</button>`;
+    return { t: L('Wir rufen dich an', 'We’ll call you'),
+      b: `<p class="muted small" style="margin-bottom:12px">${L('Erzähl uns am Telefon von deinem Erlebnis – wir legen das Angebot für dich an, du bestätigst es nur noch.', 'Tell us about your experience on the phone – we create the listing for you, you just confirm it.')}</p>
+        ${field(L('Name', 'Name'), 'cb.name', c.name, { ac: 'name', err: c.err && !String(c.name).trim() ? L('Bitte Namen angeben.', 'Please enter your name.') : '' })}
+        ${field(L('Telefon', 'Phone'), 'cb.phone', c.phone, { type: 'tel', mode: 'tel', ac: 'tel', err: c.err && String(c.phone || '').replace(/\D/g, '').length < 6 ? L('Bitte Telefonnummer angeben.', 'Please enter a phone number.') : '' })}
+        <div class="field"><span>${L('Wann passt es dir?', 'When suits you?')}</span><div class="chips">${t('vm', L('Vormittags', 'Mornings'))}${t('nm', L('Nachmittags', 'Afternoons'))}${t('ab', L('Abends', 'Evenings'))}</div></div>
+        ${field(L('Worum geht’s? (optional)', 'What is it about? (optional)'), 'cb.note', c.note, { ph: L('z. B. Käserei-Führung in Seeg', 'e.g. dairy tour in Seeg') })}`,
+      f: `<button class="btn ghost" data-a="closeSheet">${L('Abbrechen', 'Cancel')}</button><button class="btn" data-a="cbSend">${L('Rückruf anfragen', 'Request a call')}</button>` };
+  };
+  SH.meetRules = () => ({ t: L('Regeln für Treffen', 'Meetup rules'), b: `<ul class="rules">${[
+    L('Treffen sind kostenlos. Eine Hutkasse ist freiwillig und wird nur vor Ort angeboten.', 'Meetups are free. A tip jar is voluntary and only offered on site.'),
+    L('Treffpunkt möglichst an einem öffentlichen Ort. Bei dir zu Hause oder mit Kindern prüfen wir vorher deinen Ausweis.', 'Meet in a public place where possible. For meetups at your home or with children we check your ID first.'),
+    L('Respektvoll, offen für alle, keine Werbung und kein Verkauf.', 'Respectful, open to all, no advertising and no selling.'),
+    L('Absagen rechtzeitig über die App – Angemeldete werden automatisch benachrichtigt.', 'Cancel in good time via the app – participants are notified automatically.'),
+    L('Gemeldete Treffen pausieren wir, bis wir sie geprüft haben.', 'Reported meetups are paused until we have reviewed them.')].map(x => `<li>${ic('check')}<span>${x}</span></li>`).join('')}</ul>` });
   SH.report = p => {
     const r = S.rep || (S.rep = { reason: -1, text: '' });
     return {
@@ -1420,6 +1461,7 @@
   };
   function render() {
     document.documentElement.lang = S.lang;
+    if (S.bh && !S.bh.v2) S.bh = null;
     if (S.tab.guest === 'inbox') { S.tab.guest = 'trips'; S.stacks['guest:trips'] = [{ v: 'trips', p: {} }, { v: 'inbox', p: {} }]; }
     const top = cur();
     const fn = V[top.v] || V[S.tab[S.mode]];
@@ -1559,7 +1601,8 @@
     repReason: d => { S.rep.reason = Number(d.v); },
     sendReport: d => {
       S.reports.push({ id: 'r' + S.seq++, offerId: d.id, reason: REASONS()[S.rep.reason], text: (S.rep.text || '').trim(), st: 'open', w: fD(today()) });
-      S.sheet = null; S.rep = null; toast(L('Danke! Das Team prüft deine Meldung.', 'Thanks! The team will review your report.'));
+      if (oStatus(offer(d.id)) === 'published') S.offerSt[d.id] = 'review';
+      S.sheet = null; S.rep = null; toast(L('Danke! Das Angebot ist pausiert, bis das Team die Meldung geprüft hat.', 'Thanks! The listing is paused until the team has reviewed the report.'));
     },
     toggleInt: d => { const a = S.me.interests, i = a.indexOf(d.id); if (i >= 0) a.splice(i, 1); else a.push(d.id); },
     setHome: d => { S.me.home = d.v; S.sheet = null; },
@@ -1580,7 +1623,7 @@
     mode: d => {
       saveScroll(); S.sheet = null;
       if (d.m === 'host') {
-        const as = d.as || (S.mode === 'host' ? S.hostAs : (meHost().status === 'approved' ? 'me' : S.hostAs));
+        const as = d.as || (S.mode === 'host' ? S.hostAs : (meIsHost() ? 'me' : S.hostAs));
         if (as !== S.hostAs) Object.keys(S.stacks).filter(k => k.startsWith('host:')).forEach(k => delete S.stacks[k]);
         S.hostAs = as; if (d.as) S.tab.host = 'today';
       }
@@ -1601,11 +1644,55 @@
     regionSoon: d => { S.sheet = null; toast(L(`${d.v}: in Vorbereitung.`, `${d.v}: coming soon.`)); },
     /* Gastgeber werden */
     startBecome: d => {
+      if (d && d.t === 'privat') return A.startMeet();
+      if (S.bh && S.bh.v2) { go('become'); return; }
       const n = String(S.me.name || '').trim().split(' ');
-      S.bh = { step: 0, first: n[0] || '', last: n.slice(1).join(' '), email: S.me.email || '', phone: S.me.phone || '', place: S.me.home, web: '', photo: null, tags: [], role: '', exp: '', bio: '', langs: [S.lang], freq: '', type: 'gewerblich', company: '', addr: '', vat: '', taxid: '', docs: {}, rules: false, true: false, privacy: false, err: {} };
-      if (d && d.t) S.bh.type = d.t;
+      S.bh = { v2: 1, step: 0, title: '', tags: [], bio: '', price: '', place: S.me.home || 'Füssen', imgs: [], first: n[0] || '', last: n.slice(1).join(' '), email: S.me.email || '', phone: S.me.phone || '', web: '', photo: null, role: '', exp: '', langs: [S.lang], freq: '', type: 'gewerblich', company: '', addr: '', vat: '', taxid: '', docs: {}, rules: false, err: {} };
       go('become');
     },
+    startMeet: () => {
+      const n = String(S.me.name || '').trim().split(' ');
+      S.mn = { step: 1, title: '', date: iso(addD(today(), 10)), t: '18:00', place: S.me.home || 'Füssen', max: '12', mp: '', desc: '', img: MEET_IMGS[0], tip: false, home: false, kids: false, first: n[0] || '', email: S.me.email || '', phone: S.me.phone || '', code: '', idDoc: '', rules: false, err: {} };
+      go('meetNew');
+    },
+    mnImg: d => { S.mn.img = d.v; },
+    mnStep: d => {
+      const m = S.mn, err = {};
+      if (Number(d.d) < 0) { m.step = 1; m.err = {}; cur().sc = 0; return; }
+      if (m.step === 1) {
+        if (String(m.title).trim().length < 5) err.title = L('Bitte kurz beschreiben (mind. 5 Zeichen).', 'Please describe briefly (at least 5 characters).');
+        if (!m.date || parse(m.date) <= today()) err.date = L('Bitte ein Datum in der Zukunft.', 'Please choose a future date.');
+        if (!String(m.mp).trim()) err.mp = L('Bitte Treffpunkt angeben.', 'Please enter a meeting point.');
+      } else {
+        if (!String(m.first).trim()) err.first = L('Bitte Vornamen angeben.', 'Please enter your first name.');
+        if (!emailOk(m.email)) err.email = L('Bitte gültige E-Mail-Adresse angeben.', 'Please enter a valid email address.');
+        if (String(m.phone || '').replace(/\D/g, '').length < 6) err.phone = L('Bitte Handynummer angeben.', 'Please enter your mobile number.');
+        if (String(m.code).trim() !== '1234') err.code = L('Code stimmt nicht (Demo: 1234).', 'Code doesn’t match (demo: 1234).');
+        if (mnNeedsId(m) && !m.idDoc) err.id = L('Bitte Ausweisfoto hinzufügen.', 'Please add a photo of your ID.');
+        if (!m.rules) err.rules = 1;
+      }
+      m.err = err; if (Object.keys(err).length) { toast(L('Bitte ergänze die markierten Angaben.', 'Please complete the highlighted fields.')); return; }
+      if (m.step === 1) { m.step = 2; cur().sc = 0; return; }
+      const h = S.me.host || {};
+      if (!['approved', 'community'].includes(h.status)) S.me.host = Object.assign({}, h, { status: 'community', type: 'privat', first: m.first.trim(), email: m.email.trim(), phone: m.phone.trim(), place: m.place, role: L('Organisiert Treffen', 'Hosts meetups'), langs: [S.lang], docs: m.idDoc ? { id: m.idDoc } : {}, at: Date.now() });
+      S.me.name = S.me.name || m.first.trim(); S.me.email = S.me.email || m.email.trim(); S.me.phone = S.me.phone || m.phone.trim();
+      const first = !hasLive('me');
+      S.hostAs = 'me';
+      S.wiz = { id: 'my-' + S.seq++, type: 'meet', title: m.title.trim(), tag: 'gemeinschaft', sub: String(m.desc).trim().split(/[.!?]/)[0] || m.title.trim(), desc: String(m.desc).trim() || m.title.trim(), inc: '', bring: '', place: m.place, mp: m.mp.trim(), addr: m.mp.trim() + ', ' + m.place, setting: 'Draußen', price: '0', min: '1', max: m.max, dur: '120', pay: '', cancel: '2', imgs: [m.img], date: m.date, t: m.t, te: m.t, rep: '1', tip: !!m.tip };
+      const o = wizOffer(); o.status = first || mnNeedsId(m) ? 'pending' : 'published'; o.home = !!m.home;
+      S.myOffers.push(o); S.wiz = null; S.mn = null;
+      sys(teamThread(), first ? both(`Danke, ${m.first}! Wir schauen uns dein erstes Treffen „${o.title}“ kurz an und melden uns hier – meist noch am selben Tag.`, `Thanks, ${m.first}! We’ll take a quick look at your first meetup “${o.title}” and reply here – usually the same day.`) : both(`Dein Treffen „${o.title}“ ist online.`, `Your meetup “${o.title}” is live.`), 'team');
+      const s = stk(); s.pop(); s.push({ v: 'meetDone', p: { id: o.id } });
+    },
+    bhImg: d => { S.bh.imgs = [d.v]; },
+    bhLater: () => { back(); toast(L('Gespeichert – du kannst jederzeit weitermachen.', 'Saved – you can continue any time.')); },
+    cbTime: d => { S.cb.time = d.v; },
+    cbSend: () => {
+      const c = S.cb; if (!String(c.name).trim() || String(c.phone || '').replace(/\D/g, '').length < 6) { c.err = 1; toast(L('Bitte Name und Telefonnummer angeben.', 'Please enter name and phone number.')); return; }
+      (S.callbacks = S.callbacks || []).push({ id: 'cb' + S.seq++, name: c.name.trim(), phone: c.phone.trim(), time: c.time, note: String(c.note || '').trim(), w: fD(today()), st: 'open' });
+      S.sheet = null; S.cb = null; toast(L('Gespeichert – wir melden uns. (Beta: Anfrage liegt im Cockpit dieses Geräts.)', 'Saved – we’ll be in touch. (Beta: the request is in this device’s cockpit.)'));
+    },
+    cbDone: d => { const c = (S.callbacks || []).find(x => x.id === d.id); if (c) c.st = 'done'; },
     bhType: d => { S.bh.type = d.v; S.bh.err = {}; },
     bhToggle: d => { const a = S.bh[d.k], i = a.indexOf(d.v); if (i >= 0) a.splice(i, 1); else a.push(d.v); S.bh.err = {}; },
     bhGo: d => { S.bh.step = Number(d.s); S.bh.err = {}; cur().sc = 0; },
@@ -1613,29 +1700,24 @@
       const b = S.bh, err = {}, need = (k, m) => { if (!String(b[k] || '').trim()) err[k] = m; };
       if (Number(d.d) < 0) { if (b.step === 0) { back(); return; } b.step--; b.err = {}; cur().sc = 0; return; }
       if (b.step === 1) {
+        if (String(b.title).trim().length < 5) err.title = L('Bitte einen aussagekräftigen Titel (mind. 5 Zeichen).', 'Please enter a meaningful title (at least 5 characters).');
+        if (!b.tags.length) err.tags = 1;
+        if (String(b.bio).trim().length < 30) err.bio = L('Bitte zwei, drei Sätze für deine Gäste.', 'Please write two or three sentences for guests.');
+        if (!(Number(String(b.price).replace(',', '.')) > 0)) err.price = L('Bitte Preis angeben.', 'Please enter a price.');
+      }
+      if (b.step === 2) {
         need('first', L('Bitte Vornamen angeben.', 'Please enter your first name.')); need('last', L('Bitte Nachnamen angeben.', 'Please enter your last name.'));
         if (!emailOk(b.email)) err.email = L('Bitte gültige E-Mail-Adresse angeben.', 'Please enter a valid email address.');
         if (String(b.phone || '').replace(/\D/g, '').length < 6) err.phone = L('Bitte Handynummer angeben.', 'Please enter your mobile number.');
-      }
-      if (b.step === 2) {
-        if (!b.tags.length) err.tags = L('Bitte mindestens einen Bereich wählen.', 'Please choose at least one category.');
-        need('role', L('Bitte kurz beschreiben.', 'Please describe briefly.'));
-        if (String(b.exp).trim().length < 10) err.exp = L('Bitte kurz deine Erfahrung beschreiben.', 'Please briefly describe your experience.');
-        if (String(b.bio).trim().length < 30) err.bio = L('Bitte zwei, drei Sätze für deine Gäste.', 'Please write two or three sentences for guests.');
-        if (!b.langs.length) err.langs = L('Bitte mindestens eine Sprache wählen.', 'Please choose at least one language.');
-        need('freq', L('Bitte auswählen.', 'Please choose.'));
-      }
-      if (b.step === 3 && b.type !== 'privat') {
         if (b.type === 'verein') need('company', L('Bitte Vereinsnamen angeben.', 'Please enter the name of the association.'));
         need('addr', L('Bitte Anschrift angeben.', 'Please enter the address.'));
-        if (b.type !== 'verein') need('vat', L('Bitte auswählen.', 'Please choose.'));
       }
-      if (b.step === 4 && DOCS(b).some(([k, , , req]) => req && !b.docs[k])) err.docs = L('Bitte alle Pflicht-Nachweise hinzufügen.', 'Please add all required documents.');
-      if (b.step === 5 && !(b.rules && b.true && b.privacy)) err.rules = 1;
+      if (b.step === 3) { if (DOCS(b).some(([k, , , req]) => req && !b.docs[k])) err.docs = L('Bitte alle Pflicht-Nachweise hinzufügen.', 'Please add all required documents.'); if (!b.rules) err.rules = 1; }
       b.err = err; if (Object.keys(err).length) { toast(L('Bitte ergänze die markierten Angaben.', 'Please complete the highlighted fields.')); return; }
-      if (b.step < 5) { b.step++; cur().sc = 0; return; }
-      const keep = ['first', 'last', 'email', 'phone', 'place', 'web', 'photo', 'tags', 'role', 'exp', 'bio', 'langs', 'freq', 'type', 'company', 'addr', 'vat', 'taxid', 'docs'];
-      S.me.host = { status: 'submitted', at: Date.now() }; keep.forEach(k => { S.me.host[k] = typeof b[k] === 'string' ? b[k].trim() : b[k]; });
+      if (b.step < 3) { b.step++; cur().sc = 0; return; }
+      const keep = ['first', 'last', 'email', 'phone', 'place', 'web', 'photo', 'tags', 'bio', 'langs', 'type', 'company', 'addr', 'vat', 'taxid', 'docs'];
+      S.me.host = { status: 'submitted', at: Date.now(), role: b.title.trim(), draft: { title: b.title.trim(), tag: b.tags[0], sub: b.bio.trim().split(/(?<=[.!?])\s/)[0], desc: b.bio.trim(), price: String(b.price), imgs: b.imgs.slice(), place: b.place } };
+      keep.forEach(k => { S.me.host[k] = typeof b[k] === 'string' ? b[k].trim() : b[k]; });
       S.me.name = S.me.name || `${b.first} ${b.last}`.trim(); S.me.email = S.me.email || b.email; S.me.phone = S.me.phone || b.phone;
       sys(teamThread(), both(`Danke für deine Bewerbung, ${b.first}! Wir prüfen deine Angaben und Nachweise normalerweise innerhalb von 3 Werktagen und melden uns hier.`, `Thanks for applying, ${b.first}! We usually review your details and documents within 3 working days and will reply here.`), 'team');
       S.bh = null; const s = stk(); s.pop(); s.push({ v: 'hostStatus', p: {} });
@@ -1643,9 +1725,12 @@
     },
     /* Gastgeber */
     startWiz: () => {
+      if (S.hostAs === 'me' && meHost().status === 'community') { A.startMeet(); return; }
       if (S.hostAs === 'me' && meHost().status !== 'approved') { toast(L('Erst nach der Freigabe deiner Bewerbung möglich.', 'Possible once your application is approved.')); return; }
       const h = host(S.hostAs);
       S.wiz = { step: 1, type: 'exp', title: '', tag: '', sub: '', desc: '', inc: '', bring: '', place: h.place || 'Füssen', mp: '', addr: '', setting: 'Draußen', price: '35', min: '4', max: '10', dur: '120', pay: 'Bar oder EC-Karte vor Ort', cancel: '48', imgs: [], date: iso(addD(today(), 14)), t: '10:00', te: '12:00', rep: '1', rights: false, rules: false, err: {} };
+      const dr = S.hostAs === 'me' && S.me.host && S.me.host.draft;
+      if (dr && !S.myOffers.some(o => o.host === 'me')) Object.assign(S.wiz, { title: dr.title, tag: dr.tag || '', sub: dr.sub || '', desc: dr.desc || '', price: dr.price || '35', imgs: (dr.imgs || []).slice(), place: dr.place || S.wiz.place });
       go('wiz');
     },
     wizSet: d => { S.wiz[d.k] = d.v; if (d.k === 'type' && d.v === 'meet') S.wiz.price = '0'; if (d.k === 'type' && d.v === 'exp' && S.wiz.price === '0') S.wiz.price = '35'; if (d.k === 'tag') S.wiz.err.tag = 0; },
@@ -1664,10 +1749,11 @@
       w.err = err; if (Object.keys(err).length) { toast(L('Bitte ergänze die markierten Angaben.', 'Please complete the highlighted fields.')); return; }
       if (w.step < WIZ) { w.step++; cur().sc = 0; return; }
       w.id = 'my-' + S.seq++;
-      const o = wizOffer(); o.status = 'pending';
+      const trusted = hasLive(S.hostAs) && !S.reports.some(r => r.st === 'open' && (offer(r.offerId) || {}).host === S.hostAs);
+      const o = wizOffer(); o.status = trusted ? 'published' : 'pending';
       S.myOffers.push(o); S.wiz = null;
       const s = stk(); s.pop(); s.push({ v: 'hoffer', p: { id: o.id } });
-      toast(L('Eingereicht – das Team prüft dein Angebot.', 'Submitted – the team will review your listing.'));
+      toast(trusted ? L('Veröffentlicht – dein Angebot ist online.', 'Published – your listing is live.') : L('Eingereicht – das Team prüft dein erstes Angebot.', 'Submitted – the team will review your first listing.'));
     },
     pauseOffer: d => { const o = offer(d.id); S.offerSt[o.id] = oStatus(o) === 'paused' ? 'published' : 'paused'; toast(S.offerSt[o.id] === 'paused' ? L('Pausiert – Gäste sehen das Angebot nicht mehr.', 'Paused – guests no longer see this listing.') : L('Wieder online.', 'Back online.')); },
     addDateDo: d => {
@@ -1717,7 +1803,8 @@
       audit(d.what === 'host' ? `Bewerbung abgelehnt: ${host(d.id).name} – ${why}` : `Angebot ${d.what === 'suspend' ? 'offline genommen' : 'abgelehnt'}: ${offer(d.id).title} – ${why}`, d.what === 'host' ? `Application rejected: ${host(d.id).name} – ${why}` : `Listing ${d.what === 'suspend' ? 'taken offline' : 'rejected'}: ${offer(d.id).title} – ${why}`);
       S.sheet = null; S.rj = null; back(); toast(L('Gespeichert', 'Saved'));
     },
-    resolveReport: d => { S.reports.find(x => x.id === d.id).st = 'done'; audit('Meldung als erledigt markiert', 'Report marked as resolved'); toast(L('Als erledigt markiert', 'Marked as resolved')); },
+    resolveReport: d => { const r = S.reports.find(x => x.id === d.id); r.st = 'done'; if (S.offerSt[r.offerId] === 'review') S.offerSt[r.offerId] = 'published'; audit('Meldung geprüft – Angebot wieder online', 'Report reviewed – listing back online'); toast(L('Erledigt – Angebot wieder online', 'Resolved – listing back online')); },
+    blockReport: d => { const r = S.reports.find(x => x.id === d.id); r.st = 'done'; S.offerSt[r.offerId] = 'suspended'; audit('Meldung bestätigt – Angebot gesperrt', 'Report upheld – listing suspended'); toast(L('Angebot gesperrt', 'Listing suspended')); },
   };
 
   const F = {
@@ -1751,12 +1838,13 @@
   const onInput = e => {
     const el = e.target;
     if (el.dataset.bind) { setPath(el.dataset.bind, el.type === 'checkbox' ? el.checked : el.value); save(); }
+    if (el.dataset.mndoc && el.files && el.files[0] && S.mn) { S.mn.idDoc = el.files[0].name || 'ausweis.jpg'; S.mn.err = {}; saveScroll(); render(); }
     if (el.dataset.doc && el.files && el.files[0]) { S.bh.docs[el.dataset.doc] = el.files[0].name || 'foto.jpg'; S.bh.err = {}; saveScroll(); render(); }
     if (el.dataset.up && el.files && el.files.length) addPhotos(el.files, el.dataset.up);
     if (el.dataset.bind === 'wiz.place' && S.wiz) { S.wiz.geo = null; if (MAPS.pick) DRAW.pick(MAPS.pick); }
   };
-  $app.addEventListener('input', e => { if (!e.target.dataset.up && !e.target.dataset.doc) onInput(e); });
-  $app.addEventListener('change', e => { const t = e.target; if (t.dataset.doc || t.dataset.up || (t.dataset.bind && (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'date' || t.type === 'time'))) onInput(e); });
+  $app.addEventListener('input', e => { if (!e.target.dataset.up && !e.target.dataset.doc && !e.target.dataset.mndoc) onInput(e); });
+  $app.addEventListener('change', e => { const t = e.target; if (t.dataset.doc || t.dataset.mndoc || t.dataset.up || (t.dataset.bind && (t.tagName === 'SELECT' || t.type === 'checkbox' || t.type === 'date' || t.type === 'time'))) onInput(e); });
   $app.addEventListener('scroll', e => {
     const s = e.target;
     if (s.id === 'view') { const d = s.querySelector('.dhead'); if (d) d.classList.toggle('show', s.scrollTop > 250); const fb = $app.querySelector('.fab.lazy'); if (fb) fb.classList.toggle('show', s.scrollTop > 380); return; }

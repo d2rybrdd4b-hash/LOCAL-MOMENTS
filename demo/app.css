@@ -974,3 +974,27 @@ em{font-style:normal}
 .pst-cta svg.i{width:14px;height:14px}
 @media (prefers-reduced-motion:reduce){.pst-track{animation:none}.pst-run{overflow-x:auto}}
 @media (min-width:900px){html:not(.phone) .pstrip{margin-inline:20px;border:1px solid var(--line);border-radius:14px}}
+
+/* ---------- Einfachere Gastgeber-Abläufe ---------- */
+.steps3{display:grid;gap:10px;margin-top:10px}
+.steps3>div{display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:start}
+.steps3 i{grid-row:span 2;width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;font-style:normal;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center}
+.steps3 b{font-size:15px}
+.steps3 span{font-size:13px;color:var(--ink2)}
+.cbrow{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:1px dashed #cdbf9f;border-radius:14px;background:#faf6ec;text-align:left}
+.cbrow>svg.i:first-child{color:var(--brand);width:20px;height:20px;flex:none}
+.cbrow b{display:block;font-size:14.5px}
+.cbrow .grow span{display:block;font-size:12.5px;color:var(--ink2);margin-top:1px;line-height:1.35}
+.photopick.sm{grid-template-columns:repeat(4,1fr);gap:6px}
+.photopick.sm button{border-width:2px;border-radius:8px}
+.pvcard{max-width:240px;margin-top:8px;pointer-events:none}
+.rules{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.rules li{display:flex;gap:10px;font-size:14px;line-height:1.45}
+.rules li svg.i{flex:none;width:18px;height:18px;color:var(--brand);margin-top:1px}
+.cblist{border:1px solid var(--gold);background:#faf6ec;border-radius:14px;padding:12px 14px;margin-bottom:14px}
+.cblist>b{display:flex;align-items:center;gap:8px;font-size:14px}
+.cblist>b svg.i{width:16px;height:16px;color:var(--brand)}
+.cbitem{display:flex;align-items:center;gap:10px;padding:10px 0 2px;border-top:1px solid var(--line);margin-top:10px}
+.cbitem a{color:var(--brand)}
+@media (min-width:900px){html:not(.phone) .photopick.sm{grid-template-columns:repeat(6,1fr)}}
+.occ .row{flex-wrap:wrap;gap:8px}
