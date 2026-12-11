@@ -469,9 +469,10 @@
     return `<section class="homehero ${intro}">
       <div class="hh-bg" aria-hidden="true" data-keep>${list.map((x, i) => `<div class="hh-img ${heroReady.has(x[0]) ? 'ld' : ''}" data-src="${x[0]}" style="background-image:url(${x[0]});${dl(i)}"></div>`).join('')}</div>
       <div class="hh-shade" aria-hidden="true"></div>
-      <div class="hh-top">${logo('light')}${region}</div>
+      <div class="hh-top"><button class="logobtn" data-a="goHome" aria-label="${L('Zur Startseite', 'Go to home')}">${logo('light')}</button></div>
       <div class="hh-body">
         <h1>${greeting()}${S.me.name ? ', ' + esc(S.me.name) : ''}</h1>
+        <button class="hh-loc ${LOC() ? 'on' : ''}" data-a="sheet" data-k="region">${ic(LOC() && LOC().geo ? 'navigation' : 'map-pin')}<span>${LOC() ? esc(locIn().replace(/^./, c => c.toUpperCase())) + (LOC().r ? ` · ${LOC().r} km` : '') : L('In deiner Nähe', 'Near you')}</span><b>${LOC() ? L('Ändern', 'Change') : L('Umkreis', 'Radius')}</b></button>
         <div class="hh-search">${pill}</div>
       </div>
       <button class="hh-down" data-a="heroDown">${L('Entdecken', 'Explore')}${ic('chevron-down')}</button></section>`;
@@ -480,13 +481,13 @@
   V.explore = () => {
     const q = S.q;
     const home = !q && S.cat === 'foryou';
-    const region = `<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}${esc(LOC() ? locName() + (LOC().r ? ' · ' + LOC().r + ' km' : '') : AREA() ? areaName(AREA()) : RG().name)}${ic('chevron-down')}</button>`;
+    const region = `<button class="regionpill" data-a="sheet" data-k="region">${ic('map-pin')}<span class="rp-t">${esc(LOC() ? (LOC().r ? LOC().r + ' km' : locName()) : AREA() ? areaName(AREA()) : RG().name)}</span>${ic('chevron-down')}</button>`;
     const pill = `<button class="searchpill" data-a="search">${ic('search')}
-      <div class="grow"><div class="s1">${q ? L('Deine Suche', 'Your search') : L('Was möchtest du erleben?', 'What would you like to do?')}</div><div class="s2">${q ? esc(qSummary(q)) : L('Überall · Jederzeit · Personen', 'Anywhere · Any time · Guests')}</div></div>
+      <div class="grow"><div class="s1">${q ? L('Deine Suche', 'Your search') : L('Was möchtest du erleben?', 'What would you like to do?')}</div><div class="s2">${q ? esc(qSummary(q)) : (LOC() ? esc(locName() + (LOC().r ? ' · ' + LOC().r + ' km' : '')) + L(' · Jederzeit · Personen', ' · Any time · Guests') : L('Überall · Jederzeit · Personen', 'Anywhere · Any time · Guests'))}</div></div>
       <span class="filt" ${q ? `data-a="clearQ" aria-label="${L('Suche löschen', 'Clear search')}"` : ''}>${ic(q ? 'x' : 'sliders-horizontal')}</span></button>`;
-    let h = home ? homeHero(region, pill) : `<div class="tophead">${logo()}${region}</div>`;
+    let h = home ? homeHero(region, pill) : `<div class="tophead"><button class="logobtn" data-a="goHome" aria-label="${L('Zur Startseite', 'Go to home')}">${logo()}</button>${region}</div>`;
     h += `<div class="searchwrap ${home ? 'onhome' : ''}">${home ? '' : pill}
-      ${q ? '<div style="height:12px"></div>' : `<div class="tchips" role="tablist">${THEMES().map(c => `<button class="tchip ${S.cat === c.id ? 'on' : ''}" role="tab" aria-selected="${S.cat === c.id}" data-a="cat" data-id="${c.id}">${c.l}</button>`).join('')}</div>`}</div>`;
+      ${q ? '<div style="height:12px"></div>' : `<div class="tchips" role="tablist">${THEMES().map(c => `<button class="tchip ${S.cat === c.id ? 'on' : ''}" role="tab" aria-selected="${S.cat === c.id}" data-a="cat" data-id="${S.cat === c.id && c.id !== 'foryou' ? 'foryou' : c.id}">${c.l}${S.cat === c.id && c.id !== 'foryou' ? ic('x') : ''}</button>`).join('')}</div>`}</div>`;
     if (!q && S.cat === 'foryou') h += forYou();
     else {
       const list = results();
@@ -1321,7 +1322,7 @@
       full: true, t: '',
       b: `<div class="sbox"><h3>${L('Was?', 'What?')}</h3><div class="chips">${chip('what', '', L('Alles', 'Everything'))}${C.interests.map(i => chip('what', i.id, intLabel(i), i.icon)).join('')}${chip('what', 'free', L('Nur kostenlos', 'Free only'), 'hand-heart')}</div></div>
         <div class="sbox"><h3>${L('Wann?', 'When?')}</h3><div class="chips">${chip('when', '', L('Jederzeit', 'Any time'))}${chip('when', 'today', L('Heute', 'Today'))}${chip('when', 'tomorrow', L('Morgen', 'Tomorrow'))}${chip('when', 'weekend', L('Dieses Wochenende', 'This weekend'))}${chip('when', 'week', L('Nächste 7 Tage', 'Next 7 days'))}${months.map(m => chip('when', 'm:' + m, whenLabel('m:' + m))).join('')}</div></div>
-        <div class="sbox"><h3>${L('Wo?', 'Where?')}</h3><div class="chips">${chip('where', '', L('Ganze Region', 'Whole region'), 'map')}${places.map(p => chip('where', p, p)).join('')}</div></div>
+        <div class="sbox"><h3>${L('Wo?', 'Where?')}</h3><button class="locgps sm ${LOC() ? 'on' : ''}" data-a="sheet" data-k="region">${ic('navigation')}<span><b>${LOC() ? esc(locName()) + (LOC().r ? ` · ${LOC().r} km` : '') : L('In meiner Nähe / Umkreis', 'Near me / radius')}</b><br><span class="small muted">${LOC() ? L('Umkreis ändern', 'Change radius') : L('Standort oder Ort + Umkreis wählen', 'Pick location or town + radius')}</span></span></button><div class="chips" style="margin-top:12px">${chip('where', '', L('Ganze Region', 'Whole region'), 'map')}${places.map(p => chip('where', p, p)).join('')}</div></div>
         <div class="sbox"><div class="between"><div><h3 style="margin:0">${L('Wer?', 'Who?')}</h3><span class="muted small">${L('Personen', 'Guests')}</span></div>${stepper(q.who, 'qWho', 1, 8)}</div></div>`,
       f: `<button class="u" data-a="qReset">${L('Alles löschen', 'Clear all')}</button><button class="btn" data-a="qApply">${ic('search')} ${offersN(visibleOffers().filter(o => matchQ(o, q)).length)} ${L('anzeigen', '')}</button>`,
     };
@@ -1566,7 +1567,8 @@
      AKTIONEN
      ========================================================= */
   const A = {
-    tab: d => { const t = d.t; if (S.tab[S.mode] === t) { S.stacks[tabKey()] = [{ v: t, p: {} }]; } else { saveScroll(); setTab(t); } },
+    goHome: () => { if (S.mode !== 'guest') S.mode = 'guest'; setTab('explore'); S.cat = 'foryou'; S.q = null; S.sheet = null; S.mapSel = null; S.stacks[tabKey()] = [{ v: 'explore', p: {}, sc: 0 }]; },
+    tab: d => { const t = d.t; if (S.tab[S.mode] === t) { S.stacks[tabKey()] = [{ v: t, p: {} }]; if (t === 'explore') { S.cat = 'foryou'; S.q = null; } } else { saveScroll(); setTab(t); } },
     tabTo: d => { saveScroll(); if (d.s) S.qSeg = d.s; setTab(d.t); S.stacks[tabKey()] = [{ v: d.t, p: {} }]; },
     back: () => back(),
     go: d => { if (d.v === 'map') S.mapSel = null; go(d.v, Object.assign({}, d)); },
