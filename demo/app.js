@@ -687,8 +687,7 @@
       <p class="small muted">${L(`Deine Kontaktdaten sieht nur ${esc(h.first)} – für diesen Termin.`, `Only ${esc(h.first)} sees your contact details – for this date only.`)}</p>
       <div class="sp16"></div>
       <div class="remopts"><label class="check"><input type="checkbox" data-bind="draft.rem" ${d.rem !== false ? 'checked' : ''}><span>${L('Erinnerung am Vortag per E-Mail', 'Reminder the day before by email')}</span></label>
-      <label class="check"><input type="checkbox" data-bind="draft.sms" ${d.sms ? 'checked' : ''}><span>${L('Zusätzlich per SMS erinnern', 'Also remind me by text message')} <span class="muted">${L('(nur mit Handynummer)', '(mobile number needed)')}</span></span></label>
-      <p class="tiny muted">${L('Beta: Es werden noch keine E-Mails oder SMS verschickt.', 'Beta: no emails or text messages are sent yet.')}</p></div>
+      <p class="tiny muted">${L('Beta: Es werden noch keine E-Mails verschickt.', 'Beta: no emails are sent yet.')}</p></div>
       <div class="sp16"></div>
       ${field(L(`Nachricht an ${esc(h.first)} (optional)`, `Message to ${esc(h.first)} (optional)`), 'draft.msg', d.msg, { area: true, ph: L('z. B. Wir kommen zu zweit, eine Person isst vegetarisch.', 'e.g. There are two of us, one is vegetarian.'), max: 500 })}
       <div class="hr"></div>
@@ -708,7 +707,7 @@
       <div class="pad"><h2 class="sec-t">${L('So geht’s weiter', 'What happens next')}</h2>
       <div class="facts">
         <div class="fact">${ic('calendar-check')}<div><b>${L('Deine Buchung ist gespeichert', 'Your booking is saved')}</b><span>${L('Du findest sie jederzeit unter „Buchungen“. Später kommt zusätzlich eine Bestätigung per E-Mail mit Link zum Verwalten – ganz ohne Konto.', 'You’ll always find it under “Bookings”. Later you’ll also get an email confirmation with a link to manage it – no account needed.')}</span></div></div>
-        ${b.rem ? `<div class="fact">${ic('bell')}<div><b>${L('Erinnerung am Vortag', 'Reminder the day before')}${b.sms ? L(' per E-Mail und SMS', ' by email and text') : L(' per E-Mail', ' by email')}</b><span>${L('Beta: noch kein Versand – so wird es ab dem Start funktionieren.', 'Beta: not sent yet – this is how it will work at launch.')}</span></div></div>` : ''}
+        ${b.rem ? `<div class="fact">${ic('bell')}<div><b>${L('Erinnerung am Vortag', 'Reminder the day before')}${L(' per E-Mail', ' by email')}</b><span>${L('Beta: noch kein Versand – so wird es ab dem Start funktionieren.', 'Beta: not sent yet – this is how it will work at launch.')}</span></div></div>` : ''}
         ${o.price ? `<div class="fact">${ic('wallet')}<div><b>${L('Bezahlung vor Ort', 'Pay on site')}: ${eur(b.total)}</b><span>${PAYTEXT()}</span></div></div>` : ''}
         <div class="fact">${ic('message-square')}<div><b>${L('Fragen?', 'Questions?')}</b><span>${L(`Schreib ${esc(host(o.host).first)} direkt unter „Buchungen › Nachrichten“.`, `Message ${esc(host(o.host).first)} directly under “Bookings › Messages”.`)}</span></div></div>
         <div class="fact">${ic('map-pin')}<div><b>${esc(T(o, 'mp'))}</b><span>${esc(o.addr)}</span></div></div>
@@ -742,7 +741,7 @@
 
   /* ---------- Teilen, Kalender, Benachrichtigungen, Aufrufe ---------- */
   const appBase = () => location.origin + location.pathname.replace(/betreiber\/?$/, '').replace(/index\.html$/, '');
-  const shareUrl = o => `${appBase()}?o=${encodeURIComponent(o.id)}`;
+  const shareUrl = (o, via) => `${appBase()}?o=${encodeURIComponent(o.id)}${via ? '&v=' + via : ''}`;
   const occStart = x => { const d = new Date(x.d); const [hh, mm] = String(x.t).split(':').map(Number); d.setHours(hh || 0, mm || 0, 0, 0); return d; };
   const occEnd = x => { const d = new Date(x.d); const [hh, mm] = String(x.te || x.t).split(':').map(Number); d.setHours(hh || 0, mm || 0, 0, 0); return d; };
   function icsFor(b) {
@@ -759,7 +758,7 @@
     out.push({ at: b.at, to: 'guest', k: 'confirm', t: L('Bestätigung mit Buchungscode und Kalender-Datei', 'Confirmation with booking code and calendar file') });
     out.push({ at: b.at, to: 'host', k: 'new', t: L(`Neue Reservierung an ${hf}`, `New reservation to ${hf}`) });
     if (b.status !== 'active') { out.push({ at: b.cancelAt || b.at, to: 'both', k: 'cancel', t: L('Stornierung an Gast und Gastgeber', 'Cancellation to guest and host') }); return out; }
-    if (b.rem !== false) out.push({ at: st - 24 * H, to: 'guest', k: 'remind', t: L('Erinnerung am Vortag per E-Mail', 'Reminder the day before by email') + (b.sms ? L(' + SMS', ' + text message') : '') });
+    if (b.rem !== false) out.push({ at: st - 24 * H, to: 'guest', k: 'remind', t: L('Erinnerung am Vortag per E-Mail', 'Reminder the day before by email') });
     out.push({ at: st - 24 * H, to: 'host', k: 'list', t: L(`Teilnehmerliste an ${hf}`, `Guest list to ${hf}`) });
     out.push({ at: +occEnd(x) + 18 * H, to: 'guest', k: 'thanks', t: L('Danke-Mail mit privatem Feedback an den Gastgeber (keine öffentliche Bewertung)', 'Thank-you email with private feedback to the host (no public rating)') });
     return out;
@@ -795,7 +794,7 @@
         <button class="linkrow" data-a="thread" data-id="${th ? th.id : ''}"><span class="row">${ic('message-square')} ${L('Nachricht an', 'Message')} ${esc(h.first)}</span>${ic('chevron-right')}</button>
         <button class="linkrow" data-a="open" data-id="${o.id}"><span class="row">${ic('eye')} ${L('Angebot ansehen', 'View experience')}</span>${ic('chevron-right')}</button>
         ${active ? `<button class="linkrow" data-a="ics" data-id="${b.id}"><span class="row">${ic('calendar-days')} ${L('In Kalender eintragen', 'Add to calendar')}</span>${ic('chevron-right')}</button>
-        <button class="linkrow" data-a="remToggle" data-id="${b.id}"><span class="row">${ic('bell')} <span>${L('Erinnerung am Vortag', 'Reminder the day before')}<br><span class="tiny muted">${b.rem ? (b.sms ? L('per E-Mail und SMS', 'by email and text') : L('per E-Mail', 'by email')) : L('aus', 'off')}</span></span></span><span class="toggle ${b.rem ? 'on' : ''}" role="switch" aria-checked="${!!b.rem}"></span></button>` : ''}
+        <button class="linkrow" data-a="remToggle" data-id="${b.id}"><span class="row">${ic('bell')} <span>${L('Erinnerung am Vortag', 'Reminder the day before')}<br><span class="tiny muted">${b.rem ? L('per E-Mail', 'by email') : L('aus', 'off')}</span></span></span><span class="toggle ${b.rem ? 'on' : ''}" role="switch" aria-checked="${!!b.rem}"></span></button>` : ''}
         ${bring.length ? `<div class="linkrow" style="display:block"><span class="row">${ic('list-checks')} <b>${L('Mitbringen', 'What to bring')}</b></span><div class="muted small" style="margin:6px 0 0 32px">${bring.map(esc).join(' · ')}</div></div>` : ''}
         ${active ? `<button class="linkrow" data-a="sheet" data-k="cancelBk" data-id="${b.id}" style="color:var(--bad)"><span class="row">${ic('x')} ${o.type === 'meet' ? L('Abmelden', 'Cancel sign-up') : L('Buchung stornieren', 'Cancel booking')}</span>${ic('chevron-right')}</button>` : ''}
         <details class="mplan"><summary>${ic('mail')} ${L('Diese Nachrichten verschickt Local Moments automatisch', 'Messages Local Moments sends automatically')}</summary>${mailPlan(b).filter(m => m.to !== 'host').map(m => `<div class="mp"><b>${fWhen(m.at)}</b><span>${esc(m.t)}</span></div>`).join('')}<p class="tiny muted">${L('Beta: Vorschau – es wird noch nichts versendet.', 'Beta: preview – nothing is sent yet.')}</p></details>
@@ -1005,8 +1004,8 @@
     if (m.step === 2) body = `<h1 class="h2">${L('Kurz zu dir', 'About you')}</h1><p class="muted" style="margin:6px 0 18px">${L('Gäste sehen nur deinen Vornamen. E-Mail und Handy bleiben privat.', 'Guests only see your first name. Email and phone stay private.')}</p>
       ${field(L('Vorname', 'First name'), 'mn.first', m.first, { ac: 'given-name', err: e.first })}
       ${field(L('E-Mail', 'Email'), 'mn.email', m.email, { type: 'email', mode: 'email', ac: 'email', err: e.email })}
-      <div class="two">${field(L('Handynummer', 'Mobile number'), 'mn.phone', m.phone, { type: 'tel', mode: 'tel', ac: 'tel', err: e.phone })}${field(L('Bestätigungscode', 'Confirmation code'), 'mn.code', m.code, { mode: 'numeric', ph: '1234', err: e.code })}</div>
-      <p class="tiny muted" style="margin:-6px 0 12px">${L('Beta: Es wird noch keine SMS verschickt. Für die Demo gilt der Code 1234.', 'Beta: no text message is sent yet. For the demo, use code 1234.')}</p>
+      <div class="two">${field(L('Handynummer', 'Mobile number'), 'mn.phone', m.phone, { type: 'tel', mode: 'tel', ac: 'tel', err: e.phone })}${field(L('Code aus der E-Mail', 'Code from the email'), 'mn.code', m.code, { mode: 'numeric', ph: '1234', err: e.code })}</div>
+      <p class="tiny muted" style="margin:-6px 0 12px">${L('Den Code schicken wir an deine E-Mail-Adresse. Beta: Es wird noch nichts verschickt – für die Demo gilt der Code 1234.', 'We send the code to your email address. Beta: nothing is sent yet – for the demo, use code 1234.')}</p>
       ${mnNeedsId(m) ? `<div class="doc">${ic('file-text')}<div class="grow"><b>${L('Ausweisfoto', 'Photo of your ID')}</b> <span class="tiny" style="color:var(--bad)">${L('nötig, weil', 'needed because')} ${[m.home && L('bei dir zu Hause', 'at your home'), m.kids && L('für Kinder', 'for children'), Number(m.max) > 15 && L('über 15 Personen', 'over 15 people')].filter(Boolean).join(', ')}</span><div class="small muted">${S.mn.idDoc ? `${ic('check')} ${esc(S.mn.idDoc)}` : L('Nur für die Prüfung, nach spätestens 30 Tagen gelöscht.', 'Only for the review, deleted after 30 days at most.')}</div>
         <div class="row" style="padding:8px 0 6px"><label class="btn sm out filebtn">${ic('image')} ${L('Foto aufnehmen', 'Take photo')}<input type="file" data-mndoc="1" accept="image/*" capture="environment"></label></div>${e.id ? `<span class="e">${e.id}</span>` : ''}</div></div>` : ''}
       <label class="check ${e.rules ? 'err' : ''}"><input type="checkbox" data-bind="mn.rules" ${m.rules ? 'checked' : ''}><span>${L('Ich halte mich an die', 'I follow the')} <button class="u" data-a="sheet" data-k="meetRules">${L('Regeln für Treffen', 'meetup rules')}</button>: ${L('kostenlos, respektvoll, Absagen rechtzeitig in der App.', 'free, respectful, cancellations in good time in the app.')}</span></label>`;
@@ -1047,7 +1046,7 @@
     let html = `<div class="pagehead"><div class="between"><h1 class="h1">${L('Hallo', 'Hello')} ${esc(h.first)}</h1><button class="modepill" data-a="mode" data-m="guest">${ic('arrow-left-right')}${L('Gast-Modus', 'Guest mode')}</button></div><p class="muted">${fDL(today())}</p></div>
       <div class="pad"><div class="stats"><div class="stat"><b>${os.filter(x => !x.cancelled && days(x.d) <= 30).length}</b><span>${L('Termine in 30 Tagen', 'Dates in 30 days')}</span></div><div class="stat"><b>${os.filter(x => days(x.d) <= 30).reduce((s, x) => s + (x.cancelled ? 0 : x.taken), 0)}</b><span>${L('Gäste angemeldet', 'Guests booked')}</span></div><div class="stat"><b>${eur(os.filter(x => days(x.d) <= 30 && !x.cancelled).reduce((s, x) => s + x.taken * x.o.price, 0))}</b><span>${L('Umsatz vor Ort', 'Revenue on site')}</span></div></div>`;
     html += `<button class="btn block" style="margin-top:16px" data-a="startWiz">${ic('plus')} ${L('Neues Erlebnis anlegen', 'Create new experience')}</button>`;
-    if (offers.some(o => oStatus(o) === 'published')) html += `<button class="linkrow" style="margin-top:8px" data-a="go" data-v="hreport"><span class="row">${ic('layout-dashboard')} <span><b>${L('Dein Monatsbericht', 'Your monthly report')}</b><br><span class="tiny muted">${L('Aufrufe, Gäste und Tipps', 'Views, guests and tips')}</span></span></span>${ic('chevron-right')}</button>`;
+    if (offers.some(o => oStatus(o) === 'published')) html += `<button class="linkrow" style="margin-top:8px" data-a="go" data-v="hreport"><span class="row">${ic('layout-dashboard')} <span><b>${L('Dein Cockpit', 'Your dashboard')}</b><br><span class="tiny muted">${L('Aufrufe, Auslastung, Herkunft und Tipps', 'Views, occupancy, sources and tips')}</span></span></span>${ic('chevron-right')}</button>`;
     if (tasks.length || pend.length) {
       html += `<h2 class="sec-t" style="margin-top:28px">${L('Zu erledigen', 'To do')}</h2>`;
       html += tasks.map(x => `<button class="info warn" style="width:100%;text-align:left;margin-bottom:8px" data-a="hocc" data-key="${esc(x.key)}">${ic('hourglass')}<div><b>${esc(T(x.o, 'title'))}, ${rel(x.d)}</b><br>${L(`Mindestzahl (${x.o.min}) noch nicht erreicht. Bestätigen oder absagen?`, `Minimum (${x.o.min}) not reached yet. Confirm or call off?`)}</div></button>`).join('');
@@ -1123,7 +1122,7 @@
       <div class="sharecard">${im ? `<img src="${im}" alt="">` : ''}<div class="c"><div class="tiny" style="font-weight:700;letter-spacing:1px;text-transform:uppercase">Local Moments</div><h3>${esc(T(o, 'title'))}</h3><div class="small">${esc(o.place)}${n ? ' · ' + fD(n.d) : ''} · ${o.price ? eur(o.price) : L('Kostenlos', 'Free')}</div></div></div>
       <div class="sp16"></div><button class="btn block" data-a="share" data-id="${o.id}">${ic('share')} ${L('Link teilen', 'Share link')}</button>
       <h2 class="sec-t" style="margin-top:28px">${L('QR-Code für Aushang, Speisekarte, Rezeption', 'QR code for posters, menus, reception')}</h2>
-      <div class="qrwrap"><div class="qrbox">${window.qrcode ? qrSvg(shareUrl(o)) : `<span class="muted small">${L('QR-Code wird erstellt …', 'Creating QR code …')}</span>`}</div>
+      <div class="qrwrap"><div class="qrbox">${window.qrcode ? qrSvg(shareUrl(o, 'qr')) : `<span class="muted small">${L('QR-Code wird erstellt …', 'Creating QR code …')}</span>`}</div>
         <div class="grow"><p class="small">${L('Gäste scannen den Code mit der Handykamera und landen direkt bei deinem Angebot – ohne App-Store, ohne Konto.', 'Guests scan the code with their phone camera and land right on your experience – no app store, no account.')}</p>
         <div class="tiny muted" style="word-break:break-all;margin-top:6px">${esc(shareUrl(o))}</div></div></div>
       <div class="two" style="margin-top:12px"><button class="btn out" data-a="qrSave" data-id="${o.id}">${ic('upload')} ${L('QR speichern', 'Save QR')}</button><button class="btn out" data-a="qrPrint" data-id="${o.id}">${ic('file-text')} ${L('Aushang drucken', 'Print poster')}</button></div>
@@ -1131,25 +1130,51 @@
   };
   V.hreport = () => {
     const h = host(S.hostAs), offers = myOffersH().filter(o => oStatus(o) === 'published'), mk = monthKey(), now = new Date();
-    const mon = en() ? MONL.en[now.getMonth()] : MONL.de[now.getMonth()];
+    const mon = en() ? MONL.en[now.getMonth()] : MONL.de[now.getMonth()], prevMon = (en() ? MON.en : MON.de)[(now.getMonth() + 11) % 12];
     const rows = offers.map(o => {
       const os = occs(o, true).filter(x => !x.cancelled && iso(x.d).slice(0, 7) === mk), guests = os.reduce((a, x) => a + x.taken, 0);
       const saved = seedN(o.id + 'f', 2, 18) + (S.favs.includes(o.id) ? 1 : 0), up = occs(o).filter(x => !x.cancelled && days(x.d) <= 21).length;
       return { o, views: viewsOf(o), saved, dates: os.length, guests, rev: guests * o.price, up };
     });
-    const sum = k => rows.reduce((a, r) => a + r[k], 0), V0 = sum('views'), G = sum('guests');
+    const sum = k => rows.reduce((a, r) => a + r[k], 0), V0 = sum('views'), G = sum('guests'), SV = sum('saved'), REV = sum('rev');
+    const RES = Math.max(Math.round(G / 2.2), G ? 1 : 0), conv = V0 ? G / V0 * 100 : 0;
+    const pct = n => n.toFixed(1).replace('.', en() ? '.' : ',') + ' %';
+    // Vormonat (Beta: Beispielwerte) für den Vergleich
+    const prev = (v, k) => Math.max(0, Math.round(v * (0.72 + seedN(S.hostAs + k, 0, 45) / 100)));
+    const trend = (v, k) => { const p0 = prev(v, k); if (!p0) return ''; const d = Math.round((v - p0) / p0 * 100); return `<em class="tr ${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)} % ${L('ggü.', 'vs')} ${prevMon}</em>`; };
+    const tile = (v, l, t) => `<div class="kpi"><b>${v}</b><span>${l}</span>${t || ''}</div>`;
+    // Gäste pro Woche: die letzten 8 abgeschlossenen Wochen (Beta: Beispielwerte)
+    const wk = d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - y0) / 864e5 + 1) / 7); };
+    const weeks = [...Array(8)].map((_, i) => { const d = new Date(now); d.setDate(d.getDate() - (8 - i) * 7); return { l: (en() ? 'W' : 'KW ') + wk(d), v: offers.length ? 3 + i + seedN(S.hostAs + 'w' + i, 0, 4) : 0 }; });
+    // Weg zur Buchung
+    const fun = [[L('Angebot angesehen', 'Viewed'), V0], [L('Gemerkt', 'Saved'), SV], [L('Reserviert', 'Reserved'), RES]];
+    const funnel = fun.map(([l, v], i) => `<div class="fn"><div class="fl"><span>${l}</span><b>${big(v)}</b></div><div class="fb"><i style="width:${V0 ? Math.max(1.5, v / V0 * 100) : 0}%"></i></div>${i ? `<div class="fr">${L('davon', 'of these')} ${pct(fun[i - 1][1] ? v / fun[i - 1][1] * 100 : 0)}</div>` : ''}</div>`).join('');
+    // Auslastung der nächsten Termine
+    const nexts = offers.flatMap(o => occs(o)).filter(x => !x.cancelled).sort((a, b) => a.d - b.d).slice(0, 5);
+    const cap = x => x.taken + x.free;
+    const occBars = nexts.map(x => { const c = cap(x) || 1, ok = x.o.type === 'meet' || x.taken >= x.o.min; return `<button class="ob" data-a="hocc" data-key="${esc(x.key)}"><div class="ol"><span>${fD(x.d)} · ${esc(T(x.o, 'title'))}</span><b>${x.taken}/${c}</b></div><div class="obar"><i class="${ok ? 'ok' : 'warn'}" style="width:${Math.min(100, x.taken / c * 100)}%"></i>${x.o.type !== 'meet' ? `<s style="left:${Math.min(100, x.o.min / c * 100)}%" title="${L('Mindestzahl', 'Minimum')}"></s>` : ''}</div><div class="os ${ok ? 'ok' : 'warn'}">${ok ? ic('circle-check') + (x.o.type === 'meet' ? L('Treffen', 'Meetup') : L('Mindestzahl erreicht', 'Minimum reached')) : ic('hourglass') + L(`noch ${x.o.min - x.taken} bis zur Mindestzahl (${x.o.min})`, `${x.o.min - x.taken} more to reach the minimum (${x.o.min})`)}</div></button>`; }).join('');
+    // Herkunft (ohne Cookies: nur Zähler je Quelle)
+    const srcLocal = S.srcN || {};
+    const srcs = [['app', L('Suche in der App', 'Search in the app'), 46], ['link', L('Geteilter Link (WhatsApp, E-Mail)', 'Shared link (WhatsApp, email)'), 24], ['qr', L('QR-Code / Aushang', 'QR code / poster'), 18], ['partner', L('Partner-Seiten', 'Partner pages'), 12]]
+      .map(([k, l, w]) => [l, Math.round(V0 * w / 100) + (srcLocal[S.hostAs + ':' + k] || 0)]);
+    const smax = Math.max(1, ...srcs.map(x => x[1]));
     const tips = [];
     rows.forEach(r => { if (!r.up) tips.push(L(`„${T(r.o, 'title')}“ hat in den nächsten 3 Wochen keinen Termin. Neue Termine bringen die meisten Buchungen.`, `“${T(r.o, 'title')}” has no date in the next 3 weeks. New dates bring the most bookings.`)); else if (r.views > 120 && r.guests < 3) tips.push(L(`„${T(r.o, 'title')}“ wird oft angesehen, aber selten gebucht. Prüfe Titelbild, Uhrzeit und Preis.`, `“${T(r.o, 'title')}” is viewed often but rarely booked. Check cover photo, time and price.`)); });
+    nexts.filter(x => x.o.type !== 'meet' && x.taken < x.o.min && days(x.d) <= 7).slice(0, 1).forEach(x => tips.push(L(`Für ${fD(x.d)} fehlen noch ${x.o.min - x.taken} Gäste. Teile den Link oder häng den QR-Code aus.`, `${fD(x.d)} still needs ${x.o.min - x.taken} guests. Share the link or put up the QR code.`)));
     if (!tips.length && rows.length) tips.push(L('Läuft gut. Teile deinen Link oder QR-Code, z. B. bei Partnern vor Ort.', 'Going well. Share your link or QR code, e.g. with local partners.'));
-    const tile = (v, l) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`;
-    return `${topbar(L('Dein Monatsbericht', 'Your monthly report'), '', true)}<div class="pad" style="padding-top:12px">
+    if (!offers.length) return `${topbar(L('Dein Cockpit', 'Your dashboard'), '', true)}` + empty('@host', L('Noch keine Zahlen', 'No figures yet'), L('Sobald dein erstes Angebot online ist, siehst du hier Aufrufe, Buchungen und Tipps.', 'Once your first experience is live, you’ll see views, bookings and tips here.'));
+    return `${topbar(L('Dein Cockpit', 'Your dashboard'), '', true)}<div class="pad" style="padding-top:12px">
       <p class="muted">${esc(h.first)} · ${mon} ${now.getFullYear()}</p>
-      <div class="kpis">${tile(big(V0), L('Aufrufe', 'Views'))}${tile(sum('saved'), L('Gemerkt', 'Saved'))}${tile(G, L('Gäste', 'Guests'))}${tile(V0 ? (G / V0 * 100).toFixed(1).replace('.', en() ? '.' : ',') + ' %' : '–', L('Aufruf → Gast', 'View → guest'))}${tile(sum('dates'), L('Termine', 'Dates'))}${tile(eur(sum('rev')).replace(/,00/, ''), L('Umsatz vor Ort', 'Revenue on site'))}</div>
-      ${tips.length ? `<h2 class="sec-t" style="margin-top:22px">${L('Tipps für dich', 'Tips for you')}</h2>${tips.slice(0, 3).map(t => `<div class="info" style="margin-bottom:8px">${ic('sparkles')}<div>${esc(t)}</div></div>`).join('')}` : ''}
+      <div class="kpis">${tile(big(V0), L('Aufrufe', 'Views'), trend(V0, 'v'))}${tile(G, L('Gäste', 'Guests'), trend(G, 'g'))}${tile(eur(REV).replace(/,00/, ''), L('Umsatz vor Ort', 'Revenue on site'), trend(REV, 'r'))}${tile(pct(conv), L('Aufruf → Gast', 'View → guest'), `<em>${L('Wie viele Aufrufe zu Gästen werden', 'How many views turn into guests')}</em>`)}</div>
+      ${tips.length ? `<h2 class="sec-t" style="margin-top:22px">${L('Das kannst du jetzt tun', 'What you can do now')}</h2>${tips.slice(0, 3).map(t => `<div class="info" style="margin-bottom:8px">${ic('sparkles')}<div>${esc(t)}</div></div>`).join('')}` : ''}
+      <div class="chartcard"><h3>${L('Gäste pro Woche', 'Guests per week')}</h3>${barChart(weeks.map(w => w.v), weeks.map(w => w.l), S.barSel, L('Gäste pro Woche', 'Guests per week'))}<p class="tiny muted">${L('Die letzten 8 abgeschlossenen Wochen. Antippen für Werte.', 'The last 8 completed weeks. Tap a bar for its value.')}</p></div>
+      <div class="chartcard"><h3>${L('Vom Aufruf zur Reservierung', 'From view to reservation')}</h3>${funnel}<p class="tiny muted" style="margin-top:8px">${L('Viele Aufrufe, wenig Reservierungen? Meist helfen ein besseres Titelbild, mehr Termine oder ein klarerer Titel.', 'Many views but few reservations? A better cover photo, more dates or a clearer title usually help.')}</p></div>
+      <div class="chartcard"><h3>${L('Wie voll sind deine nächsten Termine?', 'How full are your next dates?')}</h3>${occBars || `<p class="small muted">${L('Keine kommenden Termine.', 'No upcoming dates.')}</p>`}<p class="tiny muted" style="margin-top:6px">${L('Der Strich markiert die Mindestzahl.', 'The line marks the minimum.')}</p></div>
+      <div class="chartcard"><h3>${L('Woher deine Aufrufe kommen', 'Where your views come from')}</h3>${srcs.map(([l, v]) => `<div class="hbar src"><span class="hl">${esc(l)}</span><span class="ht"><i style="width:${v / smax * 100}%"></i></span><b>${v}</b></div>`).join('')}<p class="tiny muted" style="margin-top:6px">${L('So siehst du, ob sich QR-Aushang und Teilen lohnen.', 'This shows whether posters and sharing pay off.')}</p></div>
       <h2 class="sec-t" style="margin-top:22px">${L('Je Angebot', 'Per experience')}</h2>
-      <div class="rtable"><div class="rh"><span>${L('Angebot', 'Experience')}</span><span>${L('Aufrufe', 'Views')}</span><span>${L('Gäste', 'Guests')}</span></div>${rows.map(r => `<button class="rr" data-a="hoffer" data-id="${r.o.id}"><span>${esc(T(r.o, 'title'))}</span><span>${r.views}</span><span>${r.guests}</span></button>`).join('') || `<p class="muted small">${L('Noch keine Angebote online.', 'No experiences online yet.')}</p>`}</div>
-      <div class="info" style="margin-top:18px">${ic('lock')}<div>${L('Gezählt wird ohne Cookies: nur wie oft ein Angebot geöffnet wurde – nicht von wem.', 'Counted without cookies: only how often a listing was opened – not by whom.')}</div></div>
-      <p class="tiny muted" style="margin-top:10px">${L('Beta: Aufrufe und „Gemerkt“ sind Beispielwerte plus die Aufrufe auf diesem Gerät. Ab dem Start kommt dieser Bericht am 1. jeden Monats per E-Mail.', 'Beta: views and “saved” are sample values plus views on this device. From launch, this report arrives by email on the 1st of every month.')}</p>
+      <div class="rtable"><div class="rh"><span>${L('Angebot', 'Experience')}</span><span>${L('Aufrufe', 'Views')}</span><span>${L('Gäste', 'Guests')}</span></div>${rows.map(r => `<button class="rr" data-a="hoffer" data-id="${r.o.id}"><span>${esc(T(r.o, 'title'))}</span><span>${r.views}</span><span>${r.guests}</span></button>`).join('')}</div>
+      <div class="info" style="margin-top:18px">${ic('lock')}<div>${L('Gezählt wird ohne Cookies: nur wie oft ein Angebot geöffnet wurde und über welchen Weg – nicht von wem.', 'Counted without cookies: only how often a listing was opened and via which route – not by whom.')}</div></div>
+      <p class="tiny muted" style="margin-top:10px">${L('Beta: Aufrufe, Vormonat, Wochenwerte und Herkunft sind Beispielwerte, ergänzt um die echten Aufrufe und Buchungen auf diesem Gerät. Ab dem Start kommt zusätzlich am 1. jeden Monats eine Zusammenfassung per E-Mail.', 'Beta: views, previous month, weekly figures and sources are sample values, plus the real views and bookings on this device. From launch, a summary also arrives by email on the 1st of each month.')}</p>
       <div class="sp40"></div></div>`;
   };
   V.hmsgs = () => {
@@ -1165,7 +1190,7 @@
       <div class="plist"><div class="ph2">${L('Gastgeber-Profil wechseln', 'Switch host profile')}</div>
         ${['stefanie', 'johannes', 'lena', 'georg', 'luca', 'franz'].concat(meOk ? ['me'] : []).map(id => { const x = host(id); return `<button class="linkrow" data-a="mode" data-m="host" data-as="${id}"><span class="row">${avatar(x, 'sm')}<span>${esc(x.name)}${id === 'me' ? L(' (du)', ' (you)') : ''}<br><span class="tiny muted">${esc(HT(x, 'role'))}</span></span></span>${S.hostAs === id ? ic('check') : ic('chevron-right')}</button>`; }).join('')}
         <div class="ph2">${L('Werkzeuge', 'Tools')}</div>
-        <button class="linkrow" data-a="go" data-v="hreport"><span class="row">${ic('layout-dashboard')} ${L('Monatsbericht', 'Monthly report')}</span>${ic('chevron-right')}</button>
+        <button class="linkrow" data-a="go" data-v="hreport"><span class="row">${ic('layout-dashboard')} ${L('Dein Cockpit', 'Your dashboard')}</span>${ic('chevron-right')}</button>
         <button class="linkrow" data-a="go" data-v="promo"><span class="row">${ic('megaphone')} ${L('Werbematerial & QR-Code', 'Promo card & QR code')}</span>${ic('chevron-right')}</button>
         <div class="linkrow" style="display:block"><span class="row">${ic('wallet')} <b>${L('Zahlungen', 'Payments')}</b></span><p class="small muted" style="margin:6px 0 0 32px">${L('Gäste bezahlen direkt bei dir. Über die Plattform wird keine Zahlung abgewickelt – in der Startphase ohne Provision.', 'Guests pay you directly. No payments run through the platform – commission-free during launch.')}</p></div>
         <button class="linkrow" data-a="go" data-v="legal" data-k="gastgeber"><span class="row">${ic('file-text')} ${L('Gastgeber-Vereinbarung', 'Host agreement')}</span>${ic('chevron-right')}</button>
@@ -1254,13 +1279,13 @@
     const util = up.length ? Math.round(up.reduce((s, x) => s + x.taken, 0) / up.reduce((s, x) => s + x.o.max, 0) * 100) : 0;
     return { weeks, labels, b30, guests, revenue, byTag, util, hosts: hostsAll().filter(h => h.status === 'approved').length, live: visibleOffers().length, news: st.newsletter + (S.me.news ? 1 : 0) };
   }
-  function barChart(vals, labels, selIdx) {
+  function barChart(vals, labels, selIdx, aria) {
     const W = 340, H = 150, pb = 22, pt = 18, max = Math.max(...vals) * 1.15, bw = (W - 8) / vals.length - 8;
     const y = v => pt + (H - pb - pt) * (1 - v / max);
     const last = vals.length - 1, show = selIdx != null ? selIdx : last;
     const grid = [0.5, 1].map(f => `<line x1="0" x2="${W}" y1="${y(max / 1.15 * f)}" y2="${y(max / 1.15 * f)}" stroke="#ececec" stroke-width="1"/>`).join('');
     const bars = vals.map((v, i) => { const x = 4 + i * (bw + 8); const top = y(v), h = H - pb - top; return `<g data-a="barSel" data-i="${i}" style="cursor:pointer"><rect x="${x - 4}" y="0" width="${bw + 8}" height="${H}" fill="transparent"/><path d="M${x},${H - pb} V${top + 4} q0,-4 4,-4 h${bw - 8} q4,0 4,4 V${H - pb} Z" fill="${i === show ? '#17332d' : '#9fb7ae'}"/><text x="${x + bw / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#6a6a6a">${labels[i]}</text>${i === show ? `<text x="${x + bw / 2}" y="${top - 6}" text-anchor="middle" font-size="12" font-weight="700" fill="#222">${v}</text>` : ''}<title>${labels[i]}: ${v}</title></g>`; }).join('');
-    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${L('Buchungen pro Woche', 'Bookings per week')}">${grid}<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="#cfcfcf"/>${bars}</svg>`;
+    return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${aria || L('Buchungen pro Woche', 'Bookings per week')}">${grid}<line x1="0" x2="${W}" y1="${H - pb}" y2="${H - pb}" stroke="#cfcfcf"/>${bars}</svg>`;
   }
   const fillN = () => C.offers.filter(o => o.fill).length;
   V.aover = () => {
@@ -1658,14 +1683,14 @@
     },
     qrSave: d => {
       const o = offer(d.id); if (!o || !window.qrcode) return;
-      const svg = qrSvg(shareUrl(o)).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+      const svg = qrSvg(shareUrl(o, 'qr')).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
       const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })); const a = document.createElement('a'); a.href = url; a.download = `qr-${o.id}.svg`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
       toast(L('QR-Code gespeichert', 'QR code saved')); return Promise.resolve();
     },
     qrPrint: d => {
       const o = offer(d.id); if (!o || !window.qrcode) return; const n = nextOcc(o);
       const w = window.open('', '_blank'); if (!w) { toast(L('Bitte Pop-ups erlauben, um zu drucken.', 'Please allow pop-ups to print.')); return; }
-      w.document.write(`<!DOCTYPE html><html lang="${S.lang}"><head><meta charset="utf-8"><title>${esc(T(o, 'title'))}</title><style>body{font-family:Georgia,serif;text-align:center;padding:48px;color:#17332d}h1{font-size:34px;margin:8px 0}p{font-family:system-ui,sans-serif;font-size:17px}.q{width:300px;margin:24px auto}.q svg{width:100%;height:auto}small{font-family:system-ui,sans-serif;color:#666}</style></head><body><div style="letter-spacing:3px;font-family:system-ui;font-size:13px;font-weight:700">LOCAL MOMENTS</div><h1>${esc(T(o, 'title'))}</h1><p>${esc(o.place)}${n ? ' · ' + esc(fD(n.d)) : ''} · ${o.price ? esc(eur(o.price)) + ' ' + L('pro Person', 'per person') : L('Kostenlos', 'Free')}</p><div class="q">${qrSvg(shareUrl(o))}</div><p>${L('Scannen und direkt reservieren – ohne Konto.', 'Scan and reserve right away – no account needed.')}</p><small>${esc(shareUrl(o))}</small><script>setTimeout(()=>print(),300)<\/script></body></html>`);
+      w.document.write(`<!DOCTYPE html><html lang="${S.lang}"><head><meta charset="utf-8"><title>${esc(T(o, 'title'))}</title><style>body{font-family:Georgia,serif;text-align:center;padding:48px;color:#17332d}h1{font-size:34px;margin:8px 0}p{font-family:system-ui,sans-serif;font-size:17px}.q{width:300px;margin:24px auto}.q svg{width:100%;height:auto}small{font-family:system-ui,sans-serif;color:#666}</style></head><body><div style="letter-spacing:3px;font-family:system-ui;font-size:13px;font-weight:700">LOCAL MOMENTS</div><h1>${esc(T(o, 'title'))}</h1><p>${esc(o.place)}${n ? ' · ' + esc(fD(n.d)) : ''} · ${o.price ? esc(eur(o.price)) + ' ' + L('pro Person', 'per person') : L('Kostenlos', 'Free')}</p><div class="q">${qrSvg(shareUrl(o, 'qr'))}</div><p>${L('Scannen und direkt reservieren – ohne Konto.', 'Scan and reserve right away – no account needed.')}</p><small>${esc(shareUrl(o))}</small><script>setTimeout(()=>print(),300)<\/script></body></html>`);
       w.document.close(); return Promise.resolve();
     },
     remToggle: d => { const b = S.bookings.find(x => x.id === d.id); if (b) { b.rem = !b.rem; toast(b.rem ? L('Erinnerung eingeschaltet', 'Reminder on') : L('Erinnerung ausgeschaltet', 'Reminder off')); } },
@@ -1724,7 +1749,7 @@
       if (!x || x.cancelled || x.free < d.persons) { toast(L('Leider sind nicht mehr genug Plätze frei.', 'Sorry, not enough spots left.')); return; }
       busy = true;
       const o = x.o;
-      const b = { id: 'b' + S.seq++, code: code(), occ: d.occ, offerId: o.id, persons: d.persons, status: 'active', at: Date.now(), name: d.name.trim(), email: d.email.trim(), phone: (d.phone || '').trim(), msg: (d.msg || '').trim(), total: o.price * d.persons, rem: d.rem !== false, sms: !!d.sms && String(d.phone || '').trim().length > 5 };
+      const b = { id: 'b' + S.seq++, code: code(), occ: d.occ, offerId: o.id, persons: d.persons, status: 'active', at: Date.now(), name: d.name.trim(), email: d.email.trim(), phone: (d.phone || '').trim(), msg: (d.msg || '').trim(), total: o.price * d.persons, rem: d.rem !== false };
       S.bookings.push(b);
       Object.assign(S.me, { name: S.me.name || b.name, email: b.email, phone: b.phone || S.me.phone });
       const t = { id: 't' + S.seq++, offerId: o.id, hostId: o.host, bookingId: b.id, occ: d.occ, msgs: [], seenG: 0, seenH: 0, ts: Date.now() };
@@ -2032,7 +2057,7 @@
     const sh = !CONSOLE && new URLSearchParams(location.search).get('show');
     if (sh && LEGAL()[sh]) { S.mode = 'guest'; S.sheet = null; stk().push({ v: 'legal', p: { k: sh } }); }
     const oid = !CONSOLE && new URLSearchParams(location.search).get('o');
-    if (oid && offer(oid)) { S.mode = 'guest'; S.tab.guest = 'explore'; S.sheet = null; S.stacks['guest:explore'] = [{ v: 'explore', p: {} }, { v: 'offer', p: { id: oid } }]; countView(oid); try { history.replaceState(null, '', location.pathname); } catch (e) { /* egal */ } }
+    if (oid && offer(oid)) { S.mode = 'guest'; S.tab.guest = 'explore'; S.sheet = null; S.stacks['guest:explore'] = [{ v: 'explore', p: {} }, { v: 'offer', p: { id: oid } }]; const via = new URLSearchParams(location.search).get('v') === 'qr' ? 'qr' : 'link'; S.srcN = S.srcN || {}; const sk = offer(oid).host + ':' + via; S.srcN[sk] = (S.srcN[sk] || 0) + 1; countView(oid); try { history.replaceState(null, '', location.pathname); } catch (e) { /* egal */ } }
     render(); if (splashOn) splashTimer = setTimeout(endSplash, SPLASH_MS); };
   idbOpen().then(idbLoadAll).then(start, start);
 })();

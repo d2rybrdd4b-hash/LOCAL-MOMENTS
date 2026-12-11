@@ -1053,3 +1053,28 @@ em{font-style:normal}
 :focus-visible{outline:3px solid #c9a35c;outline-offset:2px}
 button:focus:not(:focus-visible){outline:none}
 .two>.btn{min-width:0;padding-left:10px;padding-right:10px;font-size:14.5px}
+/* Gastgeber-Cockpit */
+.kpi em.tr{font-weight:600;margin-top:4px}
+.kpi em.tr.up{color:#2f6b45}
+.kpi em.tr.down{color:#a2412f}
+.chartcard h3{margin:0 0 12px}
+.fn{margin-bottom:10px}
+.fn .fl{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:4px}
+.fn .fl b{font-variant-numeric:tabular-nums}
+.fn .fb{height:14px;background:var(--soft);border-radius:4px;overflow:hidden}
+.fn .fb i{display:block;height:100%;background:var(--brand);border-radius:4px}
+.fn .fr{font-size:11.5px;color:var(--ink3);margin-top:3px}
+.ob{display:block;width:100%;text-align:left;background:none;border:0;padding:8px 0;border-top:1px solid var(--line)}
+.ob:first-of-type{border-top:0;padding-top:0}
+.ob .ol{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;margin-bottom:5px}
+.ob .ol span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ob .ol b{font-variant-numeric:tabular-nums;flex:none}
+.obar{position:relative;height:12px;background:var(--soft);border-radius:4px}
+.obar i{display:block;height:100%;border-radius:4px}
+.obar i.ok{background:var(--brand)}
+.obar i.warn{background:#c9a35c}
+.obar s{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);border-radius:1px}
+.ob .os{display:flex;align-items:center;gap:5px;font-size:12px;margin-top:5px;color:var(--ink2)}
+.ob .os svg.i{width:14px;height:14px}
+.ob .os.ok svg{color:#2f6b45}.ob .os.warn svg{color:#9a6b12}
+.hbar.src{grid-template-columns:132px 1fr 34px}
